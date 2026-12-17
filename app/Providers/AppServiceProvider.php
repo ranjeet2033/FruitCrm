@@ -10,6 +10,7 @@ use App\Models\Area;
 use App\Models\Bank;
 use App\Models\Branch;
 use App\Models\CashAccount;
+use App\Models\Challan;
 use App\Models\ChargeMaster;
 use App\Models\Company;
 use App\Models\CompanySetting;
@@ -23,6 +24,7 @@ use App\Models\Item;
 use App\Models\ItemGroup;
 use App\Models\Labour;
 use App\Models\LoginHistory;
+use App\Models\Lot;
 use App\Models\MandiRoute;
 use App\Models\NumberSeries;
 use App\Models\Party;
@@ -39,10 +41,12 @@ use App\Policies\AccountGroupPolicy;
 use App\Policies\AccountPolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BranchPolicy;
+use App\Policies\ChallanPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\CompanySettingPolicy;
 use App\Policies\DateLockPolicy;
 use App\Policies\DayClosePolicy;
+use App\Policies\LotPolicy;
 use App\Policies\FinancialYearPolicy;
 use App\Policies\LoginHistoryPolicy;
 use App\Policies\MasterDataPolicy;
@@ -104,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(LoginHistory::class, LoginHistoryPolicy::class);
         Gate::policy(Activity::class, AuditLogPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Challan::class, ChallanPolicy::class);
+        Gate::policy(Lot::class, LotPolicy::class);
 
         foreach ([
             ItemGroup::class,

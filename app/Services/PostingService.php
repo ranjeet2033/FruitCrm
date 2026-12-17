@@ -268,4 +268,184 @@ class PostingService extends BaseService
     {
         return null;
     }
+
+    /**
+     * Post outright purchase from an inward challan line (Dr Purchases, Cr Supplier Creditor).
+     */
+    public function postChallanPurchase(\App\Models\Challan $challan, \App\Models\ChallanLine $line): ?Voucher
+    {
+        $amount = number_format((float) $line->amount, 2, '.', '');
+        if ($line->purchase_mode !== \App\Enums\PurchaseMode::OUTRIGHT || bccomp($amount, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $purchaseAcc = $this->resolveSystemAccount($challan->company_id, 'PURCH');
+        $supplierLedger = $this->resolveSupplierCreditorLedger($challan->company_id, (int) $line->supplier_id);
+
+        if (! $purchaseAcc || ! $supplierLedger) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $purchaseAcc->id,
+                    'party_id' => $line->supplier_id,
+                    'debit' => $amount,
+                    'narration' => "Outright purchase {$challan->challan_no} (Line #{$line->line_no})",
+                    'ref_type' => \App\Models\ChallanLine::class,
+                    'ref_id' => $line->id,
+                ],
+                [
+                    'account_id' => $supplierLedger->id,
+                    'party_id' => $line->supplier_id,
+                    'credit' => $amount,
+                    'narration' => "Outright purchase {$challan->challan_no} (Line #{$line->line_no})",
+                    'ref_type' => \App\Models\ChallanLine::class,
+                    'ref_id' => $line->id,
+                ],
+            ],
+            VoucherType::JOURNAL,
+            $challan->date,
+            "Outright Purchase - Challan {$challan->challan_no}",
+            $challan,
+            $challan->branch_id,
+            $challan->company_id
+        );
+    }
+
+    /**
+     * Post supplier cash advance given on inward challan (Dr Supplier Advances, Cr Cash in Hand).
+     */
+    public function postSupplierAdvance(\App\Models\Challan $challan, \App\Models\ChallanLine $line): ?Voucher
+    {
+        $advance = number_format((float) $line->advance_given, 2, '.', '');
+        if (bccomp($advance, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $advAcc = $this->resolveSystemAccount($challan->company_id, 'SUP_ADV');
+        $cashAcc = $this->resolveSystemAccount($challan->company_id, 'CASH');
+
+        if (! $advAcc || ! $cashAcc) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $advAcc->id,
+                    'party_id' => $line->supplier_id,
+                    'debit' => $advance,
+                    'narration' => "Supplier advance on {$challan->challan_no}",
+                    'ref_type' => \App\Models\ChallanLine::class,
+                    'ref_id' => $line->id,
+                ],
+                [
+                    'account_id' => $cashAcc->id,
+                    'party_id' => $line->supplier_id,
+                    'credit' => $advance,
+                    'narration' => "Cash advance paid on {$challan->challan_no}",
+                    'ref_type' => \App\Models\ChallanLine::class,
+                    'ref_id' => $line->id,
+                ],
+            ],
+            VoucherType::PAYMENT,
+            $challan->date,
+            "Supplier Advance - Challan {$challan->challan_no}",
+            $challan,
+            $challan->branch_id,
+            $challan->company_id
+        );
+    }
+
+    /**
+     * Post driver freight paid in cash on inward challan (Dr Freight Recoverable / Vehicle Expense, Cr Cash in Hand).
+     */
+    public function postChallanFreightCash(\App\Models\Challan $challan): ?Voucher
+    {
+        $cashFreight = number_format((float) $challan->freight_paid_cash, 2, '.', '');
+        if (bccomp($cashFreight, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $debitCode = $challan->freight_paid_by === \App\Enums\FreightPaidBy::SUPPLIER ? 'FRT_INC' : 'VEH_EXP';
+        $debitAcc = $this->resolveSystemAccount($challan->company_id, $debitCode);
+        $cashAcc = $this->resolveSystemAccount($challan->company_id, 'CASH');
+
+        if (! $debitAcc || ! $cashAcc) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $debitAcc->id,
+                    'debit' => $cashFreight,
+                    'narration' => "Freight paid cash on {$challan->challan_no}",
+                ],
+                [
+                    'account_id' => $cashAcc->id,
+                    'credit' => $cashFreight,
+                    'narration' => "Cash freight paid to driver on {$challan->challan_no}",
+                ],
+            ],
+            VoucherType::PAYMENT,
+            $challan->date,
+            "Challan Freight Cash - {$challan->challan_no}",
+            $challan,
+            $challan->branch_id,
+            $challan->company_id
+        );
+    }
+
+    /**
+     * Cancel all active posted vouchers linked to a source model (e.g., before re-posting on Challan edit/delete).
+     */
+    public function cancelSourceVouchers(Model $source, string $reason = 'Source updated'): void
+    {
+        $vouchers = Voucher::withoutGlobalScope('company')
+            ->where('source_type', $source->getMorphClass())
+            ->where('source_id', $source->getKey())
+            ->where('status', VoucherStatus::POSTED)
+            ->get();
+
+        foreach ($vouchers as $voucher) {
+            $this->cancel($voucher, $reason);
+        }
+    }
+
+    protected function resolveSystemAccount(int $companyId, string $code): ?Account
+    {
+        return Account::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('code', $code)
+            ->first();
+    }
+
+    protected function resolveSupplierCreditorLedger(int $companyId, int $supplierId): ?Account
+    {
+        $ledger = Account::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('party_id', $supplierId)
+            ->whereHas('group', fn ($q) => $q->where('name', 'Sundry Creditors'))
+            ->first();
+
+        if ($ledger) {
+            return $ledger;
+        }
+
+        $party = \App\Models\Party::withoutGlobalScope('company')->find($supplierId);
+        if (! $party) {
+            return null;
+        }
+
+        app(AccountService::class)->createLedgersForParty($party);
+
+        return Account::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('party_id', $supplierId)
+            ->orderByDesc('id')
+            ->first();
+    }
 }

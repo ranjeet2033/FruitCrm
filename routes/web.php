@@ -3,8 +3,11 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContextController;
+use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\SetupWizardController;
+use App\Livewire\Inward\ChallanEntry;
+use App\Livewire\Inward\ChallanRegister;
 use App\Services\SetupWizardService;
 use Illuminate\Support\Facades\Route;
 
@@ -48,4 +51,11 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
     Route::post('/context/financial-year', [ContextController::class, 'switchFinancialYear'])->name('context.financial-year');
 
     Route::get('/modules/{module}', [ModulePlaceholderController::class, 'show'])->name('modules.show');
+
+    Route::prefix('inward')->name('inward.')->group(function (): void {
+        Route::get('/challans', ChallanRegister::class)->name('challans.index');
+        Route::get('/challans/create', ChallanEntry::class)->name('challans.create');
+        Route::get('/challans/{challan}/edit', ChallanEntry::class)->name('challans.edit');
+        Route::get('/challans/{challan}/print/{format?}', [ChallanPrintController::class, 'show'])->name('challans.print');
+    });
 });

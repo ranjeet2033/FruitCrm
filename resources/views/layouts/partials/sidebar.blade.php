@@ -63,9 +63,11 @@
                     <ul class="space-y-1">
                         @foreach($visibleModules as $module)
                             @php
-                                $isActive = $module === \App\Enums\ModuleKey::DASHBOARD
-                                    ? request()->routeIs('dashboard')
-                                    : (request()->routeIs('modules.show') && request()->route('module') === $module->value);
+                                $isActive = match ($module) {
+                                    \App\Enums\ModuleKey::DASHBOARD => request()->routeIs('dashboard'),
+                                    \App\Enums\ModuleKey::INWARD => request()->routeIs('inward.*'),
+                                    default => request()->routeIs('modules.show') && request()->route('module') === $module->value,
+                                };
                             @endphp
                             <li>
                                 <a

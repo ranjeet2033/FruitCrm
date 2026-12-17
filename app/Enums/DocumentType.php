@@ -9,6 +9,7 @@ enum DocumentType: string
     case PATTI = 'patti';
     case VOUCHER = 'voucher';
     case RECEIPT = 'receipt';
+    case LOT = 'lot';
 
     public function defaultPrefix(): string
     {
@@ -18,6 +19,7 @@ enum DocumentType: string
             self::PATTI => 'PT-',
             self::VOUCHER => 'JV-',
             self::RECEIPT => 'RC-',
+            self::LOT => 'LOT-',
         };
     }
 
@@ -29,6 +31,7 @@ enum DocumentType: string
             self::PATTI => __('m01.doc_patti'),
             self::VOUCHER => __('m01.doc_voucher'),
             self::RECEIPT => __('m01.doc_receipt'),
+            self::LOT => __('m04.lot'),
         };
     }
 }

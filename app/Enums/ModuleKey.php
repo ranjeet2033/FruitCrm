@@ -47,9 +47,11 @@ enum ModuleKey: string
 
     public function url(): string
     {
-        return $this === self::DASHBOARD
-            ? route('dashboard')
-            : route('modules.show', ['module' => $this->value]);
+        return match ($this) {
+            self::DASHBOARD => route('dashboard'),
+            self::INWARD => route('inward.challans.index'),
+            default => route('modules.show', ['module' => $this->value]),
+        };
     }
 
     /**

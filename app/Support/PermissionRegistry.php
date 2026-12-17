@@ -36,6 +36,8 @@ class PermissionRegistry
             'financial_years' => __('app.financial_year'),
             'date_locks' => __('m01.date_lock'),
             'number_series' => __('m01.number_series'),
+            'challans' => __('m04.challan_register'),
+            'lots' => __('m04.lot'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),
