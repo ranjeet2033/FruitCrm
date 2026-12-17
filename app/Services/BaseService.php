@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Enums\FinancialYearStatus;
 use App\Exceptions\PeriodLockedException;
 use App\Models\CompanySetting;
-use App\Models\DateLock;
 use App\Models\FinancialYear;
+use App\Support\Setting;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -29,56 +29,16 @@ abstract class BaseService
     }
 
     /**
-     * Enforce financial year & date lock rules in the service layer.
+     * Enforce financial year & date lock rules via DateLockService.
+     *
+     * @throws PeriodLockedException
      */
     protected function assertPeriodOpen(
         CarbonInterface|string $date,
         ?int $companyId = null,
         ?int $branchId = null
     ): FinancialYear {
-        $carbonDate = $this->parseDate($date);
-        $dateString = $carbonDate->toDateString();
-        $resolvedCompanyId = $companyId ?? TenantContext::companyId();
-        $resolvedBranchId = $branchId ?? TenantContext::branchId();
-
-        $financialYear = FinancialYear::withoutGlobalScope('company')
-            ->when($resolvedCompanyId !== null, fn ($q) => $q->where('company_id', $resolvedCompanyId))
-            ->whereDate('start_date', '<=', $dateString)
-            ->whereDate('end_date', '>=', $dateString)
-            ->first();
-
-        if (! $financialYear) {
-            throw PeriodLockedException::noActiveFinancialYear($carbonDate);
-        }
-
-        if ($financialYear->is_closed || $financialYear->status === FinancialYearStatus::CLOSED) {
-            throw PeriodLockedException::financialYearClosed($financialYear);
-        }
-
-        if (
-            $financialYear->locked_before_date !== null
-            && $carbonDate->copy()->startOfDay()->lte($financialYear->locked_before_date->copy()->startOfDay())
-        ) {
-            throw PeriodLockedException::beforeLockDate($financialYear->locked_before_date);
-        }
-
-        $dateLock = DateLock::withoutGlobalScope('company')
-            ->when($resolvedCompanyId !== null, fn ($q) => $q->where('company_id', $resolvedCompanyId))
-            ->where('is_locked', true)
-            ->whereDate('lock_date', $dateString)
-            ->where(function ($query) use ($resolvedBranchId): void {
-                $query->whereNull('branch_id');
-                if ($resolvedBranchId !== null) {
-                    $query->orWhere('branch_id', $resolvedBranchId);
-                }
-            })
-            ->first();
-
-        if ($dateLock) {
-            throw PeriodLockedException::dateLocked($carbonDate, $dateLock->reason);
-        }
-
-        return $financialYear;
+        return app(DateLockService::class)->assertDateUnlocked($date, $companyId, $branchId);
     }
 
     /**
@@ -95,6 +55,11 @@ abstract class BaseService
 
         if ($resolvedCompanyId === null) {
             return $default;
+        }
+
+        $value = Setting::get($key, '__SETTING_MISSING__', $resolvedCompanyId, $resolvedBranchId);
+        if ($value !== '__SETTING_MISSING__') {
+            return $value;
         }
 
         if ($resolvedBranchId !== null) {

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\FinancialYear;
+use App\Services\SetupWizardService;
+use App\Services\UserSecurityService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,16 +15,18 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function show(): View|RedirectResponse
+    public function show(SetupWizardService $setupWizardService): View|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
 
-        return view('auth.login');
+        return view('auth.login', [
+            'needsSetup' => $setupWizardService->needsSetup(),
+        ]);
     }
 
-    public function authenticate(LoginRequest $request): RedirectResponse
+    public function authenticate(LoginRequest $request, UserSecurityService $securityService): RedirectResponse
     {
         $credentials = $request->only('email', 'password');
         $remember = $request->boolean('remember');
@@ -35,6 +39,15 @@ class LoginController extends Controller
 
         $user = Auth::user();
         if (! $user || ! $user->is_active) {
+            if ($user) {
+                $securityService->recordLoginFailure(
+                    $user->email,
+                    __('auth.inactive'),
+                    $request->ip(),
+                    $request->userAgent()
+                );
+            }
+
             Auth::logout();
 
             return back()
@@ -45,7 +58,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         TenantContext::setCompanyId($user->company_id);
-        TenantContext::setBranchId($user->default_branch_id);
+        TenantContext::setBranchId($user->branch_id ?? $user->default_branch_id);
 
         if ($user->company_id) {
             $currentFy = FinancialYear::withoutGlobalScope('company')
@@ -58,6 +71,12 @@ class LoginController extends Controller
         }
 
         $request->session()->put('locale', $user->preferredLocale());
+        $request->session()->put('last_activity_at', now()->timestamp);
+
+        if ($user->must_change_password) {
+            return redirect()->route('password.force-change')
+                ->with('warning', __('m02.must_change_password_notice'));
+        }
 
         return redirect()->intended(route('dashboard'));
     }

@@ -1,3 +1,8 @@
+@php
+    $sessionTimeoutMs = auth()->check()
+        ? app(\App\Services\UserSecurityService::class)->effectiveSessionTimeoutMinutes(auth()->user()) * 60 * 1000
+        : 3600000;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -14,15 +19,31 @@
     x-data="{
         sidebarOpen: false,
         darkMode: localStorage.getItem('mandi_dark_mode') === 'true',
+        idleTimer: null,
+        timeoutMs: {{ $sessionTimeoutMs }},
         toggleTheme() {
             this.darkMode = !this.darkMode;
             localStorage.setItem('mandi_dark_mode', this.darkMode ? 'true' : 'false');
             document.documentElement.classList.toggle('dark', this.darkMode);
+        },
+        resetIdleTimer() {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = setTimeout(() => {
+                const form = document.getElementById('mandi-auto-logout-form');
+                if (form) form.submit();
+            }, this.timeoutMs);
         }
     }"
-    x-init="document.documentElement.classList.toggle('dark', darkMode)"
+    x-init="document.documentElement.classList.toggle('dark', darkMode); resetIdleTimer();"
+    @mousemove.window.throttle.1000ms="resetIdleTimer()"
+    @keydown.window="resetIdleTimer()"
+    @click.window="resetIdleTimer()"
     class="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
 >
+    <form id="mandi-auto-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
+        @csrf
+    </form>
+
     <div class="min-h-screen flex">
         {{-- Tablet/Mobile backdrop --}}
         <div

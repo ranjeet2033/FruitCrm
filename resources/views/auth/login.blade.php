@@ -37,6 +37,16 @@
                 <p class="mt-1 text-base text-slate-600">{{ __('auth.subtitle') }}</p>
             </div>
 
+            @if(!empty($needsSetup))
+                <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 flex items-center justify-between gap-3">
+                    <span>{{ __('m01.first_run_banner') }}</span>
+                    <a href="{{ route('setup.show') }}"
+                       class="shrink-0 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                        {{ __('m01.launch_setup') }}
+                    </a>
+                </div>
+            @endif
+
             @if($errors->any())
                 <div class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
                     {{ $errors->first() }}
@@ -90,8 +100,9 @@
             @if(app()->environment('local'))
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1">
                     <div class="font-bold text-slate-700 uppercase tracking-wide">{{ __('auth.demo_credentials') }}</div>
-                    <div><strong>Owner (Super Admin):</strong> owner@mandierp.local / password</div>
+                    <div><strong>Owner:</strong> owner@mandierp.local / password</div>
                     <div><strong>Munim:</strong> munim@mandierp.local / password</div>
+                    <div><strong>Gate Operator:</strong> gate@mandierp.local / password</div>
                 </div>
             @endif
         </div>

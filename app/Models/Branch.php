@@ -4,15 +4,16 @@ namespace App\Models;
 
 use App\Traits\BelongsToCompany;
 use App\Traits\HasAuditFields;
+use App\Traits\LogsMandiActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 
 class Branch extends Model
 {
-    use BelongsToCompany, HasAuditFields, HasFactory, LogsActivity, SoftDeletes;
+    use BelongsToCompany, HasAuditFields, HasFactory, LogsMandiActivity, SoftDeletes;
+
+    protected string $activityLogName = 'branch';
 
     protected $fillable = [
         'company_id',
@@ -22,6 +23,7 @@ class Branch extends Model
         'phone',
         'address',
         'is_main',
+        'is_default',
         'is_active',
         'created_by',
         'updated_by',
@@ -31,16 +33,24 @@ class Branch extends Model
     {
         return [
             'is_main' => 'boolean',
+            'is_default' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
 
-    public function getActivitylogOptions(): LogOptions
+    protected static function booted(): void
     {
-        return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+        static::saving(function (self $branch): void {
+            if ($branch->isDirty('is_default') && ! $branch->isDirty('is_main')) {
+                $branch->is_main = $branch->is_default;
+            } elseif ($branch->isDirty('is_main') && ! $branch->isDirty('is_default')) {
+                $branch->is_default = $branch->is_main;
+            } elseif ($branch->is_default && ! $branch->is_main) {
+                $branch->is_main = true;
+            } elseif ($branch->is_main && ! $branch->is_default) {
+                $branch->is_default = true;
+            }
+        });
     }
 
     public function localizedName(?string $locale = null): string

@@ -2,21 +2,38 @@
 
 namespace App\Providers;
 
+use App\Enums\LoginEventType;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\DateLock;
 use App\Models\FinancialYear;
+use App\Models\LoginHistory;
+use App\Models\NumberSeries;
+use App\Models\Setting;
 use App\Models\User;
+use App\Policies\AuditLogPolicy;
 use App\Policies\BranchPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\CompanySettingPolicy;
 use App\Policies\DateLockPolicy;
 use App\Policies\FinancialYearPolicy;
+use App\Policies\LoginHistoryPolicy;
+use App\Policies\NumberSeriesPolicy;
+use App\Policies\RolePolicy;
+use App\Policies\SettingPolicy;
 use App\Policies\UserPolicy;
+use App\Services\UserSecurityService;
+use App\Support\TenantContext;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,14 +47,85 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useTailwind();
 
         Gate::before(function (User $user, string $ability): ?bool {
-            return $user->hasRole('Super Admin') ? true : null;
+            return $user->hasAnyRole(['Super Admin', 'Owner']) ? true : null;
         });
 
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Branch::class, BranchPolicy::class);
         Gate::policy(FinancialYear::class, FinancialYearPolicy::class);
         Gate::policy(DateLock::class, DateLockPolicy::class);
+        Gate::policy(NumberSeries::class, NumberSeriesPolicy::class);
+        Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(CompanySetting::class, CompanySettingPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(LoginHistory::class, LoginHistoryPolicy::class);
+        Gate::policy(Activity::class, AuditLogPolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+
+        Event::listen(Login::class, function (Login $event): void {
+            if (! $event->user instanceof User) {
+                return;
+            }
+
+            $user = $event->user;
+            TenantContext::setCompanyId($user->company_id);
+            TenantContext::setBranchId($user->branch_id ?? $user->default_branch_id);
+
+            if ($user->company_id) {
+                $currentFy = FinancialYear::withoutGlobalScope('company')
+                    ->where('company_id', $user->company_id)
+                    ->orderByDesc('is_current')
+                    ->orderByDesc('start_date')
+                    ->first();
+
+                TenantContext::setFinancialYearId($currentFy?->id);
+            }
+
+            if (app()->bound('session') && session()->isStarted()) {
+                session([
+                    'locale' => $user->preferredLocale(),
+                    'last_activity_at' => now()->timestamp,
+                ]);
+            }
+
+            if (! app()->runningInConsole() || app()->runningUnitTests()) {
+                app(UserSecurityService::class)->recordLoginSuccess(
+                    $user,
+                    request()?->ip(),
+                    request()?->userAgent()
+                );
+            }
+        });
+
+        Event::listen(Failed::class, function (Failed $event): void {
+            $email = (string) ($event->credentials['email'] ?? '');
+            if ($email === '') {
+                return;
+            }
+
+            app(UserSecurityService::class)->recordLoginFailure(
+                $email,
+                __('auth.failed'),
+                request()?->ip(),
+                request()?->userAgent()
+            );
+        });
+
+        Event::listen(Logout::class, function (Logout $event): void {
+            if (! $event->user instanceof User) {
+                return;
+            }
+
+            if (app()->bound('session') && session()->isStarted() && session()->pull('logout_recorded_by_timeout')) {
+                return;
+            }
+
+            app(UserSecurityService::class)->recordLogout(
+                $event->user,
+                LoginEventType::LOGOUT,
+                request()?->ip(),
+                request()?->userAgent()
+            );
+        });
     }
 }

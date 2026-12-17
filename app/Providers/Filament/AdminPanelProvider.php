@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\EnforceSessionTimeout;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\SetUserLocale;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -63,6 +65,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                EnforceSessionTimeout::class,
+                EnsurePasswordChanged::class,
             ]);
     }
 }

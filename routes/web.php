@@ -1,15 +1,25 @@
 <?php
 
+use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\ModulePlaceholderController;
+use App\Http\Controllers\SetupWizardController;
+use App\Services\SetupWizardService;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
+Route::get('/', function (SetupWizardService $setupWizardService) {
+    if ($setupWizardService->needsSetup()) {
+        return redirect()->route('setup.show');
+    }
+
     return auth()->check()
         ? redirect()->route('dashboard')
         : redirect()->route('login');
 })->name('home');
+
+Route::get('/setup', [SetupWizardController::class, 'show'])->name('setup.show');
+Route::post('/setup', [SetupWizardController::class, 'store'])->name('setup.store');
 
 Route::get('/locale/{locale}', [ContextController::class, 'switchLocale'])
     ->whereIn('locale', ['en', 'hi'])
@@ -20,8 +30,13 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
 });
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+    Route::get('/password/force-change', [ForcePasswordChangeController::class, 'show'])
+        ->name('password.force-change');
+    Route::post('/password/force-change', [ForcePasswordChangeController::class, 'update'])
+        ->name('password.force-change.update');
 
     Route::get('/dashboard', function () {
         abort_unless(auth()->user()?->can('dashboard.view'), 403);

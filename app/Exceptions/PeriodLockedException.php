@@ -36,4 +36,13 @@ class PeriodLockedException extends RuntimeException
             'reason' => $reason ?: __('messages.default_lock_reason'),
         ]));
     }
+
+    public static function lockedTillDate(CarbonInterface $tillDate, CarbonInterface $entryDate, ?string $reason = null): self
+    {
+        return new self(__('messages.date_locked_till', [
+            'date' => $entryDate->format('d-m-Y'),
+            'till_date' => $tillDate->format('d-m-Y'),
+            'reason' => $reason ?: __('messages.default_lock_reason'),
+        ]));
+    }
 }

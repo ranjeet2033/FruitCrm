@@ -4,22 +4,24 @@ namespace App\Models;
 
 use App\Traits\BelongsToCompany;
 use App\Traits\HasAuditFields;
+use App\Traits\LogsMandiActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 
 class DateLock extends Model
 {
-    use BelongsToCompany, HasAuditFields, HasFactory, LogsActivity, SoftDeletes;
+    use BelongsToCompany, HasAuditFields, HasFactory, LogsMandiActivity, SoftDeletes;
+
+    protected string $activityLogName = 'date_lock';
 
     protected $fillable = [
         'company_id',
         'branch_id',
         'financial_year_id',
         'lock_date',
+        'locked_till_date',
         'is_locked',
         'reason',
         'created_by',
@@ -30,16 +32,18 @@ class DateLock extends Model
     {
         return [
             'lock_date' => 'date',
+            'locked_till_date' => 'date',
             'is_locked' => 'boolean',
         ];
     }
 
-    public function getActivitylogOptions(): LogOptions
+    protected static function booted(): void
     {
-        return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+        static::saving(function (self $lock): void {
+            if (empty($lock->lock_date) && ! empty($lock->locked_till_date)) {
+                $lock->lock_date = $lock->locked_till_date;
+            }
+        });
     }
 
     public function branch(): BelongsTo

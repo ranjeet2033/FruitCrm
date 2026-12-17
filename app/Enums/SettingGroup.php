@@ -8,4 +8,5 @@ enum SettingGroup: string
     case COMMISSION = 'commission';
     case MANDI_FEE = 'mandi_fee';
     case TAX = 'tax';
+    case SECURITY = 'security';
 }

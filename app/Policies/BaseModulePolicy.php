@@ -11,9 +11,28 @@ abstract class BaseModulePolicy
 
     abstract protected function managePermission(): string;
 
+    protected function screenKey(): ?string
+    {
+        return null;
+    }
+
+    protected function canAction(User $user, string $action, string $fallbackPermission): bool
+    {
+        if ($user->hasAnyRole(['Super Admin', 'Owner'])) {
+            return true;
+        }
+
+        $screen = $this->screenKey();
+        if ($screen !== null && $user->can("{$screen}.{$action}")) {
+            return true;
+        }
+
+        return $user->can($fallbackPermission);
+    }
+
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('Super Admin') || $user->can($this->viewPermission());
+        return $this->canAction($user, 'view', $this->viewPermission());
     }
 
     public function view(User $user, Model $model): bool
@@ -23,16 +42,16 @@ abstract class BaseModulePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole('Super Admin') || $user->can($this->managePermission());
+        return $this->canAction($user, 'create', $this->managePermission());
     }
 
     public function update(User $user, Model $model): bool
     {
-        return $user->hasRole('Super Admin') || $user->can($this->managePermission());
+        return $this->canAction($user, 'update', $this->managePermission());
     }
 
     public function delete(User $user, Model $model): bool
     {
-        return $user->hasRole('Super Admin') || $user->can($this->managePermission());
+        return $this->canAction($user, 'delete', $this->managePermission());
     }
 }

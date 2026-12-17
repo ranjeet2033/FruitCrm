@@ -24,7 +24,7 @@ class BranchResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     public static function getNavigationGroup(): string | UnitEnum | null
     {
@@ -51,8 +51,8 @@ class BranchResource extends Resource
                     TextInput::make('name')->required()->maxLength(255),
                     TextInput::make('name_hi')->maxLength(255),
                     TextInput::make('phone')->maxLength(20),
-                    Toggle::make('is_main')->default(false),
-                    Toggle::make('is_active')->default(true),
+                    Toggle::make('is_default')->label(__('m01.is_default'))->default(false),
+                    Toggle::make('is_active')->label(__('app.active'))->default(true),
                     Textarea::make('address')->columnSpanFull(),
                 ]),
         ]);
@@ -66,8 +66,8 @@ class BranchResource extends Resource
                 TextColumn::make('code')->searchable()->sortable(),
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('name_hi')->searchable(),
-                IconColumn::make('is_main')->boolean(),
-                IconColumn::make('is_active')->boolean(),
+                IconColumn::make('is_default')->label(__('m01.is_default'))->boolean(),
+                IconColumn::make('is_active')->label(__('app.active'))->boolean(),
             ])
             ->recordActions([
                 EditAction::make(),

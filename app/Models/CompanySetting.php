@@ -5,16 +5,17 @@ namespace App\Models;
 use App\Enums\SettingGroup;
 use App\Traits\BelongsToCompany;
 use App\Traits\HasAuditFields;
+use App\Traits\LogsMandiActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 
 class CompanySetting extends Model
 {
-    use BelongsToCompany, HasAuditFields, HasFactory, LogsActivity, SoftDeletes;
+    use BelongsToCompany, HasAuditFields, HasFactory, LogsMandiActivity, SoftDeletes;
+
+    protected string $activityLogName = 'company_setting';
 
     protected $fillable = [
         'company_id',
@@ -33,14 +34,6 @@ class CompanySetting extends Model
         return [
             'group' => SettingGroup::class,
         ];
-    }
-
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
     }
 
     public function branch(): BelongsTo
