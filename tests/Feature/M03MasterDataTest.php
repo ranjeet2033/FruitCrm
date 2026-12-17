@@ -66,7 +66,7 @@ test('party service creates supplier and customer with auto code, ledger placeho
 
     expect($supplier->code)->toBe('PTY-0001')
         ->and($customer->code)->toBe('PTY-0002')
-        ->and($supplier->ledger_id)->toBeNull()
+        ->and($supplier->ledger_id)->not->toBeNull()
         ->and($supplier->masked_aadhaar)->toBe('XXXX-XXXX-9012')
         ->and($supplier->ledgerPlaceholder)->not->toBeNull()
         ->and($supplier->ledgerPlaceholder->group_type)->toBe('sundry_creditor')

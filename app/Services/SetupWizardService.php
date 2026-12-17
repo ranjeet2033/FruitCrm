@@ -123,6 +123,8 @@ class SetupWizardService extends BaseService
             Setting::set('general.party_code_prefix', 'PTY', SettingGroup::GENERAL, $company->id, null, 'Party Code Prefix', 'पार्टी कोड उपसर्ग');
             Setting::set('security.session_timeout_minutes', 60, SettingGroup::SECURITY, $company->id, null, 'Session Timeout (Minutes)', 'सेशन टाइमआउट (मिनट)');
 
+            app(AccountService::class)->seedDefaultChartOfAccounts($company->id);
+
             $locale = in_array($data['owner_language'] ?? 'en', ['en', 'hi'], true)
                 ? (string) $data['owner_language']
                 : UserLocale::EN->value;

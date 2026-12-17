@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             MandiFoundationSeeder::class,
             M03MasterDataSeeder::class,
+            ChartOfAccountsSeeder::class,
         ]);
     }
 }

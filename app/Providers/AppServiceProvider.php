@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Enums\LoginEventType;
+use App\Models\Account;
+use App\Models\AccountGroup;
 use App\Models\Agency;
 use App\Models\Area;
 use App\Models\Bank;
@@ -13,6 +15,7 @@ use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\CrateType;
 use App\Models\DateLock;
+use App\Models\DayClose;
 use App\Models\ExpenseHead;
 use App\Models\FinancialYear;
 use App\Models\IncomeHead;
@@ -31,11 +34,15 @@ use App\Models\Transporter;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Voucher;
+use App\Policies\AccountGroupPolicy;
+use App\Policies\AccountPolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BranchPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\CompanySettingPolicy;
 use App\Policies\DateLockPolicy;
+use App\Policies\DayClosePolicy;
 use App\Policies\FinancialYearPolicy;
 use App\Policies\LoginHistoryPolicy;
 use App\Policies\MasterDataPolicy;
@@ -43,6 +50,7 @@ use App\Policies\NumberSeriesPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\VoucherPolicy;
 use App\Services\UserSecurityService;
 use App\Support\TenantContext;
 use Illuminate\Auth\Events\Failed;
@@ -67,17 +75,23 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useTailwind();
 
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
-            if (
-                $ability === 'delete'
-                && isset($arguments[0])
-                && is_object($arguments[0])
-                && Gate::getPolicyFor($arguments[0]) instanceof MasterDataPolicy
-            ) {
-                return null;
+            if ($ability === 'delete' && isset($arguments[0]) && is_object($arguments[0])) {
+                $policy = Gate::getPolicyFor($arguments[0]);
+                if ($policy instanceof MasterDataPolicy || $policy instanceof VoucherPolicy) {
+                    return null;
+                }
+                if (($policy instanceof AccountPolicy || $policy instanceof AccountGroupPolicy) && $arguments[0]->getAttribute('is_system')) {
+                    return null;
+                }
             }
 
             return $user->hasAnyRole(['Super Admin', 'Owner']) ? true : null;
         });
+
+        Gate::policy(AccountGroup::class, AccountGroupPolicy::class);
+        Gate::policy(Account::class, AccountPolicy::class);
+        Gate::policy(Voucher::class, VoucherPolicy::class);
+        Gate::policy(DayClose::class, DayClosePolicy::class);
 
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Branch::class, BranchPolicy::class);

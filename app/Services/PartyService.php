@@ -28,6 +28,7 @@ class PartyService extends BaseService
             }
 
             $data['company_id'] = $companyId;
+            $data['is_active'] ??= true;
             $data['code'] = ! empty($data['code'])
                 ? strtoupper(trim((string) $data['code']))
                 : $this->generateNextPartyCode($companyId);
@@ -35,6 +36,7 @@ class PartyService extends BaseService
             $party = Party::withoutGlobalScope('company')->create($data);
 
             $this->ensureLedgerPlaceholder($party);
+            app(AccountService::class)->createLedgersForParty($party);
 
             return $party->fresh(['area', 'defaultSalesman', 'ledgerPlaceholder']);
         });
@@ -60,6 +62,7 @@ class PartyService extends BaseService
             }
 
             $this->ensureLedgerPlaceholder($party);
+            app(AccountService::class)->createLedgersForParty($party);
 
             return $party->fresh(['area', 'defaultSalesman', 'ledgerPlaceholder']);
         });

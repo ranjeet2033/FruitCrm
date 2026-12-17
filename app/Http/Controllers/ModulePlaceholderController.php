@@ -40,7 +40,17 @@ class ModulePlaceholderController extends Controller
             ['label' => __('m03.expense_heads'), 'url' => '/admin/expense-heads'],
             ['label' => __('m03.income_heads'), 'url' => '/admin/income-heads'],
             ['label' => __('m03.excel_import_wizard'), 'url' => '/admin/master-import-page'],
-        ] : [];
+        ] : ($moduleKey === ModuleKey::ACCOUNTS ? [
+            ['label' => __('m12.voucher_entry'), 'url' => '/admin/voucher-entry-page'],
+            ['label' => __('m12.vouchers'), 'url' => '/admin/vouchers'],
+            ['label' => __('m12.chart_of_accounts'), 'url' => '/admin/accounts'],
+            ['label' => __('m12.account_groups'), 'url' => '/admin/account-groups'],
+            ['label' => __('m12.ledger_and_party_statement'), 'url' => '/admin/account-ledger-report-page'],
+            ['label' => __('m12.day_cash_bank_book'), 'url' => '/admin/day-book-report-page'],
+            ['label' => __('m12.financial_reports'), 'url' => '/admin/financial-statements-page'],
+            ['label' => __('m12.day_close'), 'url' => '/admin/day-close-page'],
+            ['label' => __('m12.year_end_closing'), 'url' => '/admin/year-end-closing-page'],
+        ] : []);
 
         return view('modules.placeholder', [
             'moduleKey' => $moduleKey,
