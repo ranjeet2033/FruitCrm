@@ -37,12 +37,32 @@
                 <div
                     x-show="open && ($wire.search.length > 0)"
                     x-cloak
-                    class="absolute left-0 right-0 mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-3 z-40"
+                    class="absolute left-0 right-0 mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-3 z-40 max-h-80 overflow-y-auto"
                 >
                     @if(mb_strlen(trim($search)) < 2)
                         <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('app.global_search_empty') }}</p>
                     @elseif(empty($this->searchResults['parties']) && empty($this->searchResults['bills']))
                         <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('app.global_search_no_results') }}</p>
+                    @else
+                        @if(!empty($this->searchResults['parties']))
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">{{ __('m03.parties') }}</div>
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($this->searchResults['parties'] as $partyHit)
+                                    <a href="{{ $partyHit['url'] }}"
+                                       class="block py-2 px-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-bold text-slate-900 dark:text-white">{{ $partyHit['name'] }}</span>
+                                            <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{{ $partyHit['code'] }}</span>
+                                        </div>
+                                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                            <span>{{ $partyHit['type'] }}</span>
+                                            @if(!empty($partyHit['mobile'])) <span class="ml-2">📞 {{ $partyHit['mobile'] }}</span> @endif
+                                            @if(!empty($partyHit['area'])) <span class="ml-2">📍 {{ $partyHit['area'] }}</span> @endif
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
                     @endif
                 </div>
             </div>

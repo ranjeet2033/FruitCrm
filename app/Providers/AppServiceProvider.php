@@ -3,15 +3,34 @@
 namespace App\Providers;
 
 use App\Enums\LoginEventType;
+use App\Models\Agency;
+use App\Models\Area;
+use App\Models\Bank;
 use App\Models\Branch;
+use App\Models\CashAccount;
+use App\Models\ChargeMaster;
 use App\Models\Company;
 use App\Models\CompanySetting;
+use App\Models\CrateType;
 use App\Models\DateLock;
+use App\Models\ExpenseHead;
 use App\Models\FinancialYear;
+use App\Models\IncomeHead;
+use App\Models\Item;
+use App\Models\ItemGroup;
+use App\Models\Labour;
 use App\Models\LoginHistory;
+use App\Models\MandiRoute;
 use App\Models\NumberSeries;
+use App\Models\Party;
+use App\Models\RateList;
+use App\Models\Salesman;
 use App\Models\Setting;
+use App\Models\Store;
+use App\Models\Transporter;
+use App\Models\Unit;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BranchPolicy;
 use App\Policies\CompanyPolicy;
@@ -19,6 +38,7 @@ use App\Policies\CompanySettingPolicy;
 use App\Policies\DateLockPolicy;
 use App\Policies\FinancialYearPolicy;
 use App\Policies\LoginHistoryPolicy;
+use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingPolicy;
@@ -46,7 +66,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useTailwind();
 
-        Gate::before(function (User $user, string $ability): ?bool {
+        Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
+            if (
+                $ability === 'delete'
+                && isset($arguments[0])
+                && is_object($arguments[0])
+                && Gate::getPolicyFor($arguments[0]) instanceof MasterDataPolicy
+            ) {
+                return null;
+            }
+
             return $user->hasAnyRole(['Super Admin', 'Owner']) ? true : null;
         });
 
@@ -61,6 +90,30 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(LoginHistory::class, LoginHistoryPolicy::class);
         Gate::policy(Activity::class, AuditLogPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+
+        foreach ([
+            ItemGroup::class,
+            Unit::class,
+            Item::class,
+            MandiRoute::class,
+            Area::class,
+            Party::class,
+            Salesman::class,
+            Agency::class,
+            Transporter::class,
+            Vehicle::class,
+            Labour::class,
+            Bank::class,
+            CashAccount::class,
+            Store::class,
+            ChargeMaster::class,
+            RateList::class,
+            CrateType::class,
+            ExpenseHead::class,
+            IncomeHead::class,
+        ] as $masterModel) {
+            Gate::policy($masterModel, MasterDataPolicy::class);
+        }
 
         Event::listen(Login::class, function (Login $event): void {
             if (! $event->user instanceof User) {

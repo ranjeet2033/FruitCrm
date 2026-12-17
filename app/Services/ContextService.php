@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserLocale;
 use App\Models\Branch;
 use App\Models\FinancialYear;
+use App\Models\Party;
 use App\Models\User;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -76,7 +77,7 @@ class ContextService extends BaseService
     }
 
     /**
-     * Global top-bar search stub for parties & bills (populated as modules are implemented).
+     * Global top-bar search for parties & bills.
      *
      * @return array{parties: list<array<string, mixed>>, bills: list<array<string, mixed>>}
      */
@@ -90,9 +91,30 @@ class ContextService extends BaseService
             ];
         }
 
-        // Future sprints will query Party, Challan, SaleBill, and SupplierPatti here.
+        $resolvedCompanyId = $companyId ?? TenantContext::companyId();
+
+        $parties = Party::withoutGlobalScope('company')
+            ->with('area')
+            ->when($resolvedCompanyId !== null, fn ($q) => $q->where('company_id', $resolvedCompanyId))
+            ->quickSearch($trimmed)
+            ->orderBy('name')
+            ->limit(8)
+            ->get()
+            ->map(fn (Party $party): array => [
+                'id' => $party->id,
+                'code' => $party->code,
+                'name' => $party->localizedName(),
+                'type' => $party->type?->label() ?? (string) $party->type,
+                'mobile' => $party->mobile,
+                'area' => $party->area?->name,
+                'url' => url('/admin/parties/' . $party->id . '/edit'),
+            ])
+            ->values()
+            ->all();
+
+        // Future sprints will also query Challan, SaleBill, and SupplierPatti here.
         return [
-            'parties' => [],
+            'parties' => $parties,
             'bills' => [],
         ];
     }
