@@ -31,6 +31,8 @@ use App\Models\Party;
 use App\Models\RateList;
 use App\Models\Salesman;
 use App\Models\Setting;
+use App\Models\StockAdjustment;
+use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\Transporter;
 use App\Models\Unit;
@@ -53,6 +55,8 @@ use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SettingPolicy;
+use App\Policies\StockAdjustmentPolicy;
+use App\Policies\StockTransferPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VoucherPolicy;
 use App\Services\UserSecurityService;
@@ -110,6 +114,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Challan::class, ChallanPolicy::class);
         Gate::policy(Lot::class, LotPolicy::class);
+        Gate::policy(StockTransfer::class, StockTransferPolicy::class);
+        Gate::policy(StockAdjustment::class, StockAdjustmentPolicy::class);
 
         foreach ([
             ItemGroup::class,

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\LotStatus;
 use App\Enums\PurchaseMode;
+use App\Enums\RipeningStage;
+use Carbon\CarbonInterface;
 use App\Traits\BelongsToCompany;
 use App\Traits\HasAuditFields;
 use App\Traits\LogsMandiActivity;
@@ -29,6 +31,10 @@ class Lot extends Model
         'item_id',
         'grade_id',
         'store_id',
+        'grade_label',
+        'box_size',
+        'ripening_stage',
+        'best_before_date',
         'in_qty',
         'in_weight',
         'sold_qty',
@@ -61,8 +67,44 @@ class Lot extends Model
             'cost_rate' => 'decimal:2',
             'cost_amount' => 'decimal:2',
             'status' => LotStatus::class,
+            'ripening_stage' => RipeningStage::class,
             'lot_date' => 'date',
+            'best_before_date' => 'date',
         ];
+    }
+
+    public function ageInDays(?CarbonInterface $asOf = null): int
+    {
+        if (! $this->lot_date) {
+            return 0;
+        }
+        $ref = $asOf ?? now();
+
+        return max(0, (int) $this->lot_date->startOfDay()->diffInDays($ref->copy()->startOfDay(), false));
+    }
+
+    public function ageingBucket(?CarbonInterface $asOf = null): string
+    {
+        $days = $this->ageInDays($asOf);
+
+        return match (true) {
+            $days <= 1 => '0-1',
+            $days <= 3 => '2-3',
+            $days <= 7 => '4-7',
+            default => '7+',
+        };
+    }
+
+    public function ageingColor(?CarbonInterface $asOf = null): string
+    {
+        $days = $this->ageInDays($asOf);
+
+        return match (true) {
+            $days <= 1 => 'emerald',
+            $days <= 3 => 'amber',
+            $days <= 7 => 'orange',
+            default => 'rose',
+        };
     }
 
     public function challan(): BelongsTo

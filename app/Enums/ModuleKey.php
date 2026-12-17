@@ -50,6 +50,7 @@ enum ModuleKey: string
         return match ($this) {
             self::DASHBOARD => route('dashboard'),
             self::INWARD => route('inward.challans.index'),
+            self::STOCK => '/admin/lot-management-page',
             default => route('modules.show', ['module' => $this->value]),
         };
     }
