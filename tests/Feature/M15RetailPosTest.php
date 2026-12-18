@@ -253,3 +253,24 @@ test('pos livewire component scans item, holds and recalls bill, and handles was
 
     $this->get(route('pos.rates.print'))->assertOk()->assertSee('Shimla Apple');
 });
+
+test('retail management page validates purchase and saves daily rates cleanly', function () {
+    $ctx = setupM15Context();
+    $this->actingAs($ctx['owner']);
+
+    Livewire::test(\App\Filament\Pages\RetailManagementPage::class)
+        ->set('rateInputs.' . $ctx['apple']->id . '.rate_per_kg', '150.00')
+        ->call('saveDailyRates')
+        ->call('copyPreviousDayRates')
+        ->set('activeTab', 'purchase')
+        ->call('savePurchase')
+        ->assertHasErrors(['supplierId', 'purchaseItemId', 'purchaseRate'])
+        ->set('supplierId', $ctx['supplier']->id)
+        ->set('purchaseItemId', $ctx['apple']->id)
+        ->set('purchaseWeight', '20.000')
+        ->set('purchaseRate', '90.00')
+        ->call('savePurchase')
+        ->assertHasNoErrors();
+
+    expect((string) app(RetailPosService::class)->getTodayRate($ctx['apple']->id)->rate_per_kg)->toBe('150.00');
+});

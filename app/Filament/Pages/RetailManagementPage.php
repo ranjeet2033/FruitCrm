@@ -29,6 +29,8 @@ class RetailManagementPage extends Page
 
     public string $rateDate = '';
 
+    public string $rateSearch = '';
+
     /** @var array<int, array{rate_per_kg: string, rate_per_unit: string}> */
     public array $rateInputs = [];
 
@@ -94,15 +96,30 @@ class RetailManagementPage extends Page
             ->where('type', StoreType::SHOP)
             ->first();
 
+        if (! $shop && $cid) {
+            $shop = Store::create([
+                'company_id' => $cid,
+                'branch_id' => TenantContext::branchId(),
+                'name' => 'Retail Shop',
+                'type' => StoreType::SHOP,
+                'is_active' => true,
+            ]);
+        }
+
         $this->shopStoreId = $shop?->id;
         $this->wastageStoreId = $shop?->id;
+        $this->loadDailyRates();
+    }
+
+    public function updatedRateDate(): void
+    {
         $this->loadDailyRates();
     }
 
     public function loadDailyRates(): void
     {
         $cid = TenantContext::companyId();
-        $items = Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(50)->get();
+        $items = Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(100)->get();
         $existing = RetailDailyRate::withoutGlobalScope('company')
             ->where('company_id', $cid)
             ->whereDate('date', $this->rateDate)
@@ -119,11 +136,36 @@ class RetailManagementPage extends Page
         }
     }
 
+    public function copyPreviousDayRates(): void
+    {
+        $cid = TenantContext::companyId();
+        $prev = RetailDailyRate::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->whereDate('date', '<', $this->rateDate)
+            ->orderByDesc('date')
+            ->get()
+            ->unique('item_id')
+            ->keyBy('item_id');
+
+        foreach ($this->rateInputs as $itemId => $vals) {
+            if ($prevRate = $prev->get($itemId)) {
+                $this->rateInputs[$itemId] = [
+                    'rate_per_kg' => (string) $prevRate->rate_per_kg,
+                    'rate_per_unit' => (string) $prevRate->rate_per_unit,
+                ];
+            }
+        }
+
+        Notification::make()->title('Copied previous rates. Click Save Rates to apply.')->info()->send();
+    }
+
     public function saveDailyRates(RetailPosService $service): void
     {
         foreach ($this->rateInputs as $itemId => $vals) {
-            if ((float) $vals['rate_per_kg'] > 0 || (float) $vals['rate_per_unit'] > 0) {
-                $service->setDailyRate((int) $itemId, $this->rateDate, $vals['rate_per_kg'], $vals['rate_per_unit']);
+            $kg = (float) ($vals['rate_per_kg'] ?? 0);
+            $unit = (float) ($vals['rate_per_unit'] ?? 0);
+            if ($kg > 0 || $unit > 0) {
+                $service->setDailyRate((int) $itemId, $this->rateDate, $kg, $unit);
             }
         }
 
@@ -132,28 +174,48 @@ class RetailManagementPage extends Page
 
     public function savePurchase(RetailPosService $service): void
     {
+        $this->validate([
+            'purchaseDate' => ['required', 'date'],
+            'supplierId' => ['required', 'integer', 'exists:parties,id'],
+            'shopStoreId' => ['required', 'integer', 'exists:stores,id'],
+            'purchaseItemId' => ['required', 'integer', 'exists:items,id'],
+            'purchaseRate' => ['required', 'numeric', 'min:0.01'],
+        ]);
+
         $purchase = $service->recordPurchase([
             'date' => $this->purchaseDate,
             'supplier_id' => (int) $this->supplierId,
             'store_id' => (int) $this->shopStoreId,
         ], [[
             'item_id' => (int) $this->purchaseItemId,
-            'qty' => $this->purchaseQty,
-            'weight' => $this->purchaseWeight,
+            'qty' => $this->purchaseQty ?: 0,
+            'weight' => $this->purchaseWeight ?: 0,
             'rate' => $this->purchaseRate,
-            'gst_percent' => $this->purchaseGstPercent,
+            'gst_percent' => $this->purchaseGstPercent ?: 0,
         ]]);
+
+        $this->purchaseQty = '1.000';
+        $this->purchaseWeight = '0.000';
+        $this->purchaseRate = '0.00';
+        $this->purchaseGstPercent = '0.00';
 
         Notification::make()->title(__('m15.purchase_saved', ['bill_no' => $purchase->bill_no]))->success()->send();
     }
 
     public function saveWastage(RetailPosService $service): void
     {
+        $this->validate([
+            'wastageDate' => ['required', 'date'],
+            'wastageStoreId' => ['required', 'integer', 'exists:stores,id'],
+            'wastageItemId' => ['required', 'integer', 'exists:items,id'],
+            'wastageWeight' => ['required', 'numeric', 'min:0.001'],
+        ]);
+
         $service->recordWastage([
             'date' => $this->wastageDate,
             'store_id' => (int) $this->wastageStoreId,
             'item_id' => (int) $this->wastageItemId,
-            'qty' => $this->wastageQty,
+            'qty' => $this->wastageQty ?: 0,
             'weight' => $this->wastageWeight,
             'reason_type' => $this->wastageReasonType,
             'remarks' => $this->wastageRemarks ?: null,
@@ -177,8 +239,20 @@ class RetailManagementPage extends Page
     {
         $cid = TenantContext::companyId();
 
+        $itemsQuery = Item::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->where('is_active', true)
+            ->when(trim($this->rateSearch) !== '', function ($q) {
+                $s = '%' . trim($this->rateSearch) . '%';
+                $q->where(fn ($sub) => $sub->where('name', 'like', $s)->orWhere('name_hindi', 'like', $s)->orWhere('code', 'like', $s));
+            })
+            ->orderBy('name')
+            ->limit(100)
+            ->get();
+
         return [
-            'items' => Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(50)->get(),
+            'items' => $itemsQuery,
+            'allItems' => Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(100)->get(),
             'suppliers' => Party::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('type', [PartyType::SUPPLIER->value, PartyType::BOTH->value])->orderBy('name')->get(),
             'shopStores' => Store::withoutGlobalScope('company')->where('company_id', $cid)->where('type', StoreType::SHOP)->get(),
             'stocks' => RetailStock::withoutGlobalScope('company')->where('company_id', $cid)->with(['store', 'item'])->orderByDesc('updated_at')->limit(50)->get(),
