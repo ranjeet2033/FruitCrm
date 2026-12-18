@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             MandiFoundationSeeder::class,
             M03MasterDataSeeder::class,
             ChartOfAccountsSeeder::class,
+            PrintFormatSeeder::class,
         ]);
     }
 }

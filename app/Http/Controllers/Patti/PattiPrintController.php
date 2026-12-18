@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Patti;
 use App\Http\Controllers\Controller;
 use App\Models\Patti;
 use App\Services\CrateService;
+use App\Services\PrintService;
 use App\Support\QrCodeSvg;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -38,11 +38,10 @@ class PattiPrintController extends Controller
         ];
 
         if ($format === 'pdf') {
-            $pdf = Pdf::loadView('patti.print', $data + ['isPdf' => true]);
-
-            return $pdf->stream('patti-' . $patti->patti_no . '.pdf');
+            return app(PrintService::class)->renderPdf('patti.print', $data, 'a4')
+                ->stream('patti-' . $patti->patti_no . '.pdf');
         }
 
-        return view('patti.print', $data + ['isPdf' => false]);
+        return view('patti.print', $data + ['isPdf' => false, 'fontCss' => '']);
     }
 }

@@ -42,6 +42,7 @@ class PermissionRegistry
             'stock_adjustments' => __('m05.stock_adjustments'),
             'crate_transactions' => __('m10.crate_management'),
             'pattis' => __('m07_m08.patti_manager'),
+            'print_formats' => __('m09_m25.print_designer'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),

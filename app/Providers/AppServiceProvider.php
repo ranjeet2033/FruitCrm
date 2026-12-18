@@ -31,6 +31,7 @@ use App\Models\MandiRoute;
 use App\Models\NumberSeries;
 use App\Models\Party;
 use App\Models\Patti;
+use App\Models\PrintFormat;
 use App\Models\RateList;
 use App\Models\Sale;
 use App\Models\Salesman;
@@ -60,6 +61,7 @@ use App\Policies\LoginHistoryPolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
 use App\Policies\PattiPolicy;
+use App\Policies\PrintFormatPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SalePolicy;
 use App\Policies\SettingPolicy;
@@ -128,6 +130,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CrateTransaction::class, CrateTransactionPolicy::class);
         Gate::policy(AdjustmentRule::class, AdjustmentRulePolicy::class);
         Gate::policy(Patti::class, PattiPolicy::class);
+        Gate::policy(PrintFormat::class, PrintFormatPolicy::class);
 
         foreach ([
             ItemGroup::class,

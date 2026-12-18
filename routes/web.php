@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContextController;
+use App\Http\Controllers\Billing\CustomerBillingPrintController;
 use App\Http\Controllers\Crates\CrateStatementPdfController;
 use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
@@ -76,4 +77,11 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
 
     Route::get('/patti/{patti}/print/{format?}', [PattiPrintController::class, 'show'])
         ->name('patti.print');
+
+    Route::prefix('billing')->name('billing.')->group(function (): void {
+        Route::get('/daily/{customer}/{date?}/{format?}', [CustomerBillingPrintController::class, 'dailyConsolidated'])->name('daily');
+        Route::get('/statement/{customer}/{format?}', [CustomerBillingPrintController::class, 'customerStatement'])->name('statement');
+        Route::get('/voucher/{voucher}/{format?}', [CustomerBillingPrintController::class, 'voucherPrint'])->name('voucher');
+        Route::get('/cheque/{layout}', [CustomerBillingPrintController::class, 'chequePrint'])->name('cheque');
+    });
 });
