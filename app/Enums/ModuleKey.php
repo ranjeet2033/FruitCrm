@@ -51,6 +51,7 @@ enum ModuleKey: string
             self::DASHBOARD => route('dashboard'),
             self::INWARD => route('inward.challans.index'),
             self::SALES => route('sales.pos'),
+            self::PATTI => '/admin/patti-manager-page',
             self::STOCK => '/admin/lot-management-page',
             self::CRATES => '/admin/crate-management-page',
             default => route('modules.show', ['module' => $this->value]),

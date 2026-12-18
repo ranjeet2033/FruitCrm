@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\LoginEventType;
 use App\Models\Account;
 use App\Models\AccountGroup;
+use App\Models\AdjustmentRule;
 use App\Models\Agency;
 use App\Models\Area;
 use App\Models\Bank;
@@ -29,6 +30,7 @@ use App\Models\Lot;
 use App\Models\MandiRoute;
 use App\Models\NumberSeries;
 use App\Models\Party;
+use App\Models\Patti;
 use App\Models\RateList;
 use App\Models\Sale;
 use App\Models\Salesman;
@@ -43,6 +45,7 @@ use App\Models\Vehicle;
 use App\Models\Voucher;
 use App\Policies\AccountGroupPolicy;
 use App\Policies\AccountPolicy;
+use App\Policies\AdjustmentRulePolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\BranchPolicy;
 use App\Policies\ChallanPolicy;
@@ -56,6 +59,7 @@ use App\Policies\FinancialYearPolicy;
 use App\Policies\LoginHistoryPolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
+use App\Policies\PattiPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SalePolicy;
 use App\Policies\SettingPolicy;
@@ -122,6 +126,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StockAdjustment::class, StockAdjustmentPolicy::class);
         Gate::policy(Sale::class, SalePolicy::class);
         Gate::policy(CrateTransaction::class, CrateTransactionPolicy::class);
+        Gate::policy(AdjustmentRule::class, AdjustmentRulePolicy::class);
+        Gate::policy(Patti::class, PattiPolicy::class);
 
         foreach ([
             ItemGroup::class,

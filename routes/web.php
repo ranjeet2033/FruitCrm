@@ -6,6 +6,7 @@ use App\Http\Controllers\ContextController;
 use App\Http\Controllers\Crates\CrateStatementPdfController;
 use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
+use App\Http\Controllers\Patti\PattiPrintController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
 use App\Livewire\Inward\ChallanEntry;
@@ -72,4 +73,7 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
 
     Route::get('/crates/statement/{party}/pdf', [CrateStatementPdfController::class, 'show'])
         ->name('crates.statement.pdf');
+
+    Route::get('/patti/{patti}/print/{format?}', [PattiPrintController::class, 'show'])
+        ->name('patti.print');
 });

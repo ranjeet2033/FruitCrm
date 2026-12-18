@@ -405,11 +405,172 @@ class PostingService extends BaseService
     }
 
     /**
-     * @todo Implement full supplier patti posting when M06 Patti module is built.
+     * Post finalised Supplier Patti double-entry voucher:
+     * Dr Commission Goods Control (actual customer sale value)
+     * Cr Supplier Creditor (net payable), Commission Income, Charges/Mandi Fee,
+     * Cr Supplier Advances (adjusted), Cr Rate/Weight Adjustment Income (margin).
      */
     public function postPatti(Model $patti, array $payload = []): ?Voucher
     {
-        return null;
+        if (! $patti instanceof \App\Models\Patti) {
+            return null;
+        }
+
+        $patti->load(['charges.charge', 'supplier']);
+
+        $commCtrlAcc = $this->resolveSystemAccount($patti->company_id, 'COMM_CTRL');
+        $commIncAcc = $this->resolveSystemAccount($patti->company_id, 'COMM_INC');
+        $mandiFeeAcc = $this->resolveSystemAccount($patti->company_id, 'MANDI_FEE');
+        $hammAcc = $this->resolveSystemAccount($patti->company_id, 'HAMM_INC');
+        $tulaiAcc = $this->resolveSystemAccount($patti->company_id, 'TULAI_INC');
+        $frtAcc = $this->resolveSystemAccount($patti->company_id, 'FRT_INC');
+        $supAdvAcc = $this->resolveSystemAccount($patti->company_id, 'SUP_ADV');
+        $rateAdjAcc = $this->resolveSystemAccount($patti->company_id, 'RATE_ADJ');
+        $supplierLedger = $this->resolveSupplierCreditorLedger($patti->company_id, (int) $patti->supplier_id);
+
+        if (! $commCtrlAcc || ! $supplierLedger) {
+            return null;
+        }
+
+        $lines = [];
+        $actualGross = number_format((float) $patti->actual_gross_amount, 2, '.', '');
+        if (bccomp($actualGross, '0.00', 2) > 0) {
+            $lines[] = [
+                'account_id' => $commCtrlAcc->id,
+                'party_id' => $patti->supplier_id,
+                'debit' => $actualGross,
+                'narration' => "Patti {$patti->patti_no} Commission Goods Cleared",
+            ];
+        }
+
+        $netPayable = number_format((float) $patti->net_payable, 2, '.', '');
+        if (bccomp($netPayable, '0.00', 2) > 0) {
+            $lines[] = [
+                'account_id' => $supplierLedger->id,
+                'party_id' => $patti->supplier_id,
+                'credit' => $netPayable,
+                'narration' => "Patti {$patti->patti_no} Net Payable",
+                'bill_no' => $patti->patti_no,
+            ];
+        }
+
+        $comm = number_format((float) $patti->total_commission, 2, '.', '');
+        if (bccomp($comm, '0.00', 2) > 0 && $commIncAcc) {
+            $lines[] = [
+                'account_id' => $commIncAcc->id,
+                'party_id' => $patti->supplier_id,
+                'credit' => $comm,
+                'narration' => "Commission on {$patti->patti_no}",
+            ];
+        }
+
+        foreach ($patti->charges as $pc) {
+            if ($pc->is_commission) {
+                continue;
+            }
+            $cAmt = number_format((float) $pc->amount, 2, '.', '');
+            if (bccomp($cAmt, '0.00', 2) <= 0) {
+                continue;
+            }
+            $lower = strtolower($pc->name);
+            $acc = $pc->charge?->account_head_id
+                ? Account::withoutGlobalScope('company')->find($pc->charge->account_head_id)
+                : (str_contains($lower, 'mandi') ? $mandiFeeAcc
+                    : (str_contains($lower, 'hamm') ? $hammAcc
+                        : (str_contains($lower, 'tulai') ? $tulaiAcc
+                            : (str_contains($lower, 'freight') ? $frtAcc : $commIncAcc))));
+
+            if ($acc) {
+                $lines[] = [
+                    'account_id' => $acc->id,
+                    'credit' => $cAmt,
+                    'narration' => "{$pc->name} on {$patti->patti_no}",
+                ];
+            }
+        }
+
+        $adv = number_format((float) $patti->advance_adjusted, 2, '.', '');
+        if (bccomp($adv, '0.00', 2) > 0 && $supAdvAcc) {
+            $lines[] = [
+                'account_id' => $supAdvAcc->id,
+                'party_id' => $patti->supplier_id,
+                'credit' => $adv,
+                'narration' => "Advance adjusted on {$patti->patti_no}",
+            ];
+        }
+
+        $other = number_format((float) $patti->other_deductions, 2, '.', '');
+        if (bccomp($other, '0.00', 2) > 0 && $rateAdjAcc) {
+            $lines[] = [
+                'account_id' => $rateAdjAcc->id,
+                'credit' => $other,
+                'narration' => "Other deductions on {$patti->patti_no}",
+            ];
+        }
+
+        $margin = number_format((float) $patti->adjustment_margin, 2, '.', '');
+        if (bccomp($margin, '0.00', 2) > 0 && $rateAdjAcc) {
+            $lines[] = [
+                'account_id' => $rateAdjAcc->id,
+                'credit' => $margin,
+                'narration' => "Rate/Weight adjustment margin on {$patti->patti_no}",
+            ];
+        } elseif (bccomp($margin, '0.00', 2) < 0 && $rateAdjAcc) {
+            $lines[] = [
+                'account_id' => $rateAdjAcc->id,
+                'debit' => ltrim($margin, '-'),
+                'narration' => "Rate/Weight adjustment diff on {$patti->patti_no}",
+            ];
+        }
+
+        return $this->post(
+            $lines,
+            VoucherType::PATTI,
+            $patti->patti_date,
+            "Supplier Patti {$patti->patti_no}",
+            $patti,
+            $patti->branch_id,
+            $patti->company_id
+        );
+    }
+
+    public function postPattiPayment(\App\Models\Patti $patti, \App\Models\PattiPayment $payment): ?Voucher
+    {
+        $amt = number_format((float) $payment->amount, 2, '.', '');
+        if (bccomp($amt, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $supplierLedger = $this->resolveSupplierCreditorLedger($patti->company_id, (int) $patti->supplier_id);
+        $payCode = $payment->mode === \App\Enums\PaymentMode::CASH ? 'CASH' : 'BANK';
+        $payAcc = $this->resolveSystemAccount($patti->company_id, $payCode);
+
+        if (! $supplierLedger || ! $payAcc) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $supplierLedger->id,
+                    'party_id' => $patti->supplier_id,
+                    'debit' => $amt,
+                    'narration' => "Patti payment {$patti->patti_no}",
+                    'bill_no' => $patti->patti_no,
+                ],
+                [
+                    'account_id' => $payAcc->id,
+                    'credit' => $amt,
+                    'narration' => "Paid to supplier against {$patti->patti_no}",
+                ],
+            ],
+            VoucherType::PAYMENT,
+            $payment->date,
+            "Patti Payment - {$patti->patti_no}",
+            $patti,
+            $patti->branch_id,
+            $patti->company_id
+        );
     }
 
     /**

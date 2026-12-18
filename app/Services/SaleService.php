@@ -318,6 +318,8 @@ class SaleService extends BaseService
             if (! $hold) {
                 $stockService = app(StockService::class);
                 foreach ($createdLines as $sLine) {
+                    app(AdjustmentService::class)->applyForSaleLine($sLine, $saleDate);
+
                     if (! $sLine->lot_id) {
                         continue;
                     }
