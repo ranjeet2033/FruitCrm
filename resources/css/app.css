@@ -25,6 +25,37 @@
         font-size: 15px;
     }
 
+    html.font-large {
+        font-size: 17px;
+    }
+
+    html.font-xlarge {
+        font-size: 19px;
+    }
+
+    html.high-contrast body {
+        background-color: #ffffff;
+        color: #000000;
+    }
+
+    html.high-contrast input,
+    html.high-contrast select,
+    html.high-contrast button,
+    html.high-contrast a {
+        outline-offset: 2px;
+    }
+
+    :focus-visible {
+        outline: 2px solid #059669;
+        outline-offset: 2px;
+    }
+
+    .sticky-header-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
     body {
         font-family: var(--font-sans);
         font-size: 1rem;

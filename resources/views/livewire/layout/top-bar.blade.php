@@ -157,6 +157,27 @@
                         <span x-text="darkMode ? '☀️' : '🌙'"></span>
                     </button>
 
+                    <div class="px-4 py-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs">
+                        <span class="font-semibold text-slate-500">{{ __('ui_polish.font_size') }}</span>
+                        <div class="flex gap-1">
+                            <button type="button" @click="setFontSize('normal')" class="px-1.5 py-0.5 rounded border">A</button>
+                            <button type="button" @click="setFontSize('large')" class="px-1.5 py-0.5 rounded border font-bold">A+</button>
+                            <button type="button" @click="setFontSize('xlarge')" class="px-1.5 py-0.5 rounded border font-extrabold">A++</button>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="toggleHighContrast(); userOpen = false"
+                        class="w-full px-4 py-2 text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                        ◑ {{ __('ui_polish.high_contrast') }}
+                    </button>
+
+                    <a href="{{ route('help') }}" class="block px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        ❓ {{ __('ui_polish.help_title') }}
+                    </a>
+
                     @can('admin.access')
                         <a href="/admin"
                            class="block px-4 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40">

@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'onboarding_title' => 'First 10 Minutes — Getting Started',
+    'onboarding_subtitle' => 'Complete these 6 steps to start daily mandi operations.',
+    'step_company' => '1. Company & Financial Year',
+    'step_items' => '2. Add Vegetables / Fruits',
+    'step_parties' => '3. Add Farmers & Buyers',
+    'step_challan' => '4. First Inward Challan',
+    'step_sale' => '5. First Quick Sale',
+    'step_receipt' => '6. First Collection Receipt',
+    'help_title' => 'Help, How-To Guides & Keyboard Shortcuts',
+    'shortcuts_title' => 'Keyboard Shortcuts (Press ? anywhere)',
+    'font_size' => 'Text Size',
+    'font_normal' => 'Normal',
+    'font_large' => 'Large',
+    'font_xlarge' => 'Extra Large',
+    'high_contrast' => 'High Contrast',
+    'demo_mode' => 'Demo Guided Tour',
+    'demo_tour_banner' => 'Guided Tour: Step 1 Inward Challan → Step 2 Quick Sale → Step 3 Supplier Patti → Step 4 Collection Receipt',
+    'err_403_title' => 'Access Restricted',
+    'err_403_desc' => 'You do not have permission to open this screen. Please ask the Owner or Manager if you need access.',
+    'err_404_title' => 'Page Not Found',
+    'err_404_desc' => 'The page you are looking for was moved or does not exist.',
+    'err_500_title' => 'Something Went Wrong',
+    'err_500_desc' => 'Please try again in a moment. Your saved data is safe.',
+    'back_to_dashboard' => 'Go to Dashboard',
+];

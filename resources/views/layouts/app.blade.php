@@ -19,12 +19,31 @@
     x-data="{
         sidebarOpen: false,
         darkMode: localStorage.getItem('mandi_dark_mode') === 'true',
+        fontSize: localStorage.getItem('mandi_font_size') || 'normal',
+        highContrast: localStorage.getItem('mandi_high_contrast') === 'true',
+        shortcutsOpen: false,
         idleTimer: null,
         timeoutMs: {{ $sessionTimeoutMs }},
+        applyAccessibility() {
+            document.documentElement.classList.toggle('dark', this.darkMode);
+            document.documentElement.classList.toggle('font-large', this.fontSize === 'large');
+            document.documentElement.classList.toggle('font-xlarge', this.fontSize === 'xlarge');
+            document.documentElement.classList.toggle('high-contrast', this.highContrast);
+        },
         toggleTheme() {
             this.darkMode = !this.darkMode;
             localStorage.setItem('mandi_dark_mode', this.darkMode ? 'true' : 'false');
-            document.documentElement.classList.toggle('dark', this.darkMode);
+            this.applyAccessibility();
+        },
+        setFontSize(size) {
+            this.fontSize = size;
+            localStorage.setItem('mandi_font_size', size);
+            this.applyAccessibility();
+        },
+        toggleHighContrast() {
+            this.highContrast = !this.highContrast;
+            localStorage.setItem('mandi_high_contrast', this.highContrast ? 'true' : 'false');
+            this.applyAccessibility();
         },
         resetIdleTimer() {
             clearTimeout(this.idleTimer);
@@ -34,11 +53,18 @@
             }, this.timeoutMs);
         }
     }"
-    x-init="document.documentElement.classList.toggle('dark', darkMode); resetIdleTimer();"
+    x-init="applyAccessibility(); resetIdleTimer();"
+    @keydown.window="
+        resetIdleTimer();
+        if ($event.key === '?' && !['INPUT','TEXTAREA','SELECT'].includes($event.target.tagName)) {
+            $event.preventDefault();
+            shortcutsOpen = !shortcutsOpen;
+        }
+        if ($event.key === 'Escape') { shortcutsOpen = false; }
+    "
     @mousemove.window.throttle.1000ms="resetIdleTimer()"
-    @keydown.window="resetIdleTimer()"
     @click.window="resetIdleTimer()"
-    class="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
+    class="min-h-screen overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
 >
     <form id="mandi-auto-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
         @csrf
@@ -69,6 +95,29 @@
 
     <x-mandi.confirm-modal />
     <x-mandi.toast />
+
+    {{-- Global Keyboard Shortcuts Modal (press ? anywhere) --}}
+    <div x-show="shortcutsOpen" x-cloak class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h2 class="text-lg font-bold">{{ __('ui_polish.shortcuts_title') }}</h2>
+                <button type="button" @click="shortcutsOpen = false" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">Enter</kbd> Next Field</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">F2</kbd> Save &amp; Print</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">F3</kbd> New Bill / Entry</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">F4</kbd> Search Party</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">F5</kbd> Hold Bill</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">Ctrl+K</kbd> Global Search</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">Esc</kbd> Cancel</div>
+                <div><kbd class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">?</kbd> Toggle This Help</div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <a href="{{ route('help') }}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Open Full Help Guides →</a>
+            </div>
+        </div>
+    </div>
 
     @livewireScripts
 </body>

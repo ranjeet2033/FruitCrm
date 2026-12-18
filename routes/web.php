@@ -72,6 +72,8 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         return view('dashboard');
     })->name('dashboard');
 
+    Route::view('/help', 'help')->name('help');
+
     Route::post('/context/branch', [ContextController::class, 'switchBranch'])->name('context.branch');
     Route::post('/context/financial-year', [ContextController::class, 'switchFinancialYear'])->name('context.financial-year');
 

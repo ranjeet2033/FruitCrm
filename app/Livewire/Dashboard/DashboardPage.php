@@ -2,6 +2,14 @@
 
 namespace App\Livewire\Dashboard;
 
+use App\Models\Challan;
+use App\Models\Company;
+use App\Models\CrateTransaction;
+use App\Models\Item;
+use App\Models\Party;
+use App\Models\Receipt;
+use App\Models\Sale;
+use App\Support\Setting;
 use App\Support\TenantContext;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -51,9 +59,21 @@ class DashboardPage extends Component
         ],
     ];
 
+    public bool $demoMode = false;
+
     public function mount(): void
     {
         $this->voucherDate = now()->format('Y-m-d');
+        $cid = TenantContext::companyId();
+        $this->demoMode = $cid ? (bool) Setting::get('ui.demo_mode', false, $cid) : false;
+    }
+
+    public function toggleDemoMode(): void
+    {
+        $this->demoMode = ! $this->demoMode;
+        if ($cid = TenantContext::companyId()) {
+            Setting::set('ui.demo_mode', $this->demoMode, 'general', $cid);
+        }
     }
 
     public function savePreview(): void
@@ -91,10 +111,35 @@ class DashboardPage extends Component
 
     public function render()
     {
+        $cid = TenantContext::companyId();
+        $today = now()->toDateString();
+
+        $todayInwardKg = $cid ? (float) Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('total_net_weight') : 0;
+        $todaySalesRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->sum('total') : 0;
+        $pendingUgrahiRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->selectRaw('COALESCE(SUM(total - paid_amount), 0) as bal')->value('bal') : 0;
+        $crateBalance = $cid ? (float) CrateTransaction::withoutGlobalScope('company')->where('company_id', $cid)->selectRaw('COALESCE(SUM(issued - received), 0) as bal')->value('bal') : 0;
+
+        $user = auth()->user();
+        $steps = [
+            ['label' => __('ui_polish.step_company'), 'done' => Company::where('is_active', true)->exists(), 'url' => $user?->can('admin.access') ? '/admin' : '#'],
+            ['label' => __('ui_polish.step_items'), 'done' => $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('masters.view') ? '/admin/items' : '#'],
+            ['label' => __('ui_polish.step_parties'), 'done' => $cid ? Party::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('masters.view') ? '/admin/parties' : '#'],
+            ['label' => __('ui_polish.step_challan'), 'done' => $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('inward.view') ? route('inward.challans.create') : '#'],
+            ['label' => __('ui_polish.step_sale'), 'done' => $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('sales.view') ? route('sales.pos') : '#'],
+            ['label' => __('ui_polish.step_receipt'), 'done' => $cid ? Receipt::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('collection.view') ? route('collection.receipt') : '#'],
+        ];
+        $doneCount = collect($steps)->where('done', true)->count();
+
         return view('livewire.dashboard.dashboard-page', [
             'company' => TenantContext::company(),
             'branch' => TenantContext::branch(),
             'financialYear' => TenantContext::financialYear(),
+            'todayInwardKg' => $todayInwardKg,
+            'todaySalesRs' => $todaySalesRs,
+            'pendingUgrahiRs' => max(0, $pendingUgrahiRs),
+            'crateBalance' => $crateBalance,
+            'onboardingSteps' => $steps,
+            'onboardingPercent' => (int) round(($doneCount / count($steps)) * 100),
         ]);
     }
 }
