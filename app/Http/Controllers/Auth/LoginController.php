@@ -10,12 +10,13 @@ use App\Services\UserSecurityService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function show(SetupWizardService $setupWizardService): View|RedirectResponse
+    public function show(SetupWizardService $setupWizardService): View|RedirectResponse|Redirector
     {
         if (Auth::check()) {
             return redirect()->route('dashboard');
@@ -26,7 +27,7 @@ class LoginController extends Controller
         ]);
     }
 
-    public function authenticate(LoginRequest $request, UserSecurityService $securityService): RedirectResponse
+    public function authenticate(LoginRequest $request, UserSecurityService $securityService): RedirectResponse|Redirector
     {
         $credentials = $request->only('email', 'password');
         $remember = $request->boolean('remember');
@@ -78,7 +79,7 @@ class LoginController extends Controller
                 ->with('warning', __('m02.must_change_password_notice'));
         }
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->to((string) session()->pull('url.intended', route('dashboard')));
     }
 
     public function logout(Request $request): RedirectResponse

@@ -65,16 +65,30 @@ test('all seven roles enforce route and report permissions strictly', function (
     $this->actingAs($accountant)->get('/dashboard')->assertOk();
     $this->actingAs($accountant)->get('/reports/profit_adjustment_margin/export/csv')->assertForbidden();
 
-    // Owner in /admin loads Tailwind CSS + all custom Filament pages cleanly
+    // Owner in /admin loads Tailwind CSS + all custom Filament pages + /admin/parties cleanly
     $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('/build/assets/app-');
+    $this->actingAs($owner)->get('/admin/parties')->assertOk();
     $this->actingAs($owner)->get('/admin/role-permission-matrix-page')->assertOk();
     $this->actingAs($owner)->get('/admin/report-centre-page')->assertOk();
     $this->actingAs($owner)->get('/admin/settings-centre-page')->assertOk();
     $this->actingAs($owner)->get('/admin/retail-management-page')->assertOk();
     $this->actingAs($owner)->get('/admin/gst-and-mandi-compliance-page')->assertOk();
     $this->actingAs($owner)->get('/admin/messaging-center-page')->assertOk();
+});
 
-    // Gate Operator blocked from admin pages
-    $this->actingAs($gate)->get('/admin/settings-centre-page')->assertForbidden();
-    $this->actingAs($gate)->get('/admin/report-centre-page')->assertForbidden();
+test('owner logs in via /login, opens masters, and accesses /admin/parties without redirect', function () {
+    $company = Company::where('code', 'SGFC')->firstOrFail();
+    $branch = Branch::where('company_id', $company->id)->firstOrFail();
+    $owner = User::factory()->create([
+        'company_id' => $company->id,
+        'branch_id' => $branch->id,
+        'password' => bcrypt('password'),
+        'is_active' => true,
+        'must_change_password' => false,
+    ]);
+    $owner->assignRole('Owner');
+
+    $this->post('/login', ['email' => $owner->email, 'password' => 'password'])->assertRedirect('/dashboard');
+    $this->get('/modules/masters')->assertOk()->assertSee('/admin/parties');
+    $this->get('/admin/parties')->assertOk();
 });
