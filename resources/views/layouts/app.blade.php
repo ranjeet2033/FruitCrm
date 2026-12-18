@@ -90,6 +90,14 @@
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>
+
+            <footer class="px-6 py-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2 no-print">
+                <span>{{ __('app.app_name') }} v{{ config('mandi.version', '1.0.0') }}</span>
+                <div class="flex gap-3">
+                    <a href="{{ route('changelog') }}" class="hover:underline">Changelog</a>
+                    <a href="{{ route('help') }}" class="hover:underline">Help (?)</a>
+                </div>
+            </footer>
         </div>
     </div>
 

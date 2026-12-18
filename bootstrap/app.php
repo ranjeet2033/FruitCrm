@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\IdempotencyKeyMiddleware;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\SetApiTenantContextMiddleware;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SetUserLocale::class,
+            SecurityHeadersMiddleware::class,
         ]);
 
         $middleware->alias([

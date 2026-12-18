@@ -25,6 +25,29 @@ use App\Livewire\Sales\SaleRegister;
 use App\Services\SetupWizardService;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/health', function () {
+    $dbOk = true;
+    try {
+        \Illuminate\Support\Facades\DB::select('SELECT 1');
+    } catch (\Throwable $e) {
+        $dbOk = false;
+    }
+
+    $freeBytes = @disk_free_space(base_path()) ?: 0;
+    $lastBackup = class_exists(\App\Models\BackupLog::class)
+        ? \App\Models\BackupLog::latest('id')->first()
+        : null;
+
+    return response()->json([
+        'status' => $dbOk ? 'ok' : 'degraded',
+        'version' => config('mandi.version', '1.0.0'),
+        'db' => $dbOk ? 'connected' : 'error',
+        'disk_free_mb' => round($freeBytes / 1048576, 2),
+        'last_backup_status' => $lastBackup?->status ?? 'none',
+        'timestamp' => now()->toIso8601String(),
+    ], $dbOk ? 200 : 503);
+})->name('health');
+
 Route::get('/', function (SetupWizardService $setupWizardService) {
     if ($setupWizardService->needsSetup()) {
         return redirect()->route('setup.show');
@@ -73,6 +96,7 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
     })->name('dashboard');
 
     Route::view('/help', 'help')->name('help');
+    Route::view('/changelog', 'changelog')->name('changelog');
 
     Route::post('/context/branch', [ContextController::class, 'switchBranch'])->name('context.branch');
     Route::post('/context/financial-year', [ContextController::class, 'switchFinancialYear'])->name('context.financial-year');
