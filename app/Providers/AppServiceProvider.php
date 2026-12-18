@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\AiHelperInterface;
 use App\Contracts\GspClientInterface;
 use App\Contracts\MessageProviderInterface;
 use App\Enums\LoginEventType;
@@ -94,6 +95,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(GspClientInterface::class, \App\Services\Tax\FakeGspClient::class);
+        $this->app->bind(AiHelperInterface::class, \App\Services\Ai\RuleBasedAiHelper::class);
         $this->app->bind(MessageProviderInterface::class, function () {
             return match (config('mandi.messaging_driver', 'log')) {
                 'whatsapp_cloud' => new \App\Services\Messaging\WhatsAppBusinessCloudProvider,
