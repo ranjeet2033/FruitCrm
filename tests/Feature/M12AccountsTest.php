@@ -272,15 +272,14 @@ test('day close counts cash denominations, locks the day, and filament m12 scree
 
     foreach ([
         '/modules/accounts',
-        '/admin/account-groups',
-        '/admin/accounts',
-        '/admin/vouchers',
-        '/admin/voucher-entry-page',
-        '/admin/account-ledger-report-page',
-        '/admin/day-book-report-page',
-        '/admin/financial-statements-page',
-        '/admin/day-close-page',
-        '/admin/year-end-closing-page',
+        '/accounts/account-groups',
+        '/accounts/accounts',
+        '/accounts/vouchers',
+        '/accounts/ledger',
+        '/accounts/day-book',
+        '/accounts/statements',
+        '/accounts/day-close',
+        '/accounts/year-end',
     ] as $url) {
         $this->get($url)->assertOk();
     }

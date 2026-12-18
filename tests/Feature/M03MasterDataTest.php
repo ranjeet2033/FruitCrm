@@ -235,13 +235,12 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
 
     foreach ([
         '/modules/masters',
-        '/admin/parties',
-        '/admin/parties/create',
-        '/admin/items',
-        '/admin/areas',
-        '/admin/charge-masters',
-        '/admin/crate-types',
-        '/admin/master-import-page',
+        '/masters/parties',
+        '/masters/items',
+        '/masters/areas',
+        '/masters/charge-masters',
+        '/masters/crate-types',
+        '/masters/import',
     ] as $url) {
         $this->get($url)->assertOk();
     }

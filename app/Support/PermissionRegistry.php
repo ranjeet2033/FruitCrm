@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\ModuleKey;
 use App\Enums\PermissionAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 
 class PermissionRegistry
@@ -31,6 +30,9 @@ class PermissionRegistry
         }
 
         $adminScreens = [
+            'users' => __('menu.staff'),
+            'parties' => __('m03.parties'),
+            'items' => __('m03.items'),
             'companies' => __('m01.company_profile'),
             'branches' => __('app.branch'),
             'financial_years' => __('app.financial_year'),
@@ -63,45 +65,7 @@ class PermissionRegistry
             'login_histories' => __('m02.login_history'),
         ];
 
-        $screens = array_merge($screens, $adminScreens);
-
-        // Auto-discover Filament resources & custom pages from registered panels.
-        try {
-            $panel = Filament::getPanel('admin');
-            if ($panel) {
-                foreach ($panel->getResources() as $resourceClass) {
-                    $slug = method_exists($resourceClass, 'getSlug')
-                        ? Str::snake(str_replace('-', '_', $resourceClass::getSlug()))
-                        : Str::snake(Str::pluralStudly(str_replace('Resource', '', class_basename($resourceClass))));
-
-                    if (! isset($screens[$slug])) {
-                        $screens[$slug] = method_exists($resourceClass, 'getNavigationLabel')
-                            ? $resourceClass::getNavigationLabel()
-                            : Str::headline($slug);
-                    }
-                }
-
-                foreach ($panel->getPages() as $pageClass) {
-                    $base = class_basename($pageClass);
-                    if ($base === 'Dashboard') {
-                        continue;
-                    }
-                    $slug = method_exists($pageClass, 'getSlug')
-                        ? Str::snake(str_replace('-', '_', $pageClass::getSlug()))
-                        : Str::snake(str_replace('Page', '', $base));
-
-                    if (! isset($screens[$slug])) {
-                        $screens[$slug] = method_exists($pageClass, 'getNavigationLabel')
-                            ? $pageClass::getNavigationLabel()
-                            : Str::headline($slug);
-                    }
-                }
-            }
-        } catch (\Throwable) {
-            // Safe during early CLI bootstrap before Filament panels resolve.
-        }
-
-        return array_merge($screens, static::$customScreens);
+        return array_merge($screens, $adminScreens, static::$customScreens);
     }
 
     /**

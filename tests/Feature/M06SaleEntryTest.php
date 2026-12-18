@@ -404,7 +404,8 @@ PHP;
     file_put_contents($workerScript, $code);
 
     $args = sprintf('%d %d %d %d %d %d %s', $companyId, $branchId, $userId, $customerId, $lotId, $itemId, escapeshellarg((string) $fyDate));
-    $cmd = 'php -d extension=intl ' . escapeshellarg($workerScript) . ' ' . $args;
+    $phpBin = extension_loaded('intl') ? 'php ' : 'php -d extension=intl ';
+    $cmd = $phpBin . escapeshellarg($workerScript) . ' ' . $args;
     $p1 = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes1);
     $p2 = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes2);
 

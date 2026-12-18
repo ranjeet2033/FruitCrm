@@ -308,12 +308,12 @@ test('lot fruit fields, adjustment approval threshold, alerts, and filament stoc
     app(StockService::class)->approveAdjustment($pvAdj);
     expect((float) $lot->fresh()->balance_qty)->toBe(1.0);
 
-    // Filament pages load cleanly
+    // Unified stock pages load cleanly
     foreach ([
-        '/admin/lot-management-page',
-        '/admin/stock-transfer-page',
-        '/admin/stock-adjustment-page',
-        '/admin/stock-reports-page',
+        '/stock/lots',
+        '/stock/transfers',
+        '/stock/adjustments',
+        '/stock/reports',
     ] as $url) {
         $this->get($url)->assertOk();
     }

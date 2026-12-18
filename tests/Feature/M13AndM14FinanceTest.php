@@ -241,6 +241,6 @@ test('brs shows unreconciled items, totals tally, loan interest works, and pages
     ]);
     expect($supFin->calculateAccruedInterest($loan, '2027-04-01'))->toBe('1200.00');
 
-    $this->get('/admin/supplier-finance-page')->assertOk();
-    $this->get('/admin/cheque-and-bank-page')->assertOk();
+    $this->get('/accounts/supplier-finance')->assertOk();
+    $this->get('/accounts/cheques-bank')->assertOk();
 });

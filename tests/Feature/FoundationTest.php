@@ -39,8 +39,7 @@ test('login page loads and super admin can access dashboard and filament admin p
 
     $this->actingAs($owner)
         ->get('/admin')
-        ->assertOk()
-        ->assertSee('Mandi ERP');
+        ->assertNotFound();
 });
 
 test('language switcher updates user locale and renders Hindi and English labels', function () {
@@ -89,7 +88,7 @@ test('sidebar hides unauthorized modules and module route enforces permission', 
         ->assertForbidden();
 
     $this->actingAs($munim)
-        ->get('/admin')
+        ->get('/settings')
         ->assertForbidden();
 });
 

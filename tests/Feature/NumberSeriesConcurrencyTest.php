@@ -77,8 +77,9 @@ test('two users generating numbers simultaneously on mysql never get duplicates'
             'DB_PASSWORD' => $dotEnv['DB_PASSWORD'] ?? '',
         ];
 
-        $p1 = new Process(['php', '-d', 'extension=intl', '-r', $code], base_path(), $workerEnv);
-        $p2 = new Process(['php', '-d', 'extension=intl', '-r', $code], base_path(), $workerEnv);
+        $phpArgs = extension_loaded('intl') ? ['php', '-r', $code] : ['php', '-d', 'extension=intl', '-r', $code];
+        $p1 = new Process($phpArgs, base_path(), $workerEnv);
+        $p2 = new Process($phpArgs, base_path(), $workerEnv);
 
         $p1->start();
         $p2->start();

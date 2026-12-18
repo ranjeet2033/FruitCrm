@@ -294,15 +294,15 @@ test('non-owner cannot access adjustment screens or margin report and patti pdf 
     $accountant->assignRole('Accountant');
 
     $this->actingAs($accountant);
-    $this->get('/admin/adjustment-rules-page')->assertForbidden();
-    $this->get('/admin/vehicle-profit-report-page')->assertForbidden();
+    $this->get('/patti/adjustments')->assertForbidden();
+    $this->get('/patti/vehicle-profit')->assertForbidden();
 });
 
 test('owner can access adjustment screens and patti bilingual pdf prints cleanly', function () {
     $ctx = setupM07M08Context();
     $this->actingAs($ctx['owner']);
-    $this->get('/admin/adjustment-rules-page')->assertOk();
-    $this->get('/admin/patti-manager-page')->assertOk();
+    $this->get('/patti/adjustments')->assertOk();
+    $this->get('/patti')->assertOk();
 
     $challan = app(ChallanService::class)->saveChallan(
         header: ['date' => '2026-05-10'],

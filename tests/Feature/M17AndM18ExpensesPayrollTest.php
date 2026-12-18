@@ -154,6 +154,6 @@ test('recurring rent reminder appears on due date, charge service calculates all
         ->and($cs->calculate(ChargeBasis::PERCENT_OF_AMOUNT, 6, amount: 10000))->toBe('600.00')
         ->and($cs->calculate(ChargeBasis::FIXED, 250))->toBe('250.00');
 
-    $this->get('/admin/expense-manager-page')->assertOk();
-    $this->get('/admin/staff-and-labour-page')->assertOk();
+    $this->get('/expenses')->assertOk();
+    $this->get('/staff')->assertOk();
 });

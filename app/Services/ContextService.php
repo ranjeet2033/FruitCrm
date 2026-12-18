@@ -107,7 +107,7 @@ class ContextService extends BaseService
                 'type' => $party->type?->label() ?? (string) $party->type,
                 'mobile' => $party->mobile,
                 'area' => $party->area?->name,
-                'url' => url('/admin/parties/' . $party->id . '/edit'),
+                'url' => route('masters.parties', ['search' => $party->code]),
             ])
             ->values()
             ->all();

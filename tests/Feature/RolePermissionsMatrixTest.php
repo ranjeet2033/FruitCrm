@@ -65,29 +65,30 @@ test('all seven roles enforce route and report permissions strictly', function (
     $this->actingAs($accountant)->get('/dashboard')->assertOk();
     $this->actingAs($accountant)->get('/reports/profit_adjustment_margin/export/csv')->assertForbidden();
 
-    // Owner in /admin loads Tailwind CSS + AdminDashboard + all connected modules cleanly
-    $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('/build/assets/app-')->assertSee('All Connected Modules');
-    $this->actingAs($owner)->get('/admin/parties')->assertOk();
-    $this->actingAs($owner)->get('/admin/items')->assertOk();
+    // Owner loads unified UI + all connected modules cleanly (and /admin is removed)
+    $this->actingAs($owner)->get('/admin')->assertNotFound();
+    $this->actingAs($owner)->get('/dashboard')->assertOk()->assertSee('/build/assets/app-');
+    $this->actingAs($owner)->get('/masters/parties')->assertOk();
+    $this->actingAs($owner)->get('/masters/items')->assertOk();
     $this->actingAs($owner)->get('/inward/challans')->assertOk();
     $this->actingAs($owner)->get('/sales')->assertOk();
     $this->actingAs($owner)->get('/pos')->assertOk();
     $this->actingAs($owner)->get('/collection/receipt')->assertOk();
-    $this->actingAs($owner)->get('/admin/patti-manager-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/lot-management-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/crate-management-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/voucher-entry-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/expense-manager-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/staff-and-labour-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/role-permission-matrix-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/report-centre-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/settings-centre-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/retail-management-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/gst-and-mandi-compliance-page')->assertOk();
-    $this->actingAs($owner)->get('/admin/messaging-center-page')->assertOk();
+    $this->actingAs($owner)->get('/patti')->assertOk();
+    $this->actingAs($owner)->get('/stock/lots')->assertOk();
+    $this->actingAs($owner)->get('/crates')->assertOk();
+    $this->actingAs($owner)->get('/accounts/vouchers')->assertOk();
+    $this->actingAs($owner)->get('/expenses')->assertOk();
+    $this->actingAs($owner)->get('/staff')->assertOk();
+    $this->actingAs($owner)->get('/settings/roles')->assertOk();
+    $this->actingAs($owner)->get('/reports')->assertOk();
+    $this->actingAs($owner)->get('/settings')->assertOk();
+    $this->actingAs($owner)->get('/retail/manage')->assertOk();
+    $this->actingAs($owner)->get('/compliance')->assertOk();
+    $this->actingAs($owner)->get('/messaging')->assertOk();
 });
 
-test('owner logs in via /login, opens masters, and accesses /admin/parties without redirect', function () {
+test('owner logs in via /login, opens masters, and accesses /masters/parties without /admin redirect', function () {
     $company = Company::where('code', 'SGFC')->firstOrFail();
     $branch = Branch::where('company_id', $company->id)->firstOrFail();
     $owner = User::factory()->create([
@@ -102,5 +103,5 @@ test('owner logs in via /login, opens masters, and accesses /admin/parties witho
     $this->post('/login', ['email' => $owner->email, 'password' => 'password'])->assertRedirect('/dashboard');
     $this->get('/modules/masters')->assertOk()->assertSee('/masters/parties');
     $this->get('/masters/parties')->assertOk();
-    $this->get('/admin/parties')->assertOk();
+    $this->get('/admin')->assertNotFound();
 });

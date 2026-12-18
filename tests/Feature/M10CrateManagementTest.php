@@ -214,6 +214,6 @@ test('crate statement pdf opens and returns to supplier and filament pages work'
     expect($response->headers->get('content-type'))->toContain('application/pdf')
         ->and($response->getContent())->toStartWith('%PDF-');
 
-    $this->get('/admin/crate-management-page')->assertOk();
-    $this->get('/admin/crate-reports-page')->assertOk();
+    $this->get('/crates')->assertOk();
+    $this->get('/crates/reports')->assertOk();
 });

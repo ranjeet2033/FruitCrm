@@ -224,5 +224,5 @@ test('collection agent sees only assigned areas, bad debt write-off posts, and u
     expect(app(AccountService::class)->getAccountBalance($badDebtAcc)['closing_amount'])->toBe('500.00');
 
     Livewire::test(FastReceiptPage::class)->assertOk();
-    $this->get('/admin/ugrahi-dashboard-page')->assertOk();
+    $this->get('/collection/dashboard')->assertOk();
 });

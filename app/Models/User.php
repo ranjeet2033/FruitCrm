@@ -6,8 +6,6 @@ use App\Enums\UserLocale;
 use App\Traits\HasAuditFields;
 use App\Traits\LogsMandiActivity;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasAuditFields, HasFactory, HasRoles, LogsMandiActivity, Notifiable, SoftDeletes;
@@ -109,11 +107,6 @@ class User extends Authenticatable implements FilamentUser
                 $user->language = $loc;
             }
         });
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->is_active && ($this->hasAnyRole(['Super Admin', 'Owner']) || $this->can('admin.access'));
     }
 
     public function company(): BelongsTo

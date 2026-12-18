@@ -258,7 +258,7 @@ test('retail management page validates purchase and saves daily rates cleanly', 
     $ctx = setupM15Context();
     $this->actingAs($ctx['owner']);
 
-    Livewire::test(\App\Filament\Pages\RetailManagementPage::class)
+    Livewire::test(\App\Livewire\Pages\RetailManagementPage::class)
         ->set('rateInputs.' . $ctx['apple']->id . '.rate_per_kg', '150.00')
         ->call('saveDailyRates')
         ->call('copyPreviousDayRates')
@@ -275,7 +275,7 @@ test('retail management page validates purchase and saves daily rates cleanly', 
     expect((string) app(RetailPosService::class)->getTodayRate($ctx['apple']->id)->rate_per_kg)->toBe('150.00');
 
     // Verify filters & pagination across all tabs
-    Livewire::test(\App\Filament\Pages\RetailManagementPage::class)
+    Livewire::test(\App\Livewire\Pages\RetailManagementPage::class)
         ->set('rateSearch', 'APL01')
         ->assertSee('Shimla Apple')
         ->set('activeTab', 'purchase')

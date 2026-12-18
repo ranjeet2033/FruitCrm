@@ -97,14 +97,14 @@ test('all seven mandi roles are seeded and gate operator cannot see sales or acc
         ->get('/dashboard')
         ->assertOk()
         ->assertSee('/inward/challans')
-        ->assertSee('/admin/crate-management-page')
+        ->assertSee('/crates')
         ->assertDontSee('/sales/pos')
         ->assertDontSee('/modules/accounts');
 
     $this->actingAs($gateUser)->get('/modules/inward')->assertOk();
     $this->actingAs($gateUser)->get('/modules/sales')->assertForbidden();
     $this->actingAs($gateUser)->get('/modules/accounts')->assertForbidden();
-    $this->actingAs($gateUser)->get('/admin')->assertForbidden();
+    $this->actingAs($gateUser)->get('/settings')->assertForbidden();
 });
 
 test('editing a record writes an audit log with old and new values', function () {
@@ -233,12 +233,12 @@ test('force password change, login history, session timeout, and admin m01/m02 s
         ->withSession(['last_activity_at' => now()->timestamp]);
 
     foreach ([
-        '/admin/company-profile-page',
-        '/admin/role-permission-matrix-page',
-        '/admin/number-series',
-        '/admin/settings',
-        '/admin/audit-logs',
-        '/admin/login-histories',
+        '/settings/company',
+        '/settings/roles',
+        '/settings/number-series',
+        '/settings',
+        '/settings/audit-logs',
+        '/settings/login-histories',
     ] as $url) {
         $this->get($url)->assertOk();
     }

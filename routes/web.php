@@ -103,7 +103,24 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
     Route::post('/context/financial-year', [ContextController::class, 'switchFinancialYear'])->name('context.financial-year');
 
     Route::get('/modules/{module}', [ModulePlaceholderController::class, 'show'])->name('modules.show');
-    Route::get('/masters/parties', PartiesPage::class)->name('masters.parties');
+
+    // Masters
+    Route::prefix('masters')->name('masters.')->group(function (): void {
+        Route::get('/parties', PartiesPage::class)->name('parties');
+        Route::get('/items', \App\Livewire\Masters\ItemsPage::class)->name('items');
+        Route::get('/vehicles', \App\Livewire\Masters\VehiclesPage::class)->name('vehicles');
+        Route::get('/salesmen', \App\Livewire\Masters\SalesmenPage::class)->name('salesmen');
+        Route::get('/charge-masters', \App\Livewire\Masters\ChargeMastersPage::class)->name('charge-masters');
+        Route::get('/rate-lists', \App\Livewire\Masters\RateListsPage::class)->name('rate-lists');
+        Route::get('/import', \App\Livewire\Pages\MasterImportPage::class)->name('import');
+        Route::get('/{type}', \App\Livewire\Masters\SimpleMasterPage::class)
+            ->whereIn('type', [
+                'item-groups', 'units', 'areas', 'routes', 'agencies',
+                'transporters', 'labours', 'banks', 'cash-accounts',
+                'stores', 'crate-types', 'expense-heads', 'income-heads',
+            ])
+            ->name('simple');
+    });
 
     Route::prefix('inward')->name('inward.')->group(function (): void {
         Route::get('/challans', ChallanRegister::class)->name('challans.index');
@@ -157,4 +174,67 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
     Route::get('/reports/{key}/export/{format}', [ReportExportController::class, 'export'])
         ->whereIn('format', ['excel', 'csv', 'pdf', 'print'])
         ->name('reports.export');
+
+    // Patti & Adjustments
+    Route::prefix('patti')->name('patti.')->group(function (): void {
+        Route::get('/', \App\Livewire\Pages\PattiManagerPage::class)->name('manager');
+        Route::get('/adjustments', \App\Livewire\Pages\AdjustmentRulesPage::class)->name('adjustments');
+        Route::get('/vehicle-profit', \App\Livewire\Pages\VehicleProfitReportPage::class)->name('vehicle-profit');
+    });
+
+    // Stock & Lots
+    Route::prefix('stock')->name('stock.')->group(function (): void {
+        Route::get('/lots', \App\Livewire\Pages\LotManagementPage::class)->name('lots');
+        Route::get('/transfers', \App\Livewire\Pages\StockTransferPage::class)->name('transfers');
+        Route::get('/adjustments', \App\Livewire\Pages\StockAdjustmentPage::class)->name('adjustments');
+        Route::get('/reports', \App\Livewire\Pages\StockReportsPage::class)->name('reports');
+    });
+
+    // Crates
+    Route::prefix('crates')->name('crates.')->group(function (): void {
+        Route::get('/', \App\Livewire\Pages\CrateManagementPage::class)->name('manager');
+        Route::get('/reports', \App\Livewire\Pages\CrateReportsPage::class)->name('reports');
+    });
+
+    // Accounts & Finance
+    Route::prefix('accounts')->name('accounts.')->group(function (): void {
+        Route::get('/vouchers', \App\Livewire\Pages\VoucherEntryPage::class)->name('vouchers');
+        Route::get('/ledger', \App\Livewire\Pages\AccountLedgerReportPage::class)->name('ledger');
+        Route::get('/day-book', \App\Livewire\Pages\DayBookReportPage::class)->name('day-book');
+        Route::get('/statements', \App\Livewire\Pages\FinancialStatementsPage::class)->name('statements');
+        Route::get('/day-close', \App\Livewire\Pages\DayClosePage::class)->name('day-close');
+        Route::get('/year-end', \App\Livewire\Pages\YearEndClosingPage::class)->name('year-end');
+        Route::get('/cheques-bank', \App\Livewire\Pages\ChequeAndBankPage::class)->name('cheques-bank');
+        Route::get('/supplier-finance', \App\Livewire\Pages\SupplierFinancePage::class)->name('supplier-finance');
+        Route::get('/{type}', \App\Livewire\Masters\SimpleMasterPage::class)
+            ->whereIn('type', ['accounts', 'account-groups'])
+            ->name('simple');
+    });
+
+    // Collection (Ugrahi) Dashboard
+    Route::get('/collection/dashboard', \App\Livewire\Pages\UgrahiDashboardPage::class)->name('collection.dashboard');
+
+    // Billing, Expenses, Staff, Retail, Compliance, Reports, Messaging
+    Route::get('/billing', \App\Livewire\Pages\CustomerBillingPage::class)->name('billing.manager');
+    Route::get('/expenses', \App\Livewire\Pages\ExpenseManagerPage::class)->name('expenses.manager');
+    Route::get('/staff', \App\Livewire\Pages\StaffAndLabourPage::class)->name('staff.manager');
+    Route::get('/retail/manage', \App\Livewire\Pages\RetailManagementPage::class)->name('retail.manage');
+    Route::get('/compliance', \App\Livewire\Pages\GstAndMandiCompliancePage::class)->name('compliance.manager');
+    Route::get('/reports', \App\Livewire\Pages\ReportCentrePage::class)->name('reports.centre');
+    Route::get('/messaging', \App\Livewire\Pages\MessagingCenterPage::class)->name('messaging.centre');
+
+    // Administration & Settings
+    Route::prefix('settings')->name('settings.')->group(function (): void {
+        Route::get('/', \App\Livewire\Pages\SettingsCentrePage::class)->name('centre');
+        Route::get('/company', \App\Livewire\Pages\CompanyProfilePage::class)->name('company');
+        Route::get('/branches', \App\Livewire\Admin\BranchesPage::class)->name('branches');
+        Route::get('/financial-years', \App\Livewire\Admin\FinancialYearsPage::class)->name('financial-years');
+        Route::get('/date-locks', \App\Livewire\Admin\DateLocksPage::class)->name('date-locks');
+        Route::get('/number-series', \App\Livewire\Admin\NumberSeriesPage::class)->name('number-series');
+        Route::get('/users', \App\Livewire\Admin\UsersPage::class)->name('users');
+        Route::get('/roles', \App\Livewire\Pages\RolePermissionMatrixPage::class)->name('roles');
+        Route::get('/print-designer', \App\Livewire\Pages\PrintDesignerPage::class)->name('print-designer');
+        Route::get('/audit-logs', \App\Livewire\Admin\AuditLogsPage::class)->name('audit-logs');
+        Route::get('/login-histories', \App\Livewire\Admin\LoginHistoriesPage::class)->name('login-histories');
+    });
 });

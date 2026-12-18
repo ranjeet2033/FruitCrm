@@ -165,6 +165,6 @@ test('daily consolidated bill, customer statement pdf, cheque print, and filamen
         ->assertOk()
         ->assertSee('5,000.00');
 
-    $this->get('/admin/customer-billing-page')->assertOk();
-    $this->get('/admin/print-designer-page')->assertOk();
+    $this->get('/billing')->assertOk();
+    $this->get('/settings/print-designer')->assertOk();
 });
