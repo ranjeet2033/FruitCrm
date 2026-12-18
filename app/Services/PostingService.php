@@ -230,11 +230,178 @@ class PostingService extends BaseService
     }
 
     /**
-     * @todo Implement full sale posting when M05 Sales module is built.
+     * Post a Sale Bill double-entry voucher (Commission Goods Control / Sales + Charges + Payments).
      */
     public function postSale(Model $sale, array $payload = []): ?Voucher
     {
-        return null;
+        if (! $sale instanceof \App\Models\Sale) {
+            return null;
+        }
+
+        $sale->load(['lines.lot', 'charges.charge', 'payments']);
+
+        if ($sale->status !== \App\Enums\SaleStatus::ACTIVE || bccomp((string) $sale->total, '0.00', 2) === 0) {
+            return null;
+        }
+
+        $commCtrlAcc = $this->resolveSystemAccount($sale->company_id, 'COMM_CTRL');
+        $salesAcc = $this->resolveSystemAccount($sale->company_id, 'SALES');
+        $cashAcc = $this->resolveSystemAccount($sale->company_id, 'CASH');
+        $bankAcc = $this->resolveSystemAccount($sale->company_id, 'BANK');
+        $discAcc = $this->resolveSystemAccount($sale->company_id, 'DISC_ALL');
+        $roundAcc = $this->resolveSystemAccount($sale->company_id, 'ROUND_OFF');
+        $fallbackIncomeAcc = $this->resolveSystemAccount($sale->company_id, 'COMM_INC');
+
+        $partyAcc = $sale->customer_id
+            ? $this->resolveCustomerDebtorLedger($sale->company_id, (int) $sale->customer_id)
+            : ($sale->payment_mode === \App\Enums\PaymentMode::UPI ? $bankAcc : $cashAcc);
+
+        if (! $partyAcc || ! $commCtrlAcc || ! $salesAcc) {
+            return null;
+        }
+
+        $voucherLines = [];
+        $totalDec = number_format((float) $sale->total, 2, '.', '');
+
+        if (bccomp($totalDec, '0.00', 2) > 0) {
+            $voucherLines[] = [
+                'account_id' => $partyAcc->id,
+                'party_id' => $sale->customer_id,
+                'debit' => $totalDec,
+                'narration' => "Sale Bill {$sale->bill_no}",
+                'bill_no' => $sale->bill_no,
+            ];
+        } else {
+            $voucherLines[] = [
+                'account_id' => $partyAcc->id,
+                'party_id' => $sale->customer_id,
+                'credit' => ltrim($totalDec, '-'),
+                'narration' => "Sale Return {$sale->bill_no}",
+                'bill_no' => $sale->bill_no,
+            ];
+        }
+
+        foreach ($sale->lines as $line) {
+            $amt = number_format((float) $line->amount, 2, '.', '');
+            if (bccomp($amt, '0.00', 2) <= 0) {
+                continue;
+            }
+
+            $isCommission = $line->lot && $line->lot->purchase_mode === \App\Enums\PurchaseMode::COMMISSION;
+            $targetAcc = $isCommission ? $commCtrlAcc : $salesAcc;
+
+            if ($line->is_return) {
+                $voucherLines[] = [
+                    'account_id' => $targetAcc->id,
+                    'party_id' => $line->supplier_id,
+                    'debit' => $amt,
+                    'narration' => "Return {$sale->bill_no} (Line #{$line->line_no})",
+                    'ref_type' => \App\Models\SaleLine::class,
+                    'ref_id' => $line->id,
+                ];
+            } else {
+                $voucherLines[] = [
+                    'account_id' => $targetAcc->id,
+                    'party_id' => $line->supplier_id,
+                    'credit' => $amt,
+                    'narration' => "Sale {$sale->bill_no} (Line #{$line->line_no})",
+                    'ref_type' => \App\Models\SaleLine::class,
+                    'ref_id' => $line->id,
+                ];
+            }
+        }
+
+        foreach ($sale->charges as $sc) {
+            $cAmt = number_format((float) $sc->amount, 2, '.', '');
+            if (bccomp($cAmt, '0.00', 2) <= 0) {
+                continue;
+            }
+            $accId = $sc->charge?->account_head_id ?: $fallbackIncomeAcc?->id;
+            if (! $accId) {
+                continue;
+            }
+            $voucherLines[] = [
+                'account_id' => $accId,
+                'credit' => $cAmt,
+                'narration' => ($sc->charge?->name ?? 'Charge') . " on {$sale->bill_no}",
+            ];
+        }
+
+        $discount = number_format((float) $sale->discount, 2, '.', '');
+        if (bccomp($discount, '0.00', 2) > 0 && $discAcc) {
+            $voucherLines[] = [
+                'account_id' => $discAcc->id,
+                'debit' => $discount,
+                'narration' => "Discount on {$sale->bill_no}",
+            ];
+        }
+
+        $roundOff = number_format((float) $sale->round_off, 2, '.', '');
+        if (bccomp($roundOff, '0.00', 2) !== 0 && $roundAcc) {
+            if (bccomp($roundOff, '0.00', 2) > 0) {
+                $voucherLines[] = ['account_id' => $roundAcc->id, 'credit' => $roundOff, 'narration' => "Round off {$sale->bill_no}"];
+            } else {
+                $voucherLines[] = ['account_id' => $roundAcc->id, 'debit' => ltrim($roundOff, '-'), 'narration' => "Round off {$sale->bill_no}"];
+            }
+        }
+
+        // Immediate Cash / UPI receipt against Customer Debtor Ledger
+        if ($sale->customer_id && bccomp((string) $sale->paid_amount, '0.00', 2) > 0) {
+            if ($sale->payments->isNotEmpty()) {
+                foreach ($sale->payments as $pmt) {
+                    $pAmt = number_format((float) $pmt->amount, 2, '.', '');
+                    if (bccomp($pAmt, '0.00', 2) <= 0) {
+                        continue;
+                    }
+                    $payAcc = $pmt->mode === \App\Enums\PaymentMode::UPI ? ($bankAcc ?? $cashAcc) : $cashAcc;
+                    if ($payAcc) {
+                        $voucherLines[] = ['account_id' => $payAcc->id, 'debit' => $pAmt, 'narration' => "Payment ({$pmt->mode->value}) {$sale->bill_no}"];
+                        $voucherLines[] = ['account_id' => $partyAcc->id, 'party_id' => $sale->customer_id, 'credit' => $pAmt, 'narration' => "Payment received {$sale->bill_no}", 'bill_no' => $sale->bill_no];
+                    }
+                }
+            } elseif ($cashAcc) {
+                $pAmt = number_format((float) $sale->paid_amount, 2, '.', '');
+                $payAcc = $sale->payment_mode === \App\Enums\PaymentMode::UPI ? ($bankAcc ?? $cashAcc) : $cashAcc;
+                $voucherLines[] = ['account_id' => $payAcc->id, 'debit' => $pAmt, 'narration' => "Cash/UPI on {$sale->bill_no}"];
+                $voucherLines[] = ['account_id' => $partyAcc->id, 'party_id' => $sale->customer_id, 'credit' => $pAmt, 'narration' => "Received on {$sale->bill_no}", 'bill_no' => $sale->bill_no];
+            }
+        }
+
+        return $this->post(
+            $voucherLines,
+            VoucherType::SALE,
+            $sale->date,
+            "Sale Bill {$sale->bill_no}",
+            $sale,
+            $sale->branch_id,
+            $sale->company_id
+        );
+    }
+
+    protected function resolveCustomerDebtorLedger(int $companyId, int $customerId): ?Account
+    {
+        $ledger = Account::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('party_id', $customerId)
+            ->whereHas('group', fn ($q) => $q->where('name', 'Sundry Debtors'))
+            ->first();
+
+        if ($ledger) {
+            return $ledger;
+        }
+
+        $party = \App\Models\Party::withoutGlobalScope('company')->find($customerId);
+        if (! $party) {
+            return null;
+        }
+
+        app(AccountService::class)->createLedgersForParty($party);
+
+        return Account::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('party_id', $customerId)
+            ->orderBy('id')
+            ->first();
     }
 
     /**

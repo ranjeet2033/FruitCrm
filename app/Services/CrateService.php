@@ -35,4 +35,33 @@ class CrateService extends BaseService
             'entries' => $summary,
         ], 'crates_received');
     }
+
+    /**
+     * Stub for M09 Crates module: record crates issued to customer on a sale bill.
+     *
+     * @param  iterable<int, \App\Models\SaleCrateIssue>  $crateIssues
+     */
+    public function issueToCustomer(\App\Models\Sale $sale, iterable $crateIssues = []): void
+    {
+        $summary = [];
+        foreach ($crateIssues as $issue) {
+            if ((float) $issue->qty <= 0) {
+                continue;
+            }
+            $summary[] = [
+                'crate_type_id' => $issue->crate_type_id,
+                'qty' => $issue->qty,
+            ];
+        }
+
+        if ($summary === []) {
+            return;
+        }
+
+        $this->logActivity($sale, 'Crates issued on sale ' . $sale->bill_no, [
+            'bill_no' => $sale->bill_no,
+            'customer_id' => $sale->customer_id,
+            'entries' => $summary,
+        ], 'crates_issued');
+    }
 }

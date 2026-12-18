@@ -66,6 +66,7 @@
                                 $isActive = match ($module) {
                                     \App\Enums\ModuleKey::DASHBOARD => request()->routeIs('dashboard'),
                                     \App\Enums\ModuleKey::INWARD => request()->routeIs('inward.*'),
+                                    \App\Enums\ModuleKey::SALES => request()->routeIs('sales.*'),
                                     default => request()->routeIs('modules.show') && request()->route('module') === $module->value,
                                 };
                             @endphp

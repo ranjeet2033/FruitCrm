@@ -76,7 +76,7 @@ test('sidebar hides unauthorized modules and module route enforces permission', 
     $response = $this->actingAs($munim)->get('/dashboard');
     $response->assertOk()
         ->assertSee('/inward/challans')
-        ->assertSee('/modules/sales')
+        ->assertSee('/sales/pos')
         ->assertDontSee('/modules/accounts')
         ->assertDontSee('/modules/settings');
 

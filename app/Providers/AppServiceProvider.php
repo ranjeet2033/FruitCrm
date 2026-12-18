@@ -29,6 +29,7 @@ use App\Models\MandiRoute;
 use App\Models\NumberSeries;
 use App\Models\Party;
 use App\Models\RateList;
+use App\Models\Sale;
 use App\Models\Salesman;
 use App\Models\Setting;
 use App\Models\StockAdjustment;
@@ -54,6 +55,7 @@ use App\Policies\LoginHistoryPolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\SalePolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\StockAdjustmentPolicy;
 use App\Policies\StockTransferPolicy;
@@ -116,6 +118,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Lot::class, LotPolicy::class);
         Gate::policy(StockTransfer::class, StockTransferPolicy::class);
         Gate::policy(StockAdjustment::class, StockAdjustmentPolicy::class);
+        Gate::policy(Sale::class, SalePolicy::class);
 
         foreach ([
             ItemGroup::class,

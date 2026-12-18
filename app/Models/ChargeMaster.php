@@ -42,4 +42,11 @@ class ChargeMaster extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    public function localizedName(?string $locale = null): string
+    {
+        $loc = $locale ?? app()->getLocale();
+
+        return $loc === 'hi' && ! empty($this->name_hindi) ? $this->name_hindi : $this->name;
+    }
 }

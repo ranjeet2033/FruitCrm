@@ -43,6 +43,9 @@ class ModulePlaceholderController extends Controller
         ] : ($moduleKey === ModuleKey::INWARD ? [
             ['label' => __('m04.challan_entry'), 'url' => route('inward.challans.create')],
             ['label' => __('m04.challan_register'), 'url' => route('inward.challans.index')],
+        ] : ($moduleKey === ModuleKey::SALES ? [
+            ['label' => __('m06.quick_sale'), 'url' => route('sales.pos')],
+            ['label' => __('m06.sale_register'), 'url' => route('sales.index')],
         ] : ($moduleKey === ModuleKey::STOCK ? [
             ['label' => __('m05.lot_management'), 'url' => '/admin/lot-management-page'],
             ['label' => __('m05.stock_transfers'), 'url' => '/admin/stock-transfer-page'],
@@ -58,7 +61,7 @@ class ModulePlaceholderController extends Controller
             ['label' => __('m12.financial_reports'), 'url' => '/admin/financial-statements-page'],
             ['label' => __('m12.day_close'), 'url' => '/admin/day-close-page'],
             ['label' => __('m12.year_end_closing'), 'url' => '/admin/year-end-closing-page'],
-        ] : [])));
+        ] : []))));
 
         return view('modules.placeholder', [
             'moduleKey' => $moduleKey,

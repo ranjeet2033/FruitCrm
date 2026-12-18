@@ -98,7 +98,7 @@ test('all seven mandi roles are seeded and gate operator cannot see sales or acc
         ->assertOk()
         ->assertSee('/inward/challans')
         ->assertSee('/modules/crates')
-        ->assertDontSee('/modules/sales')
+        ->assertDontSee('/sales/pos')
         ->assertDontSee('/modules/accounts');
 
     $this->actingAs($gateUser)->get('/modules/inward')->assertOk();

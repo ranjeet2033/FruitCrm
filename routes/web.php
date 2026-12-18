@@ -5,9 +5,12 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
+use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
 use App\Livewire\Inward\ChallanEntry;
 use App\Livewire\Inward\ChallanRegister;
+use App\Livewire\Sales\QuickSaleEntry;
+use App\Livewire\Sales\SaleRegister;
 use App\Services\SetupWizardService;
 use Illuminate\Support\Facades\Route;
 
@@ -57,5 +60,12 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/challans/create', ChallanEntry::class)->name('challans.create');
         Route::get('/challans/{challan}/edit', ChallanEntry::class)->name('challans.edit');
         Route::get('/challans/{challan}/print/{format?}', [ChallanPrintController::class, 'show'])->name('challans.print');
+    });
+
+    Route::prefix('sales')->name('sales.')->group(function (): void {
+        Route::get('/', SaleRegister::class)->name('index');
+        Route::get('/pos', QuickSaleEntry::class)->name('pos');
+        Route::get('/{sale}/edit', QuickSaleEntry::class)->name('edit');
+        Route::get('/{sale}/print/{format?}', [SalePrintController::class, 'show'])->name('print');
     });
 });
