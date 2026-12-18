@@ -65,9 +65,20 @@ test('all seven roles enforce route and report permissions strictly', function (
     $this->actingAs($accountant)->get('/dashboard')->assertOk();
     $this->actingAs($accountant)->get('/reports/profit_adjustment_margin/export/csv')->assertForbidden();
 
-    // Owner in /admin loads Tailwind CSS + all custom Filament pages + /admin/parties cleanly
-    $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('/build/assets/app-');
+    // Owner in /admin loads Tailwind CSS + AdminDashboard + all connected modules cleanly
+    $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('/build/assets/app-')->assertSee('All Connected Modules');
     $this->actingAs($owner)->get('/admin/parties')->assertOk();
+    $this->actingAs($owner)->get('/admin/items')->assertOk();
+    $this->actingAs($owner)->get('/inward/challans')->assertOk();
+    $this->actingAs($owner)->get('/sales')->assertOk();
+    $this->actingAs($owner)->get('/pos')->assertOk();
+    $this->actingAs($owner)->get('/collection/receipt')->assertOk();
+    $this->actingAs($owner)->get('/admin/patti-manager-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/lot-management-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/crate-management-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/voucher-entry-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/expense-manager-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/staff-and-labour-page')->assertOk();
     $this->actingAs($owner)->get('/admin/role-permission-matrix-page')->assertOk();
     $this->actingAs($owner)->get('/admin/report-centre-page')->assertOk();
     $this->actingAs($owner)->get('/admin/settings-centre-page')->assertOk();
