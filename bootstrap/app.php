@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\IdempotencyKeyMiddleware;
+use App\Http\Middleware\SetApiTenantContextMiddleware;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'session.timeout' => EnforceSessionTimeout::class,
             'password.changed' => EnsurePasswordChanged::class,
+            'api.tenant' => SetApiTenantContextMiddleware::class,
+            'idempotent' => IdempotencyKeyMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

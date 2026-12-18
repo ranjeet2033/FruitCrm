@@ -9,6 +9,7 @@ use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Patti\PattiPrintController;
 use App\Http\Controllers\Payroll\PayslipPdfController;
+use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\Pos\RetailPosPrintController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Sales\SalePrintController;
@@ -40,6 +41,17 @@ Route::post('/setup', [SetupWizardController::class, 'store'])->name('setup.stor
 Route::get('/locale/{locale}', [ContextController::class, 'switchLocale'])
     ->whereIn('locale', ['en', 'hi'])
     ->name('context.locale');
+
+Route::view('/pwa', 'pwa.index')->name('pwa.index');
+
+Route::prefix('portal')->name('portal.')->group(function (): void {
+    Route::get('/login', [PortalController::class, 'showLogin'])->name('login');
+    Route::post('/otp/request', [PortalController::class, 'requestOtp'])->name('otp.request');
+    Route::post('/otp/verify', [PortalController::class, 'verifyOtp'])->name('otp.verify');
+    Route::post('/logout', [PortalController::class, 'logout'])->name('logout');
+    Route::get('/supplier/{party}', [PortalController::class, 'supplierDashboard'])->name('supplier');
+    Route::get('/customer/{party}', [PortalController::class, 'customerDashboard'])->name('customer');
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');

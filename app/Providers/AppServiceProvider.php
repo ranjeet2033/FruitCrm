@@ -108,6 +108,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useTailwind();
 
         RateLimiter::for('messaging', fn () => Limit::perMinute(120));
+        RateLimiter::for('api', fn ($request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
 
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
             if ($ability === 'delete' && isset($arguments[0]) && is_object($arguments[0])) {
