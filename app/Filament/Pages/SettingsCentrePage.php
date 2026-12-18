@@ -59,6 +59,13 @@ class SettingsCentrePage extends Page
         return __('m26_m28.title');
     }
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('settings_centre.view') || $user->can('settings.view'));
+    }
+
     public function getTitle(): string
     {
         return __('m26_m28.title');

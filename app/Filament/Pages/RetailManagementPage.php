@@ -69,6 +69,13 @@ class RetailManagementPage extends Page
         return __('m15.retail_management');
     }
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('retail_pos.view') || $user->can('sales.view'));
+    }
+
     public function getTitle(): string
     {
         return __('m15.retail_management');

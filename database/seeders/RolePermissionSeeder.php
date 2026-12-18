@@ -32,12 +32,12 @@ class RolePermissionSeeder extends Seeder
             'Owner' => $allPermissions,
             'Manager' => array_merge(
                 ['admin.access', 'period.lock', 'masters.manage', 'inward.manage', 'sales.manage', 'patti.manage', 'collection.manage', 'stock.manage', 'crates.manage', 'accounts.manage', 'expenses.manage', 'staff.manage', 'settings.manage'],
-                $expandScreens(['dashboard', 'masters', 'inward', 'sales', 'patti', 'collection', 'stock', 'crates', 'accounts', 'expenses', 'reports', 'staff', 'branches', 'financial_years', 'date_locks', 'number_series']),
+                $expandScreens(['dashboard', 'masters', 'inward', 'sales', 'patti', 'collection', 'stock', 'crates', 'accounts', 'expenses', 'payroll_runs', 'reports', 'report_centre', 'retail_pos', 'gst_compliance', 'mandi_fee_enam', 'messaging', 'staff', 'branches', 'financial_years', 'date_locks', 'number_series']),
                 $expandScreens(['companies', 'settings', 'audit_logs', 'login_histories'], ['view', 'print', 'export'])
             ),
             'Accountant' => array_merge(
                 ['admin.access', 'accounts.manage', 'expenses.manage', 'patti.manage'],
-                $expandScreens(['dashboard', 'patti', 'accounts', 'expenses', 'reports']),
+                $expandScreens(['dashboard', 'patti', 'accounts', 'expenses', 'payroll_runs', 'reports', 'report_centre', 'gst_compliance', 'mandi_fee_enam']),
                 $expandScreens(['masters', 'inward', 'sales', 'collection', 'financial_years', 'date_locks', 'audit_logs', 'settings'], ['view', 'print', 'export']),
                 ['collection.approve']
             ),

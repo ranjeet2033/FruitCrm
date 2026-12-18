@@ -64,4 +64,17 @@ test('all seven roles enforce route and report permissions strictly', function (
     $accountant = $makeUser('Accountant');
     $this->actingAs($accountant)->get('/dashboard')->assertOk();
     $this->actingAs($accountant)->get('/reports/profit_adjustment_margin/export/csv')->assertForbidden();
+
+    // Owner in /admin loads Tailwind CSS + all custom Filament pages cleanly
+    $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('/build/assets/app-');
+    $this->actingAs($owner)->get('/admin/role-permission-matrix-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/report-centre-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/settings-centre-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/retail-management-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/gst-and-mandi-compliance-page')->assertOk();
+    $this->actingAs($owner)->get('/admin/messaging-center-page')->assertOk();
+
+    // Gate Operator blocked from admin pages
+    $this->actingAs($gate)->get('/admin/settings-centre-page')->assertForbidden();
+    $this->actingAs($gate)->get('/admin/report-centre-page')->assertForbidden();
 });

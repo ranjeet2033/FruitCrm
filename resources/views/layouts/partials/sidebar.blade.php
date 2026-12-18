@@ -19,23 +19,20 @@
 @endphp
 
 <aside
-    :class="[
-        sidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0',
-        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
-    ]"
-    class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 shrink-0 bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 flex flex-col border-r border-slate-200 dark:border-slate-800 backdrop-blur-md transition-all duration-300 ease-out no-print"
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+    class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transition-transform duration-200 ease-out no-print"
 >
     {{-- Brand Header --}}
-    <div class="h-16 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-md shadow-emerald-500/20">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow">
                 म
             </div>
-            <div class="min-w-0" :class="sidebarCollapsed ? 'lg:hidden' : ''">
-                <div class="font-bold text-sm tracking-wide bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-400 dark:to-teal-400 bg-clip-text text-transparent truncate">
+            <div class="min-w-0">
+                <div class="font-extrabold text-lg tracking-tight text-white truncate">
                     {{ __('app.app_name') }}
                 </div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <div class="text-xs text-emerald-300 truncate">
                     {{ $activeCompany ? $activeCompany->localizedName() : __('app.tagline') }}
                 </div>
             </div>
@@ -43,18 +40,16 @@
 
         <button
             type="button"
-            @click="toggleSidebar()"
-            class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            aria-label="Toggle Sidebar"
+            @click="sidebarOpen = false"
+            class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            aria-label="Close Menu"
         >
-            <svg class="w-4 h-4 transition-transform duration-300" :class="sidebarCollapsed ? 'lg:rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-            </svg>
+            ✕
         </button>
     </div>
 
     {{-- Grouped Navigation --}}
-    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-4" aria-label="Main Navigation">
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Main Navigation">
         @foreach($groupedModules as $groupKey => $modules)
             @php
                 $visibleModules = array_filter($modules, fn ($m) => auth()->user()?->can($m->permission()));
@@ -62,7 +57,7 @@
 
             @if(count($visibleModules) > 0)
                 <div>
-                    <div class="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    <div class="px-3 mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                         {{ __('menu.groups.' . $groupKey) }}
                     </div>
                     <ul class="space-y-1">
@@ -80,13 +75,12 @@
                                 <a
                                     href="{{ $module->url() }}"
                                     @click="sidebarOpen = false"
-                                    title="{{ __($module->translationKey()) }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all {{ $isActive ? 'bg-emerald-50/90 dark:bg-gradient-to-r dark:from-emerald-600/30 dark:to-teal-600/10 text-emerald-700 dark:text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200' }}"
+                                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[15px] transition {{ $isActive ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-200 hover:bg-slate-800 hover:text-white' }}"
                                 >
-                                    <svg class="w-5 h-5 shrink-0 {{ $isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <svg class="w-5 h-5 shrink-0 {{ $isActive ? 'text-white' : 'text-emerald-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$module->value] ?? $icons['dashboard'] }}"/>
                                     </svg>
-                                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ __($module->translationKey()) }}</span>
+                                    <span class="truncate">{{ __($module->translationKey()) }}</span>
                                 </a>
                             </li>
                         @endforeach
@@ -97,13 +91,12 @@
     </nav>
 
     {{-- Bottom Shortcuts / Admin Link --}}
-    <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+    <div class="p-3 border-t border-slate-800 space-y-2">
         @can('admin.access')
             <a href="/admin"
-               title="{{ __('app.open_admin_masters') }}"
-               class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-sm transition">
+               class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold text-sm transition">
                 <span>⚙️</span>
-                <span :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ __('app.open_admin_masters') }}</span>
+                <span>{{ __('app.open_admin_masters') }}</span>
             </a>
         @endcan
     </div>

@@ -4,10 +4,9 @@
         <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
             <button
                 type="button"
-                @click="toggleSidebar()"
-                class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                aria-label="Toggle Sidebar"
-                title="Hide / Show Sidebar"
+                @click="sidebarOpen = !sidebarOpen"
+                class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="Toggle Menu"
             >
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>

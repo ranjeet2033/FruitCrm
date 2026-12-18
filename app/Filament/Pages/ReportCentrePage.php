@@ -47,6 +47,13 @@ class ReportCentrePage extends Page
         return __('m21.title');
     }
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('report_centre.view') || $user->can('reports.view'));
+    }
+
     public function getTitle(): string
     {
         return __('m21.title');

@@ -56,57 +56,6 @@
         z-index: 10;
     }
 
-    /* Software-grade form controls across all custom Blade & Livewire modules */
-    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']):not([type='submit']):not([type='button']):not(.fi-input),
-    select:not(.fi-select-input),
-    textarea:not(.fi-textarea) {
-        background-color: #ffffff;
-        color: #0f172a;
-        border: 1px solid #cbd5e1;
-        border-radius: 0.5rem;
-        padding: 0.5rem 0.75rem;
-        min-height: 2.5rem;
-        font-size: 0.9375rem;
-        line-height: 1.4;
-        box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']):not([type='submit']):not([type='button']):not(.fi-input),
-    html.dark select:not(.fi-select-input),
-    html.dark textarea:not(.fi-textarea) {
-        background-color: #0f172a;
-        color: #f1f5f9;
-        border-color: #334155;
-    }
-
-    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']):not([type='submit']):not([type='button']):focus,
-    select:focus,
-    textarea:focus {
-        outline: none;
-        border-color: #059669;
-        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
-    }
-
-    input[type='checkbox'],
-    input[type='radio'] {
-        width: 1.125rem;
-        height: 1.125rem;
-        accent-color: #059669;
-        border: 1px solid #94a3b8;
-        border-radius: 0.25rem;
-        cursor: pointer;
-    }
-
-    label {
-        font-weight: 600;
-        color: #334155;
-    }
-
-    html.dark label {
-        color: #cbd5e1;
-    }
-
     body {
         font-family: var(--font-sans);
         font-size: 1rem;
