@@ -45,6 +45,8 @@ class PermissionRegistry
             'print_formats' => __('m09_m25.print_designer'),
             'receipts' => __('m11.fast_receipt'),
             'bad_debt_write_offs' => 'Bad Debt Write-Off',
+            'expenses' => __('m17_m18.expense_manager'),
+            'payroll_runs' => __('m17_m18.staff_and_labour'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),

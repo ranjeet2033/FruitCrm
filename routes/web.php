@@ -8,6 +8,7 @@ use App\Http\Controllers\Crates\CrateStatementPdfController;
 use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Patti\PattiPrintController;
+use App\Http\Controllers\Payroll\PayslipPdfController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
 use App\Livewire\Collection\CollectionAgentMobilePage;
@@ -91,4 +92,7 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/receipt', FastReceiptPage::class)->name('receipt');
         Route::get('/agent', CollectionAgentMobilePage::class)->name('agent');
     });
+
+    Route::get('/payroll/{payroll}/payslip/pdf', [PayslipPdfController::class, 'show'])
+        ->name('payroll.payslip.pdf');
 });

@@ -55,6 +55,8 @@ enum ModuleKey: string
             self::COLLECTION => route('collection.receipt'),
             self::STOCK => '/admin/lot-management-page',
             self::CRATES => '/admin/crate-management-page',
+            self::EXPENSES => '/admin/expense-manager-page',
+            self::STAFF => '/admin/staff-and-labour-page',
             default => route('modules.show', ['module' => $this->value]),
         };
     }

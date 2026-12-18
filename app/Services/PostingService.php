@@ -669,11 +669,54 @@ class PostingService extends BaseService
     }
 
     /**
-     * @todo Implement expense posting when M11 Expenses module is built.
+     * Post an approved Expense voucher (Dr Expense Account, Cr Cash / Bank).
      */
     public function postExpense(Model $expense, array $payload = []): ?Voucher
     {
-        return null;
+        if (! $expense instanceof \App\Models\Expense) {
+            return null;
+        }
+
+        $amt = number_format((float) $expense->amount, 2, '.', '');
+        if (bccomp($amt, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $expense->loadMissing('expenseHead');
+        $headName = strtolower((string) ($expense->expenseHead?->name ?? ''));
+        $drCode = str_contains($headName, 'rent') ? 'RENT'
+            : (str_contains($headName, 'elec') ? 'ELEC'
+                : (str_contains($headName, 'veh') || $expense->vehicle_id ? 'VEH_EXP' : 'TEA_MISC'));
+
+        $drAcc = $this->resolveSystemAccount($expense->company_id, $drCode)
+            ?? $this->resolveSystemAccount($expense->company_id, 'TEA_MISC');
+        $crCode = in_array($expense->payment_mode, ['bank', 'upi'], true) ? 'BANK' : 'CASH';
+        $crAcc = $this->resolveSystemAccount($expense->company_id, $crCode);
+
+        if (! $drAcc || ! $crAcc) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $drAcc->id,
+                    'debit' => $amt,
+                    'narration' => ($expense->expenseHead?->name ?? 'Expense') . " ({$expense->expense_no})",
+                ],
+                [
+                    'account_id' => $crAcc->id,
+                    'credit' => $amt,
+                    'narration' => "Paid {$expense->expense_no}",
+                ],
+            ],
+            VoucherType::EXPENSE,
+            $expense->date,
+            "Expense - {$expense->expense_no}",
+            $expense,
+            $expense->branch_id,
+            $expense->company_id
+        );
     }
 
     /**
