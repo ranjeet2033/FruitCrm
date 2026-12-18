@@ -70,6 +70,87 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Global clean form UI styling across all Livewire, Blade, POS, Portal, PWA & Admin custom screens */
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ) {
+        appearance: none;
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.625rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9375rem;
+        line-height: 1.4;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    :where(select:not(.fi-select-input)) {
+        padding-right: 2rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 0.55rem center;
+        background-repeat: no-repeat;
+        background-size: 1.15rem 1.15rem;
+    }
+
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ):hover {
+        border-color: #94a3b8;
+    }
+
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ):focus {
+        outline: none;
+        border-color: #059669;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+    }
+
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ):disabled {
+        background-color: #f1f5f9;
+        color: #64748b;
+        cursor: not-allowed;
+    }
+
+    .dark :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ) {
+        background-color: #0f172a;
+        color: #f1f5f9;
+        border-color: #334155;
+    }
+
+    .dark :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        select:not(.fi-select-input),
+        textarea
+    ):focus {
+        border-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    :where(input[type='checkbox'], input[type='radio']) {
+        width: 1.125rem;
+        height: 1.125rem;
+        accent-color: #059669;
+        border-radius: 0.3rem;
+        cursor: pointer;
+    }
 }
 
 @media print {
