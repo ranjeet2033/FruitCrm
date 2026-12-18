@@ -10,6 +10,7 @@ use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Patti\PattiPrintController;
 use App\Http\Controllers\Payroll\PayslipPdfController;
 use App\Http\Controllers\Pos\RetailPosPrintController;
+use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
 use App\Http\Controllers\Tax\ComplianceExportController;
@@ -112,4 +113,8 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/tally-xml', [ComplianceExportController::class, 'tallyXml'])->name('tally-xml');
         Route::get('/ca-pack', [ComplianceExportController::class, 'caExcelPack'])->name('ca-pack');
     });
+
+    Route::get('/reports/{key}/export/{format}', [ReportExportController::class, 'export'])
+        ->whereIn('format', ['excel', 'csv', 'pdf', 'print'])
+        ->name('reports.export');
 });
