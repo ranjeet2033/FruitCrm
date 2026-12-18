@@ -276,6 +276,7 @@ class PattiService extends BaseService
                 'needs_revision' => false,
             ]);
 
+            app(SupplierFinanceService::class)->autoAdjustAdvancesInPatti($locked);
             app(PostingService::class)->postPatti($locked);
 
             return $locked->fresh(['supplier', 'lines', 'charges', 'payments']);
