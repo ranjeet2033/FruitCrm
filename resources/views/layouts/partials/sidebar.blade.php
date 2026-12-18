@@ -19,8 +19,11 @@
 @endphp
 
 <aside
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-    class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transition-transform duration-200 ease-out no-print"
+    :class="[
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+        sidebarCollapsed ? 'lg:hidden' : 'lg:flex'
+    ]"
+    class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transition-all duration-200 ease-out no-print"
 >
     {{-- Brand Header --}}
     <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">

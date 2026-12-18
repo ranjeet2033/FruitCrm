@@ -18,12 +18,21 @@
 <body
     x-data="{
         sidebarOpen: false,
+        sidebarCollapsed: localStorage.getItem('mandi_sidebar_collapsed') === 'true',
         darkMode: localStorage.getItem('mandi_dark_mode') === 'true',
         fontSize: localStorage.getItem('mandi_font_size') || 'normal',
         highContrast: localStorage.getItem('mandi_high_contrast') === 'true',
         shortcutsOpen: false,
         idleTimer: null,
         timeoutMs: {{ $sessionTimeoutMs }},
+        toggleSidebar() {
+            if (window.innerWidth < 1024) {
+                this.sidebarOpen = !this.sidebarOpen;
+            } else {
+                this.sidebarCollapsed = !this.sidebarCollapsed;
+                localStorage.setItem('mandi_sidebar_collapsed', this.sidebarCollapsed ? 'true' : 'false');
+            }
+        },
         applyAccessibility() {
             document.documentElement.classList.toggle('dark', this.darkMode);
             document.documentElement.classList.toggle('font-large', this.fontSize === 'large');
