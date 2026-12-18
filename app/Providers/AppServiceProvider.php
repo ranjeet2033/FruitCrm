@@ -14,6 +14,7 @@ use App\Models\Challan;
 use App\Models\ChargeMaster;
 use App\Models\Company;
 use App\Models\CompanySetting;
+use App\Models\CrateTransaction;
 use App\Models\CrateType;
 use App\Models\DateLock;
 use App\Models\DayClose;
@@ -47,6 +48,7 @@ use App\Policies\BranchPolicy;
 use App\Policies\ChallanPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\CompanySettingPolicy;
+use App\Policies\CrateTransactionPolicy;
 use App\Policies\DateLockPolicy;
 use App\Policies\DayClosePolicy;
 use App\Policies\LotPolicy;
@@ -119,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StockTransfer::class, StockTransferPolicy::class);
         Gate::policy(StockAdjustment::class, StockAdjustmentPolicy::class);
         Gate::policy(Sale::class, SalePolicy::class);
+        Gate::policy(CrateTransaction::class, CrateTransactionPolicy::class);
 
         foreach ([
             ItemGroup::class,

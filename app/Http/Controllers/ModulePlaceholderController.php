@@ -51,6 +51,9 @@ class ModulePlaceholderController extends Controller
             ['label' => __('m05.stock_transfers'), 'url' => '/admin/stock-transfer-page'],
             ['label' => __('m05.stock_adjustments'), 'url' => '/admin/stock-adjustment-page'],
             ['label' => __('m05.stock_reports'), 'url' => '/admin/stock-reports-page'],
+        ] : ($moduleKey === ModuleKey::CRATES ? [
+            ['label' => __('m10.crate_management'), 'url' => '/admin/crate-management-page'],
+            ['label' => __('m10.crate_reports'), 'url' => '/admin/crate-reports-page'],
         ] : ($moduleKey === ModuleKey::ACCOUNTS ? [
             ['label' => __('m12.voucher_entry'), 'url' => '/admin/voucher-entry-page'],
             ['label' => __('m12.vouchers'), 'url' => '/admin/vouchers'],
@@ -61,7 +64,7 @@ class ModulePlaceholderController extends Controller
             ['label' => __('m12.financial_reports'), 'url' => '/admin/financial-statements-page'],
             ['label' => __('m12.day_close'), 'url' => '/admin/day-close-page'],
             ['label' => __('m12.year_end_closing'), 'url' => '/admin/year-end-closing-page'],
-        ] : []))));
+        ] : [])))));
 
         return view('modules.placeholder', [
             'moduleKey' => $moduleKey,

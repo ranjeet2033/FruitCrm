@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContextController;
+use App\Http\Controllers\Crates\CrateStatementPdfController;
 use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Sales\SalePrintController;
@@ -68,4 +69,7 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/{sale}/edit', QuickSaleEntry::class)->name('edit');
         Route::get('/{sale}/print/{format?}', [SalePrintController::class, 'show'])->name('print');
     });
+
+    Route::get('/crates/statement/{party}/pdf', [CrateStatementPdfController::class, 'show'])
+        ->name('crates.statement.pdf');
 });

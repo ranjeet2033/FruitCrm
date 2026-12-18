@@ -567,6 +567,53 @@ class PostingService extends BaseService
     }
 
     /**
+     * Post lost crate charge to Party Ledger (Dr Party, Cr Crate Deposit).
+     */
+    public function postCrateLostCharge(\App\Models\CrateTransaction $tx): ?Voucher
+    {
+        $amount = number_format((float) $tx->charge_amount, 2, '.', '');
+        if (! $tx->party_id || bccomp($amount, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $crateDepAcc = $this->resolveSystemAccount($tx->company_id, 'CRATE_DEP');
+        $partyAcc = $tx->party_type === 'supplier'
+            ? $this->resolveSupplierCreditorLedger($tx->company_id, (int) $tx->party_id)
+            : $this->resolveCustomerDebtorLedger($tx->company_id, (int) $tx->party_id);
+
+        if (! $crateDepAcc || ! $partyAcc) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $partyAcc->id,
+                    'party_id' => $tx->party_id,
+                    'debit' => $amount,
+                    'narration' => $tx->remarks ?: 'Lost crate charge',
+                    'ref_type' => \App\Models\CrateTransaction::class,
+                    'ref_id' => $tx->id,
+                ],
+                [
+                    'account_id' => $crateDepAcc->id,
+                    'party_id' => $tx->party_id,
+                    'credit' => $amount,
+                    'narration' => $tx->remarks ?: 'Lost crate recovery',
+                    'ref_type' => \App\Models\CrateTransaction::class,
+                    'ref_id' => $tx->id,
+                ],
+            ],
+            VoucherType::DEBIT_NOTE,
+            $tx->date,
+            $tx->remarks ?: 'Lost Crate Charge',
+            $tx,
+            $tx->branch_id,
+            $tx->company_id
+        );
+    }
+
+    /**
      * Cancel all active posted vouchers linked to a source model (e.g., before re-posting on Challan edit/delete).
      */
     public function cancelSourceVouchers(Model $source, string $reason = 'Source updated'): void

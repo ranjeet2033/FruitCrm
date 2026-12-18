@@ -40,6 +40,7 @@ class PermissionRegistry
             'lots' => __('m04.lot'),
             'stock_transfers' => __('m05.stock_transfers'),
             'stock_adjustments' => __('m05.stock_adjustments'),
+            'crate_transactions' => __('m10.crate_management'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),

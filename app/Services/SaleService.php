@@ -495,7 +495,7 @@ class SaleService extends BaseService
             'dr_cr' => $drCr,
             'credit_limit' => number_format((float) ($party?->credit_limit ?? 0), 2, '.', ''),
             'days_since_last_visit' => $daysSince,
-            'crate_balance' => 0,
+            'crate_balance' => app(CrateService::class)->getPartyCrateBalance($customerId, $resolvedCompanyId),
             'last_rates' => $lastRates,
         ];
     }

@@ -236,9 +236,9 @@ test('confirming challan creates lots, stock and crate logs, and posts outright 
     $bal = app(AccountService::class)->getAccountBalance($supplierCreditor);
     expect($bal['closing_amount'])->toBe('6000.00');
 
-    // StockService & CrateService stubs logged activity
+    // StockService & CrateService recorded ledger/transactions
     expect(Activity::query()->where('event', 'stock_in')->count())->toBe(5)
-        ->and(Activity::query()->where('event', 'crates_received')->count())->toBe(1);
+        ->and(\App\Models\CrateTransaction::query()->where('ref_type', Challan::class)->where('ref_id', $challan->id)->count())->toBe(1);
 });
 
 test('cannot edit or delete challan whose lots are partly sold', function () {

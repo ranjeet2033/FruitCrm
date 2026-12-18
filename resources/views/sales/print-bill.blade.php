@@ -24,6 +24,9 @@
                 <div class="bold" style="font-size:15px;">{{ $sale->company?->localizedName() ?? __('app.app_name') }}</div>
                 <div>{{ __('m06.bill_no') }}: <strong>{{ $sale->bill_no }}</strong> | {{ dmy($sale->date) }}</div>
                 <div>{{ __('m06.customer') }}: {{ $sale->customer?->localizedName() ?? $sale->walk_in_name ?? 'Cash' }}</div>
+                @if($sale->customer_id)
+                    <div>{{ __('m06.crate_balance') }}: <strong>{{ number_format(app(\App\Services\CrateService::class)->getPartyCrateBalance($sale->customer_id, $sale->company_id), 0) }}</strong></div>
+                @endif
             </div>
             <div>{!! $qrSvg !!}</div>
         </div>
