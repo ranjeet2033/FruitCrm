@@ -8,6 +8,7 @@ use App\Models\AccountGroup;
 use App\Models\AdjustmentRule;
 use App\Models\Agency;
 use App\Models\Area;
+use App\Models\BadDebtWriteOff;
 use App\Models\Bank;
 use App\Models\Branch;
 use App\Models\CashAccount;
@@ -33,6 +34,7 @@ use App\Models\Party;
 use App\Models\Patti;
 use App\Models\PrintFormat;
 use App\Models\RateList;
+use App\Models\Receipt;
 use App\Models\Sale;
 use App\Models\Salesman;
 use App\Models\Setting;
@@ -48,6 +50,7 @@ use App\Policies\AccountGroupPolicy;
 use App\Policies\AccountPolicy;
 use App\Policies\AdjustmentRulePolicy;
 use App\Policies\AuditLogPolicy;
+use App\Policies\BadDebtWriteOffPolicy;
 use App\Policies\BranchPolicy;
 use App\Policies\ChallanPolicy;
 use App\Policies\CompanyPolicy;
@@ -62,6 +65,7 @@ use App\Policies\MasterDataPolicy;
 use App\Policies\NumberSeriesPolicy;
 use App\Policies\PattiPolicy;
 use App\Policies\PrintFormatPolicy;
+use App\Policies\ReceiptPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\SalePolicy;
 use App\Policies\SettingPolicy;
@@ -131,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AdjustmentRule::class, AdjustmentRulePolicy::class);
         Gate::policy(Patti::class, PattiPolicy::class);
         Gate::policy(PrintFormat::class, PrintFormatPolicy::class);
+        Gate::policy(Receipt::class, ReceiptPolicy::class);
+        Gate::policy(BadDebtWriteOff::class, BadDebtWriteOffPolicy::class);
 
         foreach ([
             ItemGroup::class,

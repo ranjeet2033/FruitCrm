@@ -99,9 +99,17 @@ class SaleService extends BaseService
                         ->exists();
 
                     if ($hasOverdue) {
-                        throw ValidationException::withMessages([
-                            'customer_id' => __('m06.customer_overdue_blocked', ['days' => $overdueDays]),
-                        ]);
+                        $overrideReason = trim((string) ($header['owner_override_reason'] ?? ''));
+                        if ($overrideReason !== '' && auth()->user()?->hasRole('Owner')) {
+                            $this->logActivity($customer, 'Overdue credit hold overridden by Owner: ' . $overrideReason, [
+                                'customer_id' => $customer->id,
+                                'reason' => $overrideReason,
+                            ], 'overdue_override');
+                        } else {
+                            throw ValidationException::withMessages([
+                                'customer_id' => __('m06.customer_overdue_blocked', ['days' => $overdueDays]),
+                            ]);
+                        }
                     }
                 }
             }

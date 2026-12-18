@@ -136,6 +136,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(LoginHistory::class);
     }
 
+    public function assignedAreas(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Area::class, 'area_user', 'user_id', 'area_id')->withTimestamps();
+    }
+
     public function preferredLocale(): string
     {
         $locale = $this->locale instanceof UserLocale

@@ -574,11 +574,90 @@ class PostingService extends BaseService
     }
 
     /**
-     * @todo Implement full ugrahi receipt posting when M07 Collection module is built.
+     * Post Ugrahi Receipt voucher (Dr Cash / Bank, Cr Customer Debtor Ledger).
      */
     public function postReceipt(Model $receipt, array $payload = []): ?Voucher
     {
-        return null;
+        if (! $receipt instanceof \App\Models\Receipt) {
+            return null;
+        }
+
+        $amt = number_format((float) $receipt->amount, 2, '.', '');
+        if (bccomp($amt, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $payCode = $receipt->mode === \App\Enums\ReceiptMode::CASH ? 'CASH' : 'BANK';
+        $payAcc = $this->resolveSystemAccount($receipt->company_id, $payCode);
+        $customerLedger = $this->resolveCustomerDebtorLedger($receipt->company_id, (int) $receipt->party_id);
+
+        if (! $payAcc || ! $customerLedger) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $payAcc->id,
+                    'debit' => $amt,
+                    'narration' => "Receipt {$receipt->receipt_no} ({$receipt->mode->value})",
+                ],
+                [
+                    'account_id' => $customerLedger->id,
+                    'party_id' => $receipt->party_id,
+                    'credit' => $amt,
+                    'narration' => "Ugrahi Receipt {$receipt->receipt_no}",
+                    'bill_no' => $receipt->receipt_no,
+                ],
+            ],
+            VoucherType::RECEIPT,
+            $receipt->date,
+            "Ugrahi Receipt - {$receipt->receipt_no}",
+            $receipt,
+            $receipt->branch_id,
+            $receipt->company_id
+        );
+    }
+
+    /**
+     * Post approved Bad Debt write-off (Dr Bad Debts, Cr Customer Debtor Ledger).
+     */
+    public function postBadDebtWriteOff(\App\Models\BadDebtWriteOff $writeOff): ?Voucher
+    {
+        $amt = number_format((float) $writeOff->amount, 2, '.', '');
+        if (bccomp($amt, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $badDebtAcc = $this->resolveSystemAccount($writeOff->company_id, 'BAD_DEBTS');
+        $customerLedger = $this->resolveCustomerDebtorLedger($writeOff->company_id, (int) $writeOff->party_id);
+
+        if (! $badDebtAcc || ! $customerLedger) {
+            return null;
+        }
+
+        return $this->post(
+            [
+                [
+                    'account_id' => $badDebtAcc->id,
+                    'party_id' => $writeOff->party_id,
+                    'debit' => $amt,
+                    'narration' => "Bad Debt Write-Off {$writeOff->write_off_no}: {$writeOff->reason}",
+                ],
+                [
+                    'account_id' => $customerLedger->id,
+                    'party_id' => $writeOff->party_id,
+                    'credit' => $amt,
+                    'narration' => "Bad Debt Write-Off {$writeOff->write_off_no}",
+                ],
+            ],
+            VoucherType::JOURNAL,
+            $writeOff->date,
+            "Bad Debt Write-Off - {$writeOff->write_off_no}",
+            $writeOff,
+            $writeOff->branch_id,
+            $writeOff->company_id
+        );
     }
 
     /**

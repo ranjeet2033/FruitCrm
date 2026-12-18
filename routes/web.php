@@ -10,6 +10,8 @@ use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Patti\PattiPrintController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
+use App\Livewire\Collection\CollectionAgentMobilePage;
+use App\Livewire\Collection\FastReceiptPage;
 use App\Livewire\Inward\ChallanEntry;
 use App\Livewire\Inward\ChallanRegister;
 use App\Livewire\Sales\QuickSaleEntry;
@@ -83,5 +85,10 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/statement/{customer}/{format?}', [CustomerBillingPrintController::class, 'customerStatement'])->name('statement');
         Route::get('/voucher/{voucher}/{format?}', [CustomerBillingPrintController::class, 'voucherPrint'])->name('voucher');
         Route::get('/cheque/{layout}', [CustomerBillingPrintController::class, 'chequePrint'])->name('cheque');
+    });
+
+    Route::prefix('collection')->name('collection.')->group(function (): void {
+        Route::get('/receipt', FastReceiptPage::class)->name('receipt');
+        Route::get('/agent', CollectionAgentMobilePage::class)->name('agent');
     });
 });

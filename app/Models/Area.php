@@ -44,4 +44,9 @@ class Area extends Model
     {
         return $this->hasMany(Party::class);
     }
+
+    public function agents(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'area_user', 'area_id', 'user_id')->withTimestamps();
+    }
 }

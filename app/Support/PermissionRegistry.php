@@ -43,6 +43,8 @@ class PermissionRegistry
             'crate_transactions' => __('m10.crate_management'),
             'pattis' => __('m07_m08.patti_manager'),
             'print_formats' => __('m09_m25.print_designer'),
+            'receipts' => __('m11.fast_receipt'),
+            'bad_debt_write_offs' => 'Bad Debt Write-Off',
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),
