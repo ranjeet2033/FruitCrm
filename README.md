@@ -57,3 +57,25 @@ Bilingual (Hindi / English) Sabzi Mandi (Adhti / Commission Agent) and Fruit Sho
 - `app/Services/BaseService.php`: Transaction wrapper (`transaction()`), service-enforced financial year / date lock checks (`assertPeriodOpen()`), dynamic settings lookup (`getSetting()`), and activity logging.
 - `app/Helpers/helpers.php`: `money()`, `weight()`, `dmy()`, `parse_dmy()`, `amountInWords()` (English & Hindi), `partyCode()`.
 - `resources/views/components/mandi/*` & `app/Livewire/Components/SearchableSelect.php`: Reusable keyboard-first bilingual UI components.
+
+## Queues & Scheduled Messaging (M23)
+1. **Database Queue Worker (Development)**:
+   ```bash
+   php artisan queue:work database --tries=3 --backoff=10
+   ```
+2. **Supervisor Configuration (Production Linux)**:
+   ```ini
+   [program:mandi-worker]
+   process_name=%(program_name)s_%(process_num)02d
+   command=php /var/www/mandi-erp/artisan queue:work database --sleep=3 --tries=3 --max-time=3600
+   autostart=true
+   autorestart=true
+   numprocs=2
+   redirect_stderr=true
+   stdout_logfile=/var/www/mandi-erp/storage/logs/worker.log
+   ```
+3. **Laravel Scheduler (Cron)**:
+   ```cron
+   * * * * * cd /var/www/mandi-erp && php artisan schedule:run >> /dev/null 2>&1
+   ```
+   - Runs `mandi:daily-owner-summary` daily at `21:00`.

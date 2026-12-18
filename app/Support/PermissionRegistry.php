@@ -53,6 +53,7 @@ class PermissionRegistry
             'report_centre' => __('m21.title'),
             'profit_reports' => __('m21.rep_profit_daily'),
             'adjustment_reports' => __('m21.rep_profit_adjustment_margin'),
+            'messaging' => __('m23.title'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),

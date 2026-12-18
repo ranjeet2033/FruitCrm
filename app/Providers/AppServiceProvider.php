@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\GspClientInterface;
+use App\Contracts\MessageProviderInterface;
 use App\Enums\LoginEventType;
 use App\Models\Account;
 use App\Models\AccountGroup;
@@ -80,8 +81,10 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
@@ -91,11 +94,20 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(GspClientInterface::class, \App\Services\Tax\FakeGspClient::class);
+        $this->app->bind(MessageProviderInterface::class, function () {
+            return match (config('mandi.messaging_driver', 'log')) {
+                'whatsapp_cloud' => new \App\Services\Messaging\WhatsAppBusinessCloudProvider,
+                'sms_gateway' => new \App\Services\Messaging\SmsGatewayProvider,
+                default => new \App\Services\Messaging\LogMessageProvider,
+            };
+        });
     }
 
     public function boot(): void
     {
         Paginator::useTailwind();
+
+        RateLimiter::for('messaging', fn () => Limit::perMinute(120));
 
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
             if ($ability === 'delete' && isset($arguments[0]) && is_object($arguments[0])) {
