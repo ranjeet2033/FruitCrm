@@ -945,4 +945,198 @@ class PostingService extends BaseService
             ->orderByDesc('id')
             ->first();
     }
+
+    /**
+     * Post Retail Purchase Bill:
+     * Dr Purchases (sub_total) + Dr GST Input (gst_amount)
+     * Cr Supplier Creditor Ledger (total)
+     */
+    public function postRetailPurchase(\App\Models\RetailPurchase $purchase): ?Voucher
+    {
+        $purchAcc = $this->resolveSystemAccount($purchase->company_id, 'PURCH');
+        $gstInAcc = $this->resolveSystemAccount($purchase->company_id, 'GST_IN');
+        $supplierLedger = $this->resolveSupplierCreditorLedger($purchase->company_id, (int) $purchase->supplier_id);
+
+        if (! $purchAcc || ! $supplierLedger) {
+            return null;
+        }
+
+        $subTotal = number_format((float) $purchase->sub_total, 2, '.', '');
+        $gstAmt = number_format((float) $purchase->gst_amount, 2, '.', '');
+        $total = number_format((float) $purchase->total, 2, '.', '');
+
+        if (bccomp($total, '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $lines = [];
+        if (bccomp($gstAmt, '0.00', 2) > 0 && $gstInAcc) {
+            $lines[] = [
+                'account_id' => $purchAcc->id,
+                'debit' => $subTotal,
+                'narration' => "Retail Purchase {$purchase->bill_no}",
+            ];
+            $lines[] = [
+                'account_id' => $gstInAcc->id,
+                'debit' => $gstAmt,
+                'narration' => "GST Input on {$purchase->bill_no}",
+            ];
+        } else {
+            $lines[] = [
+                'account_id' => $purchAcc->id,
+                'debit' => $total,
+                'narration' => "Retail Purchase {$purchase->bill_no}",
+            ];
+        }
+
+        $lines[] = [
+            'account_id' => $supplierLedger->id,
+            'party_id' => $purchase->supplier_id,
+            'credit' => $total,
+            'narration' => "Retail Purchase {$purchase->bill_no}",
+            'bill_no' => $purchase->bill_no,
+        ];
+
+        return $this->post(
+            $lines,
+            VoucherType::PURCHASE,
+            $purchase->date,
+            "Retail Purchase {$purchase->bill_no}",
+            $purchase,
+            $purchase->branch_id,
+            $purchase->company_id
+        );
+    }
+
+    /**
+     * Post Retail POS Sale or Return:
+     * Normal Sale:
+     *   Dr Cash (cash_paid - change_returned)
+     *   Dr Bank (upi_paid + card_paid)
+     *   Dr Customer Debtor (credit_amount)
+     *   Dr Discount Allowed (item_discount_total + bill_discount + loyalty_redeemed_amount)
+     *   Cr Sales (sub_total)
+     *   Cr GST Output (gst_amount)
+     */
+    public function postRetailSale(\App\Models\RetailSale $sale): ?Voucher
+    {
+        $salesAcc = $this->resolveSystemAccount($sale->company_id, 'SALES');
+        $cashAcc = $this->resolveSystemAccount($sale->company_id, 'CASH');
+        $bankAcc = $this->resolveSystemAccount($sale->company_id, 'BANK') ?? $cashAcc;
+        $gstOutAcc = $this->resolveSystemAccount($sale->company_id, 'GST_OUT');
+        $discAcc = $this->resolveSystemAccount($sale->company_id, 'DISC_ALL');
+
+        if (! $salesAcc || ! $cashAcc || bccomp(number_format((float) $sale->total, 2, '.', ''), '0.00', 2) <= 0) {
+            return null;
+        }
+
+        $subTotal = number_format((float) $sale->sub_total, 2, '.', '');
+        $gstAmt = number_format((float) $sale->gst_amount, 2, '.', '');
+        $discTotal = bcadd(
+            bcadd(
+                number_format((float) $sale->item_discount_total, 2, '.', ''),
+                number_format((float) $sale->bill_discount, 2, '.', ''),
+                2
+            ),
+            number_format((float) $sale->loyalty_redeemed_amount, 2, '.', ''),
+            2
+        );
+
+        $netCash = bcsub(
+            number_format((float) $sale->cash_paid, 2, '.', ''),
+            number_format((float) $sale->change_returned, 2, '.', ''),
+            2
+        );
+        $digitalPaid = bcadd(
+            number_format((float) $sale->upi_paid, 2, '.', ''),
+            number_format((float) $sale->card_paid, 2, '.', ''),
+            2
+        );
+        $creditAmt = number_format((float) $sale->credit_amount, 2, '.', '');
+
+        $isReturn = (bool) $sale->is_return;
+        $lines = [];
+
+        if (! $isReturn) {
+            if (bccomp($netCash, '0.00', 2) > 0) {
+                $lines[] = ['account_id' => $cashAcc->id, 'debit' => $netCash, 'narration' => "POS Cash {$sale->bill_no}"];
+            }
+            if (bccomp($digitalPaid, '0.00', 2) > 0) {
+                $lines[] = ['account_id' => $bankAcc->id, 'debit' => $digitalPaid, 'narration' => "POS UPI/Card {$sale->bill_no}"];
+            }
+            if (bccomp($creditAmt, '0.00', 2) > 0 && $sale->customer_id) {
+                $custLedger = $this->resolveCustomerDebtorLedger($sale->company_id, (int) $sale->customer_id);
+                if ($custLedger) {
+                    $lines[] = [
+                        'account_id' => $custLedger->id,
+                        'party_id' => $sale->customer_id,
+                        'debit' => $creditAmt,
+                        'narration' => "POS Credit {$sale->bill_no}",
+                        'bill_no' => $sale->bill_no,
+                    ];
+                }
+            }
+
+            if (bccomp($discTotal, '0.00', 2) > 0 && $discAcc) {
+                $lines[] = ['account_id' => $discAcc->id, 'debit' => $discTotal, 'narration' => "POS Discount/Loyalty {$sale->bill_no}"];
+                $salesCredit = $subTotal;
+            } else {
+                $salesCredit = bcsub($subTotal, $discTotal, 2);
+            }
+
+            if (bccomp($gstAmt, '0.00', 2) > 0 && $gstOutAcc) {
+                $lines[] = ['account_id' => $salesAcc->id, 'credit' => $salesCredit, 'narration' => "POS Sales {$sale->bill_no}"];
+                $lines[] = ['account_id' => $gstOutAcc->id, 'credit' => $gstAmt, 'narration' => "POS GST Output {$sale->bill_no}"];
+            } else {
+                $lines[] = ['account_id' => $salesAcc->id, 'credit' => bcadd($salesCredit, $gstAmt, 2), 'narration' => "POS Sales {$sale->bill_no}"];
+            }
+        } else {
+            if (bccomp($netCash, '0.00', 2) > 0) {
+                $lines[] = ['account_id' => $cashAcc->id, 'credit' => $netCash, 'narration' => "POS Return Cash {$sale->bill_no}"];
+            }
+            if (bccomp($digitalPaid, '0.00', 2) > 0) {
+                $lines[] = ['account_id' => $bankAcc->id, 'credit' => $digitalPaid, 'narration' => "POS Return UPI/Card {$sale->bill_no}"];
+            }
+            if (bccomp($creditAmt, '0.00', 2) > 0 && $sale->customer_id) {
+                $custLedger = $this->resolveCustomerDebtorLedger($sale->company_id, (int) $sale->customer_id);
+                if ($custLedger) {
+                    $lines[] = [
+                        'account_id' => $custLedger->id,
+                        'party_id' => $sale->customer_id,
+                        'credit' => $creditAmt,
+                        'narration' => "POS Return Credit {$sale->bill_no}",
+                        'bill_no' => $sale->bill_no,
+                    ];
+                }
+            }
+
+            if (bccomp($discTotal, '0.00', 2) > 0 && $discAcc) {
+                $lines[] = ['account_id' => $discAcc->id, 'credit' => $discTotal, 'narration' => "POS Return Discount {$sale->bill_no}"];
+                $salesDebit = $subTotal;
+            } else {
+                $salesDebit = bcsub($subTotal, $discTotal, 2);
+            }
+
+            if (bccomp($gstAmt, '0.00', 2) > 0 && $gstOutAcc) {
+                $lines[] = ['account_id' => $salesAcc->id, 'debit' => $salesDebit, 'narration' => "POS Return {$sale->bill_no}"];
+                $lines[] = ['account_id' => $gstOutAcc->id, 'debit' => $gstAmt, 'narration' => "POS Return GST {$sale->bill_no}"];
+            } else {
+                $lines[] = ['account_id' => $salesAcc->id, 'debit' => bcadd($salesDebit, $gstAmt, 2), 'narration' => "POS Return {$sale->bill_no}"];
+            }
+        }
+
+        if ($lines === []) {
+            return null;
+        }
+
+        return $this->post(
+            $lines,
+            $isReturn ? VoucherType::CREDIT_NOTE : VoucherType::SALE,
+            $sale->date,
+            ($isReturn ? 'POS Return ' : 'POS Sale ') . $sale->bill_no,
+            $sale,
+            $sale->branch_id,
+            $sale->company_id
+        );
+    }
 }

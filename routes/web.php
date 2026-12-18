@@ -9,12 +9,14 @@ use App\Http\Controllers\Inward\ChallanPrintController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\Patti\PattiPrintController;
 use App\Http\Controllers\Payroll\PayslipPdfController;
+use App\Http\Controllers\Pos\RetailPosPrintController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
 use App\Livewire\Collection\CollectionAgentMobilePage;
 use App\Livewire\Collection\FastReceiptPage;
 use App\Livewire\Inward\ChallanEntry;
 use App\Livewire\Inward\ChallanRegister;
+use App\Livewire\Pos\RetailPosPage;
 use App\Livewire\Sales\QuickSaleEntry;
 use App\Livewire\Sales\SaleRegister;
 use App\Services\SetupWizardService;
@@ -95,4 +97,10 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
 
     Route::get('/payroll/{payroll}/payslip/pdf', [PayslipPdfController::class, 'show'])
         ->name('payroll.payslip.pdf');
+
+    Route::prefix('pos')->name('pos.')->group(function (): void {
+        Route::get('/', RetailPosPage::class)->name('index');
+        Route::get('/receipt/{sale}/{format?}', [RetailPosPrintController::class, 'receipt'])->name('receipt');
+        Route::get('/rates/print', [RetailPosPrintController::class, 'rateBoard'])->name('rates.print');
+    });
 });
