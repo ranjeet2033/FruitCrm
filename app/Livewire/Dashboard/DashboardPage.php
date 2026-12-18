@@ -4,66 +4,24 @@ namespace App\Livewire\Dashboard;
 
 use App\Models\Challan;
 use App\Models\Company;
+use App\Models\ComplianceLicence;
 use App\Models\CrateTransaction;
 use App\Models\Item;
+use App\Models\Lot;
 use App\Models\Party;
 use App\Models\Receipt;
 use App\Models\Sale;
 use App\Support\Setting;
 use App\Support\TenantContext;
-use Livewire\Attributes\On;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class DashboardPage extends Component
 {
-    public int|string|null $partyId = null;
-
-    public string $voucherDate = '';
-
-    public string $amount = '123456.50';
-
-    public string $weightKg = '250.500';
-
-    /**
-     * @var array<int, array<string, mixed>>
-     */
-    public array $sampleParties = [
-        [
-            'id' => 1,
-            'code' => 'FRM-0001',
-            'name' => 'Rameshwar Patel (Farmer)',
-            'name_hi' => 'रामेश्वर पटेल (किसान)',
-            'mobile' => '9826011223',
-            'outstanding' => '45250.00',
-            'credit_limit' => '100000.00',
-        ],
-        [
-            'id' => 2,
-            'code' => 'BUY-0001',
-            'name' => 'Mahadev Fruit Mart',
-            'name_hi' => 'महादेव फ्रूट मार्ट',
-            'mobile' => '9826099887',
-            'outstanding' => '123456.50',
-            'credit_limit' => '250000.00',
-            'last_rate' => '68.00',
-        ],
-        [
-            'id' => 3,
-            'code' => 'BUY-0002',
-            'name' => 'Kisan Sabzi Bhandar',
-            'name_hi' => 'किसान सब्जी भंडार',
-            'mobile' => '9425012345',
-            'outstanding' => '18500.00',
-            'credit_limit' => '150000.00',
-            'last_rate' => '42.50',
-        ],
-    ];
-
     public bool $demoMode = false;
 
     public function mount(): void
     {
-        $this->voucherDate = now()->format('Y-m-d');
         $cid = TenantContext::companyId();
         $this->demoMode = $cid ? (bool) Setting::get('ui.demo_mode', false, $cid) : false;
     }
@@ -76,50 +34,93 @@ class DashboardPage extends Component
         }
     }
 
-    public function savePreview(): void
-    {
-        $this->validate([
-            'voucherDate' => ['required', 'date'],
-            'amount' => ['required', 'numeric', 'min:0'],
-            'weightKg' => ['required', 'numeric', 'min:0'],
-        ]);
-
-        $this->dispatch(
-            'mandi-toast',
-            type: 'success',
-            message: __('messages.sample_saved', [
-                'amount' => money($this->amount, true),
-                'weight' => weight($this->weightKg, 3, true),
-                'date' => dmy($this->voucherDate),
-            ])
-        );
-    }
-
-    public function resetPreview(): void
-    {
-        $this->partyId = null;
-        $this->voucherDate = now()->format('Y-m-d');
-        $this->amount = '0.00';
-        $this->weightKg = '0.000';
-    }
-
-    #[On('preview-confirmed')]
-    public function handleConfirmed(): void
-    {
-        $this->dispatch('mandi-toast', type: 'info', message: __('messages.sample_confirmed'));
-    }
-
     public function render()
     {
         $cid = TenantContext::companyId();
         $today = now()->toDateString();
+        $user = auth()->user();
 
         $todayInwardKg = $cid ? (float) Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('total_net_weight') : 0;
+        $todayChallanCount = $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->count() : 0;
+
         $todaySalesRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->sum('total') : 0;
+        $todayBillCount = $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->count() : 0;
+        $todayReceiptsRs = $cid ? (float) Receipt::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('amount') : 0;
+
         $pendingUgrahiRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->selectRaw('COALESCE(SUM(total - paid_amount), 0) as bal')->value('bal') : 0;
         $crateBalance = $cid ? (float) CrateTransaction::withoutGlobalScope('company')->where('company_id', $cid)->selectRaw('COALESCE(SUM(issued - received), 0) as bal')->value('bal') : 0;
 
-        $user = auth()->user();
+        // 7-day sales trend
+        $trendRaw = $cid
+            ? DB::table('sales')
+                ->where('company_id', $cid)
+                ->whereNull('deleted_at')
+                ->where('status', 'active')
+                ->whereDate('date', '>=', now()->subDays(6)->toDateString())
+                ->selectRaw('date, SUM(total) as total')
+                ->groupBy('date')
+                ->pluck('total', 'date')
+            : collect();
+
+        $salesTrend = [];
+        $maxTrend = 1.0;
+        for ($i = 6; $i >= 0; $i--) {
+            $d = now()->subDays($i);
+            $key = $d->toDateString();
+            $val = (float) ($trendRaw[$key] ?? 0);
+            if ($val > $maxTrend) {
+                $maxTrend = $val;
+            }
+            $salesTrend[] = [
+                'label' => $d->format('d/m'),
+                'date' => dmy($d),
+                'total' => $val,
+            ];
+        }
+        foreach ($salesTrend as &$point) {
+            $point['pct'] = $point['total'] > 0 ? max(8, (int) round(($point['total'] / $maxTrend) * 100)) : 4;
+        }
+        unset($point);
+
+        // Alerts
+        $ageingLotsCount = $cid
+            ? Lot::withoutGlobalScope('company')
+                ->where('company_id', $cid)
+                ->where('balance_weight', '>', 0)
+                ->whereDate('lot_date', '<=', now()->subDays(4)->toDateString())
+                ->count()
+            : 0;
+
+        $expiringLicencesCount = $cid
+            ? ComplianceLicence::withoutGlobalScope('company')
+                ->where('company_id', $cid)
+                ->where('is_active', true)
+                ->whereNotNull('expiry_date')
+                ->whereDate('expiry_date', '<=', now()->addDays(30)->toDateString())
+                ->count()
+            : 0;
+
+        // Recent activity (eager loaded)
+        $recentSales = ($cid && $user?->can('sales.view'))
+            ? Sale::withoutGlobalScope('company')
+                ->where('company_id', $cid)
+                ->where('status', 'active')
+                ->with('customer:id,name')
+                ->latest('id')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $recentChallans = ($cid && $user?->can('inward.view'))
+            ? Challan::withoutGlobalScope('company')
+                ->where('company_id', $cid)
+                ->with('vehicle:id,number')
+                ->latest('id')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        // Onboarding checklist (permission-guarded links)
         $steps = [
             ['label' => __('ui_polish.step_company'), 'done' => Company::where('is_active', true)->exists(), 'url' => $user?->can('admin.access') ? '/admin' : '#'],
             ['label' => __('ui_polish.step_items'), 'done' => $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('masters.view') ? '/admin/items' : '#'],
@@ -135,9 +136,17 @@ class DashboardPage extends Component
             'branch' => TenantContext::branch(),
             'financialYear' => TenantContext::financialYear(),
             'todayInwardKg' => $todayInwardKg,
+            'todayChallanCount' => $todayChallanCount,
             'todaySalesRs' => $todaySalesRs,
+            'todayBillCount' => $todayBillCount,
+            'todayReceiptsRs' => $todayReceiptsRs,
             'pendingUgrahiRs' => max(0, $pendingUgrahiRs),
             'crateBalance' => $crateBalance,
+            'salesTrend' => $salesTrend,
+            'ageingLotsCount' => $ageingLotsCount,
+            'expiringLicencesCount' => $expiringLicencesCount,
+            'recentSales' => $recentSales,
+            'recentChallans' => $recentChallans,
             'onboardingSteps' => $steps,
             'onboardingPercent' => (int) round(($doneCount / count($steps)) * 100),
         ]);
