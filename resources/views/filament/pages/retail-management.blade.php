@@ -54,6 +54,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div>{{ $items->links() }}</div>
             </div>
         @elseif ($activeTab === 'purchase')
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
@@ -96,6 +97,11 @@
                     <div><label class="block text-xs font-bold mb-1">GST %</label><input type="number" step="0.01" wire:model="purchaseGstPercent" class="w-full tabular-nums" /></div>
                     <button type="button" wire:click="savePurchase" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Purchase</button>
                 </div>
+                <div class="flex flex-wrap gap-2 items-center pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <input type="search" wire:model.live.debounce.200ms="purchaseSearch" placeholder="Search bill or supplier..." class="w-56 text-sm" />
+                    <input type="date" wire:model.live="purchaseFromDate" class="text-sm" />
+                    <input type="date" wire:model.live="purchaseToDate" class="text-sm" />
+                </div>
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500"><tr><th class="p-3 text-left">Bill</th><th class="p-3 text-left">Date</th><th class="p-3 text-left">Supplier</th><th class="p-3 text-right">Total</th></tr></thead>
@@ -108,9 +114,13 @@
                         </tbody>
                     </table>
                 </div>
+                <div>{{ $purchases->links() }}</div>
             </div>
         @elseif ($activeTab === 'stock')
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
+                <div class="flex flex-wrap gap-2">
+                    <input type="search" wire:model.live.debounce.200ms="stockSearch" placeholder="Search item name or code..." class="w-64 text-sm" />
+                </div>
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500"><tr><th class="p-3 text-left">Store</th><th class="p-3 text-left">Item</th><th class="p-3 text-right">{{ __('m15.qty') }}</th><th class="p-3 text-right">{{ __('m15.weight_kg') }}</th><th class="p-3 text-right">Avg Cost</th></tr></thead>
@@ -123,6 +133,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div>{{ $stocks->links() }}</div>
             </div>
         @elseif ($activeTab === 'wastage')
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
@@ -142,6 +153,14 @@
                     <div><label class="block text-xs font-bold mb-1">Reason</label><select wire:model="wastageReasonType" class="w-full"><option value="rotten">{{ __('m15.rotten') }}</option><option value="trimmed">{{ __('m15.trimmed') }}</option></select></div>
                     <button type="button" wire:click="saveWastage" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Record Wastage</button>
                 </div>
+                <div class="flex flex-wrap gap-2 items-center pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <input type="search" wire:model.live.debounce.200ms="wastageSearch" placeholder="Search item..." class="w-56 text-sm" />
+                    <select wire:model.live="wastageFilterReason" class="text-sm">
+                        <option value="">All Reasons</option>
+                        <option value="rotten">{{ __('m15.rotten') }}</option>
+                        <option value="trimmed">{{ __('m15.trimmed') }}</option>
+                    </select>
+                </div>
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500"><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Item</th><th class="p-3 text-left">Reason</th><th class="p-3 text-right">Weight</th></tr></thead>
@@ -154,9 +173,19 @@
                         </tbody>
                     </table>
                 </div>
+                <div>{{ $wastages->links() }}</div>
             </div>
         @else
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="search" wire:model.live.debounce.200ms="deliverySearch" placeholder="Search bill, customer, delivery boy..." class="w-64 text-sm" />
+                    <select wire:model.live="deliveryStatusFilter" class="text-sm">
+                        <option value="">All Statuses</option>
+                        <option value="new">{{ __('m15.delivery_new') }}</option>
+                        <option value="out">{{ __('m15.delivery_out') }}</option>
+                        <option value="delivered">{{ __('m15.delivery_delivered') }}</option>
+                    </select>
+                </div>
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500"><tr><th class="p-3 text-left">Bill</th><th class="p-3 text-left">Customer</th><th class="p-3 text-left">Address</th><th class="p-3 text-left">Boy</th><th class="p-3 text-left">Status</th><th class="p-3 text-right">Action</th></tr></thead>
@@ -179,6 +208,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div>{{ $deliveries->links() }}</div>
             </div>
         @endif
     </div>

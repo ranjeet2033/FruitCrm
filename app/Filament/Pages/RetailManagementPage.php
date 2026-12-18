@@ -16,9 +16,11 @@ use App\Services\RetailPosService;
 use App\Support\TenantContext;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Livewire\WithPagination;
 
 class RetailManagementPage extends Page
 {
+    use WithPagination;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-bag';
 
     protected static ?int $navigationSort = 19;
@@ -30,6 +32,22 @@ class RetailManagementPage extends Page
     public string $rateDate = '';
 
     public string $rateSearch = '';
+
+    public string $purchaseSearch = '';
+
+    public string $purchaseFromDate = '';
+
+    public string $purchaseToDate = '';
+
+    public string $stockSearch = '';
+
+    public string $wastageSearch = '';
+
+    public string $wastageFilterReason = '';
+
+    public string $deliverySearch = '';
+
+    public string $deliveryStatusFilter = '';
 
     /** @var array<int, array{rate_per_kg: string, rate_per_unit: string}> */
     public array $rateInputs = [];
@@ -113,7 +131,53 @@ class RetailManagementPage extends Page
 
     public function updatedRateDate(): void
     {
+        $this->resetPage('ratesPage');
         $this->loadDailyRates();
+    }
+
+    public function updatedRateSearch(): void
+    {
+        $this->resetPage('ratesPage');
+    }
+
+    public function updatedPurchaseSearch(): void
+    {
+        $this->resetPage('purchasesPage');
+    }
+
+    public function updatedPurchaseFromDate(): void
+    {
+        $this->resetPage('purchasesPage');
+    }
+
+    public function updatedPurchaseToDate(): void
+    {
+        $this->resetPage('purchasesPage');
+    }
+
+    public function updatedStockSearch(): void
+    {
+        $this->resetPage('stockPage');
+    }
+
+    public function updatedWastageSearch(): void
+    {
+        $this->resetPage('wastagePage');
+    }
+
+    public function updatedWastageFilterReason(): void
+    {
+        $this->resetPage('wastagePage');
+    }
+
+    public function updatedDeliverySearch(): void
+    {
+        $this->resetPage('deliveryPage');
+    }
+
+    public function updatedDeliveryStatusFilter(): void
+    {
+        $this->resetPage('deliveryPage');
     }
 
     public function loadDailyRates(): void
@@ -247,18 +311,66 @@ class RetailManagementPage extends Page
                 $q->where(fn ($sub) => $sub->where('name', 'like', $s)->orWhere('name_hindi', 'like', $s)->orWhere('code', 'like', $s));
             })
             ->orderBy('name')
-            ->limit(100)
-            ->get();
+            ->paginate(20, ['*'], 'ratesPage');
+
+        $purchases = RetailPurchase::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->when(trim($this->purchaseSearch) !== '', function ($q) {
+                $s = '%' . trim($this->purchaseSearch) . '%';
+                $q->where(fn ($sub) => $sub->where('bill_no', 'like', $s)
+                    ->orWhereHas('supplier', fn ($pq) => $pq->where('name', 'like', $s)));
+            })
+            ->when($this->purchaseFromDate !== '', fn ($q) => $q->whereDate('date', '>=', $this->purchaseFromDate))
+            ->when($this->purchaseToDate !== '', fn ($q) => $q->whereDate('date', '<=', $this->purchaseToDate))
+            ->with(['supplier', 'store'])
+            ->latest('id')
+            ->paginate(15, ['*'], 'purchasesPage');
+
+        $stocks = RetailStock::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->when(trim($this->stockSearch) !== '', function ($q) {
+                $s = '%' . trim($this->stockSearch) . '%';
+                $q->whereHas('item', fn ($iq) => $iq->where('name', 'like', $s)->orWhere('code', 'like', $s));
+            })
+            ->with(['store', 'item'])
+            ->orderByDesc('updated_at')
+            ->paginate(20, ['*'], 'stockPage');
+
+        $wastages = RetailWastage::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->when($this->wastageFilterReason !== '', fn ($q) => $q->where('reason_type', $this->wastageFilterReason))
+            ->when(trim($this->wastageSearch) !== '', function ($q) {
+                $s = '%' . trim($this->wastageSearch) . '%';
+                $q->whereHas('item', fn ($iq) => $iq->where('name', 'like', $s)->orWhere('code', 'like', $s));
+            })
+            ->with(['item', 'store'])
+            ->latest('id')
+            ->paginate(15, ['*'], 'wastagePage');
+
+        $deliveries = RetailSale::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->where('is_home_delivery', true)
+            ->when($this->deliveryStatusFilter !== '', fn ($q) => $q->where('delivery_status', $this->deliveryStatusFilter))
+            ->when(trim($this->deliverySearch) !== '', function ($q) {
+                $s = '%' . trim($this->deliverySearch) . '%';
+                $q->where(fn ($sub) => $sub->where('bill_no', 'like', $s)
+                    ->orWhere('delivery_boy_name', 'like', $s)
+                    ->orWhere('walk_in_name', 'like', $s)
+                    ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', $s)));
+            })
+            ->with('customer')
+            ->latest('id')
+            ->paginate(15, ['*'], 'deliveryPage');
 
         return [
             'items' => $itemsQuery,
             'allItems' => Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(100)->get(),
             'suppliers' => Party::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('type', [PartyType::SUPPLIER->value, PartyType::BOTH->value])->orderBy('name')->get(),
             'shopStores' => Store::withoutGlobalScope('company')->where('company_id', $cid)->where('type', StoreType::SHOP)->get(),
-            'stocks' => RetailStock::withoutGlobalScope('company')->where('company_id', $cid)->with(['store', 'item'])->orderByDesc('updated_at')->limit(50)->get(),
-            'purchases' => RetailPurchase::withoutGlobalScope('company')->where('company_id', $cid)->with(['supplier', 'store'])->latest('id')->limit(20)->get(),
-            'wastages' => RetailWastage::withoutGlobalScope('company')->where('company_id', $cid)->with(['item', 'store'])->latest('id')->limit(20)->get(),
-            'deliveries' => RetailSale::withoutGlobalScope('company')->where('company_id', $cid)->where('is_home_delivery', true)->with('customer')->latest('id')->limit(30)->get(),
+            'stocks' => $stocks,
+            'purchases' => $purchases,
+            'wastages' => $wastages,
+            'deliveries' => $deliveries,
         ];
     }
 }

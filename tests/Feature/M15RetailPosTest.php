@@ -273,4 +273,19 @@ test('retail management page validates purchase and saves daily rates cleanly', 
         ->assertHasNoErrors();
 
     expect((string) app(RetailPosService::class)->getTodayRate($ctx['apple']->id)->rate_per_kg)->toBe('150.00');
+
+    // Verify filters & pagination across all tabs
+    Livewire::test(\App\Filament\Pages\RetailManagementPage::class)
+        ->set('rateSearch', 'APL01')
+        ->assertSee('Shimla Apple')
+        ->set('activeTab', 'purchase')
+        ->set('purchaseSearch', 'RP-')
+        ->set('activeTab', 'stock')
+        ->set('stockSearch', 'Shimla')
+        ->assertSee('Shimla Apple')
+        ->set('activeTab', 'wastage')
+        ->set('wastageFilterReason', 'rotten')
+        ->set('activeTab', 'deliveries')
+        ->set('deliveryStatusFilter', 'new')
+        ->assertOk();
 });
