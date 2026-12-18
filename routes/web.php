@@ -19,6 +19,7 @@ use App\Livewire\Collection\CollectionAgentMobilePage;
 use App\Livewire\Collection\FastReceiptPage;
 use App\Livewire\Inward\ChallanEntry;
 use App\Livewire\Inward\ChallanRegister;
+use App\Livewire\Masters\PartiesPage;
 use App\Livewire\Pos\RetailPosPage;
 use App\Livewire\Sales\QuickSaleEntry;
 use App\Livewire\Sales\SaleRegister;
@@ -102,6 +103,7 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
     Route::post('/context/financial-year', [ContextController::class, 'switchFinancialYear'])->name('context.financial-year');
 
     Route::get('/modules/{module}', [ModulePlaceholderController::class, 'show'])->name('modules.show');
+    Route::get('/masters/parties', PartiesPage::class)->name('masters.parties');
 
     Route::prefix('inward')->name('inward.')->group(function (): void {
         Route::get('/challans', ChallanRegister::class)->name('challans.index');

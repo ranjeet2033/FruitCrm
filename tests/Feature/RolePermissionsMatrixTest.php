@@ -89,6 +89,7 @@ test('owner logs in via /login, opens masters, and accesses /admin/parties witho
     $owner->assignRole('Owner');
 
     $this->post('/login', ['email' => $owner->email, 'password' => 'password'])->assertRedirect('/dashboard');
-    $this->get('/modules/masters')->assertOk()->assertSee('/admin/parties');
+    $this->get('/modules/masters')->assertOk()->assertSee('/masters/parties');
+    $this->get('/masters/parties')->assertOk();
     $this->get('/admin/parties')->assertOk();
 });

@@ -20,7 +20,7 @@ class ModulePlaceholderController extends Controller
         );
 
         $masterLinks = $moduleKey === ModuleKey::MASTERS ? [
-            ['label' => __('m03.parties'), 'url' => '/admin/parties'],
+            ['label' => __('m03.parties'), 'url' => route('masters.parties')],
             ['label' => __('m03.items'), 'url' => '/admin/items'],
             ['label' => __('m03.item_groups'), 'url' => '/admin/item-groups'],
             ['label' => __('m03.units'), 'url' => '/admin/units'],

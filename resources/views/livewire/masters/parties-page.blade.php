@@ -1,0 +1,123 @@
+<div class="space-y-5">
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ __('m03.parties') }}</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('m03.masters_directory_desc') }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('modules.show', ['module' => 'masters']) }}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                ← {{ __('menu.masters') }}
+            </a>
+            <button type="button" wire:click="$toggle('showCreate')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs">
+                {{ $showCreate ? '✕ Close' : '+ Add Party' }}
+            </button>
+        </div>
+    </div>
+
+    @if ($showCreate)
+        <form wire:submit.prevent="saveParty" class="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-bold mb-1">Type</label>
+                    <select wire:model="type" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                        <option value="customer">Customer (ग्राहक)</option>
+                        <option value="supplier">Supplier (किसान)</option>
+                        <option value="both">Both (दोनों)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Name *</label>
+                    <input type="text" wire:model="name" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    @error('name') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Hindi Name</label>
+                    <input type="text" wire:model="nameHindi" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Mobile *</label>
+                    <input type="text" wire:model="mobile" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    @error('mobile') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">City / Village</label>
+                    <input type="text" wire:model="villageCity" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Area</label>
+                    <select wire:model="areaId" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                        <option value="">-- Area --</option>
+                        @foreach ($areas as $area)
+                            <option value="{{ $area->id }}">{{ $area->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Opening Balance</label>
+                    <div class="flex gap-1">
+                        <input type="number" step="0.01" wire:model="openingBalance" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                        <select wire:model="drCr" class="w-20 rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                            <option value="dr">Dr</option>
+                            <option value="cr">Cr</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Credit Limit</label>
+                    <input type="number" step="0.01" wire:model="creditLimit" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" wire:click="$set('showCreate', false)" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Party</button>
+            </div>
+        </form>
+    @endif
+
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap gap-3">
+            <input type="search" wire:model.live.debounce.200ms="search" placeholder="Search name, code, or mobile..." class="flex-1 min-w-[220px] rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+            <select wire:model.live="typeFilter" class="rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                <option value="">All Types</option>
+                <option value="customer">Customer</option>
+                <option value="supplier">Supplier</option>
+                <option value="both">Both</option>
+            </select>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
+                    <tr>
+                        <th class="p-3 text-left">Code</th>
+                        <th class="p-3 text-left">Name</th>
+                        <th class="p-3 text-left">Type</th>
+                        <th class="p-3 text-left">Mobile</th>
+                        <th class="p-3 text-left">Area</th>
+                        <th class="p-3 text-right">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse ($parties as $p)
+                        <tr>
+                            <td class="p-3 font-mono text-xs font-bold">{{ $p->code }}</td>
+                            <td class="p-3 font-bold">{{ $p->display_name }}</td>
+                            <td class="p-3 capitalize">{{ $p->type?->value ?? $p->type }}</td>
+                            <td class="p-3">{{ $p->mobile }}</td>
+                            <td class="p-3">{{ $p->area?->name ?? '-' }}</td>
+                            <td class="p-3 text-right">
+                                <button type="button" wire:click="toggleActive({{ $p->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold {{ $p->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                    {{ $p->is_active ? 'Active' : 'Inactive' }}
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="p-6 text-center text-slate-400">No parties found</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div>{{ $parties->links() }}</div>
+    </div>
+</div>
