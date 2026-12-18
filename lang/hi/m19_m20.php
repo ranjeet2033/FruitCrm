@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'GST, मंडी शुल्क एवं अनुपालन',
+    'gst_registers' => 'GST रजिस्टर व GSTR',
+    'einvoice_eway' => 'ई-इनवॉइस व ई-वे बिल',
+    'tds_tcs' => 'TDS / TCS',
+    'mandi_fee_enam' => 'मंडी शुल्क व e-NAM',
+    'licences' => 'लाइसेंस व रिमाइंडर',
+    'tax_invoice' => 'टैक्स इनवॉइस',
+    'bill_of_supply' => 'बिल ऑफ सप्लाई',
+    'cgst' => 'CGST',
+    'sgst' => 'SGST',
+    'igst' => 'IGST',
+    'reverse_charge' => 'रिवर्स चार्ज',
+    'download_gstr1_json' => 'GSTR-1 JSON डाउनलोड',
+    'download_gstr3b_json' => 'GSTR-3B JSON डाउनलोड',
+    'download_ca_pack' => 'CA Excel पैक डाउनलोड',
+    'download_tally_xml' => 'Tally XML डाउनलोड',
+    'download_enam_csv' => 'e-NAM ट्रेड CSV डाउनलोड',
+    'retry' => 'पुनः प्रयास (Retry)',
+    'mandi_fee_payer' => 'मंडी शुल्क भुगतानकर्ता',
+    'expiring_soon' => 'जल्द समाप्त होने वाले',
+    'licence_saved' => 'लाइसेंस विवरण सेव किया गया।',
+    'tds_saved' => 'TDS सेक्शन / कटौती सेव की गई।',
+    'retried_ok' => 'GSP अनुरोध पुनः भेजा गया।',
+];

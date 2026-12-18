@@ -48,6 +48,8 @@ class PermissionRegistry
             'expenses' => __('m17_m18.expense_manager'),
             'payroll_runs' => __('m17_m18.staff_and_labour'),
             'retail_pos' => __('m15.title'),
+            'gst_compliance' => __('m19_m20.title'),
+            'mandi_fee_enam' => __('m19_m20.mandi_fee_enam'),
             'roles' => __('m02.roles_permissions'),
             'audit_logs' => __('m02.audit_logs'),
             'login_histories' => __('m02.login_history'),

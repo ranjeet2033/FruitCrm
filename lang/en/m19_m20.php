@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'GST, Mandi Fee & Compliance',
+    'gst_registers' => 'GST Registers & GSTR',
+    'einvoice_eway' => 'E-Invoice & E-Way Bill',
+    'tds_tcs' => 'TDS / TCS',
+    'mandi_fee_enam' => 'Mandi Fee & e-NAM',
+    'licences' => 'Licences & Reminders',
+    'tax_invoice' => 'TAX INVOICE',
+    'bill_of_supply' => 'BILL OF SUPPLY',
+    'cgst' => 'CGST',
+    'sgst' => 'SGST',
+    'igst' => 'IGST',
+    'reverse_charge' => 'Reverse Charge',
+    'download_gstr1_json' => 'Download GSTR-1 JSON',
+    'download_gstr3b_json' => 'Download GSTR-3B JSON',
+    'download_ca_pack' => 'Download CA Excel Pack',
+    'download_tally_xml' => 'Download Tally XML',
+    'download_enam_csv' => 'Download e-NAM Trade CSV',
+    'retry' => 'Retry',
+    'mandi_fee_payer' => 'Mandi Fee Payer',
+    'expiring_soon' => 'Expiring Soon',
+    'licence_saved' => 'Compliance licence saved.',
+    'tds_saved' => 'TDS section / deduction saved.',
+    'retried_ok' => 'GSP request retried.',
+];

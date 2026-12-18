@@ -21,11 +21,17 @@ class SaleLine extends Model
         'lot_id',
         'supplier_id',
         'item_id',
+        'hsn_code',
+        'taxability',
+        'gst_percent',
         'grade_id',
         'qty',
         'weight',
         'rate',
         'amount',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
         'is_return',
         'return_against_sale_id',
         'created_by',
@@ -36,10 +42,14 @@ class SaleLine extends Model
     {
         return [
             'line_no' => 'integer',
+            'gst_percent' => 'decimal:2',
             'qty' => 'decimal:3',
             'weight' => 'decimal:3',
             'rate' => 'decimal:2',
             'amount' => 'decimal:2',
+            'cgst_amount' => 'decimal:2',
+            'sgst_amount' => 'decimal:2',
+            'igst_amount' => 'decimal:2',
             'is_return' => 'boolean',
         ];
     }

@@ -363,7 +363,9 @@ class SaleService extends BaseService
                 }
 
                 app(CrateService::class)->issueToCustomer($sale, $createdCrates);
+                $sale = app(TaxService::class)->applySaleGstSnapshot($sale);
                 app(PostingService::class)->postSale($sale);
+                app(TaxService::class)->recordMandiFeeForSale($sale);
             }
 
             $this->logActivity($sale, ($existing ? 'Updated' : 'Created') . ' sale ' . $sale->bill_no, [

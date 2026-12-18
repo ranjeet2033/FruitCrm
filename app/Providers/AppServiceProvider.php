@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\GspClientInterface;
 use App\Enums\LoginEventType;
 use App\Models\Account;
 use App\Models\AccountGroup;
@@ -89,7 +90,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(GspClientInterface::class, \App\Services\Tax\FakeGspClient::class);
     }
 
     public function boot(): void

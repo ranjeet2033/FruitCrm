@@ -345,6 +345,18 @@ class PostingService extends BaseService
             }
         }
 
+        $gstOutTotal = number_format((float) ($sale->total_gst_amount ?? 0), 2, '.', '');
+        if (bccomp($gstOutTotal, '0.00', 2) > 0) {
+            $gstOutAcc = $this->resolveSystemAccount($sale->company_id, 'GST_OUT') ?? $fallbackIncomeAcc;
+            if ($gstOutAcc) {
+                $voucherLines[] = [
+                    'account_id' => $gstOutAcc->id,
+                    'credit' => $gstOutTotal,
+                    'narration' => "GST Output on {$sale->bill_no}",
+                ];
+            }
+        }
+
         // Immediate Cash / UPI receipt against Customer Debtor Ledger
         if ($sale->customer_id && bccomp((string) $sale->paid_amount, '0.00', 2) > 0) {
             if ($sale->payments->isNotEmpty()) {

@@ -12,6 +12,7 @@ use App\Http\Controllers\Payroll\PayslipPdfController;
 use App\Http\Controllers\Pos\RetailPosPrintController;
 use App\Http\Controllers\Sales\SalePrintController;
 use App\Http\Controllers\SetupWizardController;
+use App\Http\Controllers\Tax\ComplianceExportController;
 use App\Livewire\Collection\CollectionAgentMobilePage;
 use App\Livewire\Collection\FastReceiptPage;
 use App\Livewire\Inward\ChallanEntry;
@@ -102,5 +103,13 @@ Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(functi
         Route::get('/', RetailPosPage::class)->name('index');
         Route::get('/receipt/{sale}/{format?}', [RetailPosPrintController::class, 'receipt'])->name('receipt');
         Route::get('/rates/print', [RetailPosPrintController::class, 'rateBoard'])->name('rates.print');
+    });
+
+    Route::prefix('tax/export')->name('tax.export.')->group(function (): void {
+        Route::get('/gstr1', [ComplianceExportController::class, 'gstr1Json'])->name('gstr1');
+        Route::get('/gstr3b', [ComplianceExportController::class, 'gstr3bJson'])->name('gstr3b');
+        Route::get('/enam-csv', [ComplianceExportController::class, 'enamCsv'])->name('enam-csv');
+        Route::get('/tally-xml', [ComplianceExportController::class, 'tallyXml'])->name('tally-xml');
+        Route::get('/ca-pack', [ComplianceExportController::class, 'caExcelPack'])->name('ca-pack');
     });
 });
