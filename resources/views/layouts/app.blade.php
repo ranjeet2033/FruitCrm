@@ -73,7 +73,7 @@
     "
     @mousemove.window.throttle.1000ms="resetIdleTimer()"
     @click.window="resetIdleTimer()"
-    class="min-h-screen overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
+    class="min-h-screen overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
 >
     <form id="mandi-auto-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
         @csrf
