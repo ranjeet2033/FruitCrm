@@ -264,3 +264,114 @@
         max-width: 100% !important;
     }
 }
+
+/* Sleek dark sidebar scrollbar */
+aside nav {
+    scrollbar-width: thin;
+    scrollbar-color: #334155 transparent;
+}
+aside nav::-webkit-scrollbar {
+    width: 6px;
+}
+aside nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+aside nav::-webkit-scrollbar-thumb {
+    background-color: #334155;
+    border-radius: 9999px;
+}
+
+/* High-craft School Management / ERP Data Table styling across all roles & panels */
+main .overflow-x-auto {
+    border-radius: 0.75rem;
+}
+
+main table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+main table thead tr {
+    background-color: #f1f5f9 !important;
+}
+
+.dark main table thead tr {
+    background-color: #1e293b !important;
+}
+
+main table thead th {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    padding: 0.7rem 0.9rem !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    white-space: nowrap;
+}
+
+.dark main table thead th {
+    color: #e2e8f0 !important;
+    border-bottom-color: #334155 !important;
+}
+
+main table tbody td {
+    padding: 0.625rem 0.9rem !important;
+    vertical-align: middle;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.875rem;
+    color: #1e293b;
+}
+
+.dark main table tbody td {
+    border-bottom-color: #1e293b;
+    color: #e2e8f0;
+}
+
+main table tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+.dark main table tbody tr:nth-child(even) {
+    background-color: rgba(15, 23, 42, 0.45);
+}
+
+main table tbody tr {
+    transition: background-color 120ms ease;
+}
+
+main table tbody tr:hover {
+    background-color: #ecfdf5 !important;
+}
+
+.dark main table tbody tr:hover {
+    background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+main table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+main table tfoot td,
+main table tfoot th {
+    padding: 0.75rem 0.9rem !important;
+    font-weight: 700;
+    background-color: #f1f5f9;
+    border-top: 2px solid #cbd5e1;
+}
+
+.dark main table tfoot td,
+.dark main table tfoot th {
+    background-color: #0f172a;
+    border-top-color: #334155;
+}
+
+/* Keep high-speed entry grids (Sale / Challan / POS) compact */
+main table:has(input) thead th {
+    padding: 0.5rem 0.55rem !important;
+}
+
+main table:has(input) tbody td {
+    padding: 0.4rem 0.5rem !important;
+}

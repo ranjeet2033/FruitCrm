@@ -149,22 +149,45 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse ($parties as $p)
+                        @php
+                            $ptype = $p->type?->value ?? (string) $p->type;
+                            $typeBadge = match ($ptype) {
+                                'supplier' => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+                                'both' => 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+                                default => 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+                            };
+                        @endphp
                         <tr>
-                            <td class="p-3 font-mono text-xs font-bold">{{ $p->code }}</td>
-                            <td class="p-3">
-                                <div class="font-bold">{{ $p->display_name }}</div>
-                                @if ($p->shop_name)
-                                    <div class="text-xs text-slate-400">{{ $p->shop_name }}</div>
-                                @endif
+                            <td class="whitespace-nowrap">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-xs font-bold border border-slate-200 dark:border-slate-700">
+                                    {{ $p->code }}
+                                </span>
                             </td>
-                            <td class="p-3 capitalize">{{ $p->type?->value ?? $p->type }}</td>
-                            <td class="p-3">{{ $p->mobile }}</td>
-                            <td class="p-3">{{ $p->area?->name ?? '-' }}</td>
-                            <td class="p-3 text-right space-x-2 whitespace-nowrap">
-                                <button type="button" wire:click="openEdit({{ $p->id }})" class="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <td>
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-extrabold text-xs shrink-0">
+                                        {{ mb_strtoupper(mb_substr($p->name ?? 'P', 0, 1)) }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-900 dark:text-white">{{ $p->display_name }}</div>
+                                        @if ($p->shop_name || $p->village_city)
+                                            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ $p->shop_name ?: $p->village_city }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border capitalize {{ $typeBadge }}">
+                                    {{ $ptype }}
+                                </span>
+                            </td>
+                            <td class="whitespace-nowrap tabular-nums font-medium">{{ $p->mobile }}</td>
+                            <td>{{ $p->area?->name ?? '-' }}</td>
+                            <td class="text-right space-x-2 whitespace-nowrap">
+                                <button type="button" wire:click="openEdit({{ $p->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 transition">
                                     Edit
                                 </button>
-                                <button type="button" wire:click="toggleActive({{ $p->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold {{ $p->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                <button type="button" wire:click="toggleActive({{ $p->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $p->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }}">
                                     {{ $p->is_active ? 'Active' : 'Inactive' }}
                                 </button>
                             </td>
