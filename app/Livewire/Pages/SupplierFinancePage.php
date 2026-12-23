@@ -82,8 +82,19 @@ class SupplierFinancePage extends Component
         );
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('accounts.manage') || $user->can('patti.manage')),
+            403
+        );
+    }
+
     public function payBulk(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->supplierId || (float) $this->payAmount <= 0) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter amount greater than 0.');
 
@@ -111,6 +122,8 @@ class SupplierFinancePage extends Component
 
     public function giveAdvance(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->supplierId || (float) $this->advAmount <= 0) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter advance amount greater than 0.');
 
@@ -134,6 +147,8 @@ class SupplierFinancePage extends Component
 
     public function createLoan(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->supplierId || (float) $this->loanPrincipal <= 0) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter principal amount greater than 0.');
 

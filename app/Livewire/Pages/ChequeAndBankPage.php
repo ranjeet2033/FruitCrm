@@ -70,8 +70,19 @@ class ChequeAndBankPage extends Component
         $this->bankId = Bank::query()->value('id');
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('accounts.create') || $user->can('accounts.manage')),
+            403
+        );
+    }
+
     public function addCheque(): void
     {
+        $this->authorizeWrite();
+
         if (trim($this->chequeNo) === '' || (float) $this->amount <= 0) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Enter cheque number and amount greater than 0.');
 
@@ -97,6 +108,8 @@ class ChequeAndBankPage extends Component
 
     public function clearCheque(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             app(ChequeAndBankService::class)->clearCheque(Cheque::query()->findOrFail($id));
             $this->dispatch('mandi-toast', type: 'success', message: 'Cheque cleared.');
@@ -107,6 +120,8 @@ class ChequeAndBankPage extends Component
 
     public function bounceCheque(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             app(ChequeAndBankService::class)->bounceCheque(Cheque::query()->findOrFail($id), 250);
             $this->dispatch('mandi-toast', type: 'warning', message: 'Cheque bounced & customer flagged.');
@@ -117,6 +132,8 @@ class ChequeAndBankPage extends Component
 
     public function importCsv(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->bankId || trim($this->bankCsv) === '') {
             $this->dispatch('mandi-toast', type: 'error', message: 'Select a bank and paste CSV lines.');
 
@@ -134,6 +151,8 @@ class ChequeAndBankPage extends Component
 
     public function reconcile(int $lineId): void
     {
+        $this->authorizeWrite();
+
         try {
             app(ChequeAndBankService::class)->reconcileLine(BankStatementLine::query()->findOrFail($lineId));
             $this->dispatch('mandi-toast', type: 'success', message: 'Reconciled.');

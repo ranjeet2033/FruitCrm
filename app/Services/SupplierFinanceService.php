@@ -120,6 +120,11 @@ class SupplierFinanceService extends BaseService
         $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : TenantContext::branchId();
         $supplierId = (int) ($data['supplier_id'] ?? 0);
         $principal = number_format((float) ($data['principal_amount'] ?? 0), 2, '.', '');
+        $ratePct = (float) ($data['interest_rate_percent'] ?? 0);
+
+        if ($supplierId <= 0 || bccomp($principal, '0.00', 2) <= 0 || $ratePct < 0) {
+            throw ValidationException::withMessages(['principal_amount' => 'Valid supplier, positive principal, and non-negative interest rate are required.']);
+        }
 
         return $this->transaction(function () use ($data, $companyId, $branchId, $supplierId, $principal): SupplierLoan {
             $startDate = $data['start_date'] ?? now()->toDateString();
@@ -193,11 +198,25 @@ class SupplierFinanceService extends BaseService
     {
         return $this->transaction(function () use ($loan, $amount, $patti, $date): SupplierLoanRepayment {
             $locked = SupplierLoan::withoutGlobalScope('company')->lockForUpdate()->findOrFail($loan->id);
+            if ($locked->status === LoanStatus::CLOSED) {
+                throw ValidationException::withMessages(['loan' => 'This supplier loan is already closed.']);
+            }
+
             $payDate = $date ?? now()->toDateString();
             $this->assertPeriodOpen($payDate, $locked->company_id, $locked->branch_id);
 
             $amtDec = number_format((float) $amount, 2, '.', '');
+            if (bccomp($amtDec, '0.00', 2) <= 0) {
+                throw ValidationException::withMessages(['amount' => 'Repayment amount must be greater than zero.']);
+            }
+
             $pendingInterest = $this->calculateAccruedInterest($locked, $payDate);
+            $outstandingPrincipal = bcsub((string) $locked->principal_amount, (string) $locked->recovered_principal, 2);
+            $maxPayable = bcadd($outstandingPrincipal, $pendingInterest, 2);
+            if (bccomp($amtDec, $maxPayable, 2) > 0) {
+                throw ValidationException::withMessages(['amount' => "Repayment ({$amtDec}) exceeds total loan due ({$maxPayable})."]);
+            }
+
             $interestPaid = bccomp($amtDec, $pendingInterest, 2) >= 0 ? $pendingInterest : $amtDec;
             $principalPaid = bcsub($amtDec, $interestPaid, 2);
 
@@ -220,6 +239,25 @@ class SupplierFinanceService extends BaseService
                 'recovered_interest' => $newRecInterest,
                 'status' => $isClosed ? LoanStatus::CLOSED : LoanStatus::ACTIVE,
             ]);
+
+            if (! $patti) {
+                $supAdvAcc = Account::withoutGlobalScope('company')->where('company_id', $locked->company_id)->where('code', 'SUP_ADV')->first();
+                $cashAcc = Account::withoutGlobalScope('company')->where('company_id', $locked->company_id)->where('code', 'CASH')->first();
+                if ($supAdvAcc && $cashAcc && bccomp($principalPaid, '0.00', 2) > 0) {
+                    app(PostingService::class)->post(
+                        [
+                            ['account_id' => $cashAcc->id, 'debit' => $principalPaid, 'narration' => "Loan repayment {$locked->loan_no}"],
+                            ['account_id' => $supAdvAcc->id, 'party_id' => $locked->supplier_id, 'credit' => $principalPaid, 'narration' => "Loan principal recovered {$locked->loan_no}"],
+                        ],
+                        VoucherType::RECEIPT,
+                        $repayment->date,
+                        "Supplier Loan Repayment - {$locked->loan_no}",
+                        $repayment,
+                        $locked->branch_id,
+                        $locked->company_id
+                    );
+                }
+            }
 
             return $repayment;
         });

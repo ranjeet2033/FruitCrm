@@ -18,11 +18,16 @@ use App\Models\Sale;
 use App\Models\Voucher;
 use App\Support\TenantContext;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class ChequeAndBankService extends BaseService
 {
     public function recordCheque(array $data): Cheque
     {
+        if (trim((string) ($data['cheque_no'] ?? '')) === '' || (float) ($data['amount'] ?? 0) <= 0) {
+            throw ValidationException::withMessages(['amount' => 'Cheque number and positive amount are required.']);
+        }
+
         $companyId = (int) ($data['company_id'] ?? TenantContext::companyId());
         $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : TenantContext::branchId();
 
@@ -54,19 +59,32 @@ class ChequeAndBankService extends BaseService
 
     public function depositCheque(Cheque $cheque, int $bankId, ?string $date = null): Cheque
     {
-        $cheque->update([
-            'bank_id' => $bankId,
-            'status' => ChequeStatus::DEPOSITED,
-            'deposited_date' => $this->parseDate($date ?? now()->toDateString())->toDateString(),
-        ]);
+        return $this->transaction(function () use ($cheque, $bankId, $date): Cheque {
+            $locked = Cheque::withoutGlobalScope('company')->lockForUpdate()->findOrFail($cheque->id);
+            if (in_array($locked->status, [ChequeStatus::CLEARED, ChequeStatus::BOUNCED, ChequeStatus::CANCELLED], true)) {
+                throw ValidationException::withMessages(['cheque' => 'Cannot deposit a cheque that is already cleared, bounced, or cancelled.']);
+            }
 
-        return $cheque->fresh();
+            $locked->update([
+                'bank_id' => $bankId,
+                'status' => ChequeStatus::DEPOSITED,
+                'deposited_date' => $this->parseDate($date ?? now()->toDateString())->toDateString(),
+            ]);
+
+            return $locked->fresh();
+        });
     }
 
     public function clearCheque(Cheque $cheque, ?string $date = null): Cheque
     {
         return $this->transaction(function () use ($cheque, $date): Cheque {
             $locked = Cheque::withoutGlobalScope('company')->lockForUpdate()->findOrFail($cheque->id);
+            if ($locked->status === ChequeStatus::CLEARED) {
+                throw ValidationException::withMessages(['cheque' => 'This cheque is already cleared.']);
+            }
+            if (in_array($locked->status, [ChequeStatus::BOUNCED, ChequeStatus::CANCELLED], true)) {
+                throw ValidationException::withMessages(['cheque' => 'Cannot clear a bounced or cancelled cheque.']);
+            }
             $clearDate = $this->parseDate($date ?? now()->toDateString())->toDateString();
 
             if ($locked->direction === ChequeDirection::RECEIVED && $locked->party_id && ! $locked->receipt_id) {
@@ -98,6 +116,12 @@ class ChequeAndBankService extends BaseService
     {
         return $this->transaction(function () use ($cheque, $bounceCharge, $date, $reason): Cheque {
             $locked = Cheque::withoutGlobalScope('company')->lockForUpdate()->findOrFail($cheque->id);
+            if ($locked->status === ChequeStatus::BOUNCED) {
+                throw ValidationException::withMessages(['cheque' => 'This cheque is already marked bounced.']);
+            }
+            if ($locked->status === ChequeStatus::CANCELLED) {
+                throw ValidationException::withMessages(['cheque' => 'Cannot bounce a cancelled cheque.']);
+            }
             $bounceDate = $this->parseDate($date ?? now()->toDateString())->toDateString();
             $this->assertPeriodOpen($bounceDate, $locked->company_id, $locked->branch_id);
 
@@ -167,6 +191,30 @@ class ChequeAndBankService extends BaseService
             ]);
 
             return $locked->fresh(['party']);
+        });
+    }
+
+    public function cancelCheque(Cheque $cheque, string $reason = 'Cancelled'): Cheque
+    {
+        return $this->transaction(function () use ($cheque, $reason): Cheque {
+            $locked = Cheque::withoutGlobalScope('company')->lockForUpdate()->findOrFail($cheque->id);
+            if (in_array($locked->status, [ChequeStatus::CLEARED, ChequeStatus::BOUNCED, ChequeStatus::CANCELLED], true)) {
+                throw ValidationException::withMessages(['cheque' => 'Cannot cancel a cheque that is already cleared, bounced, or cancelled.']);
+            }
+
+            if ($locked->receipt_id) {
+                $receipt = Receipt::withoutGlobalScope('company')->find($locked->receipt_id);
+                if ($receipt) {
+                    app(CollectionService::class)->cancelReceipt($receipt, $reason);
+                }
+            }
+
+            $locked->update([
+                'status' => ChequeStatus::CANCELLED,
+                'remarks' => trim(($locked->remarks ? $locked->remarks . ' | ' : '') . 'Cancelled: ' . $reason),
+            ]);
+
+            return $locked->fresh();
         });
     }
 
