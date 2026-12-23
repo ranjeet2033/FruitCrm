@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\DayClose;
 use App\Support\TenantContext;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class DayCloseService extends BaseService
 {
@@ -72,7 +73,7 @@ class DayCloseService extends BaseService
             $fy = $this->assertPeriodOpen($dateString, $resolvedCompanyId, $resolvedBranchId);
 
             $cashAccount = $cashAccountId
-                ? Account::withoutGlobalScope('company')->findOrFail($cashAccountId)
+                ? Account::withoutGlobalScope('company')->where('company_id', $resolvedCompanyId)->where('is_cash', true)->findOrFail($cashAccountId)
                 : Account::withoutGlobalScope('company')
                     ->where('company_id', $resolvedCompanyId)
                     ->where('is_cash', true)
@@ -83,7 +84,10 @@ class DayCloseService extends BaseService
             $physicalCash = '0.00';
             $cleanDenominations = [];
             foreach ($denominations as $denom => $count) {
-                $qty = max(0, (int) $count);
+                if ((int) $count < 0) {
+                    throw ValidationException::withMessages(['denominations' => 'Denomination counts cannot be negative.']);
+                }
+                $qty = (int) $count;
                 $cleanDenominations[(string) $denom] = $qty;
                 $lineTotal = bcmul((string) (float) $denom, (string) $qty, 2);
                 $physicalCash = bcadd($physicalCash, $lineTotal, 2);

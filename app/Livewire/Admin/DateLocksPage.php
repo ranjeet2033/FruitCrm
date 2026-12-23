@@ -41,8 +41,18 @@ class DateLocksPage extends Component
         $this->resetPage();
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('period.lock') || $user->can('date_locks.manage') || $user->can('settings.manage')),
+            403
+        );
+    }
+
     public function save(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $data = $this->validate([
             'locked_till_date' => ['required', 'date'],
@@ -71,6 +81,8 @@ class DateLocksPage extends Component
 
     public function toggleLock(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             $dl = DateLock::query()->findOrFail($id);
             $dl->update(['is_locked' => ! (bool) $dl->is_locked]);

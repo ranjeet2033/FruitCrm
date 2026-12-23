@@ -29,13 +29,14 @@ class YearEndClosingService extends BaseService
         string $newStartDate,
         string $newEndDate
     ): array {
-        if ($closingYear->is_locked || $closingYear->is_closed || $closingYear->status === FinancialYearStatus::CLOSED) {
-            throw ValidationException::withMessages([
-                'closing_year' => __('messages.financial_year_closed', ['year' => $closingYear->name]),
-            ]);
-        }
-
         return $this->transaction(function () use ($closingYear, $newFyName, $newStartDate, $newEndDate): array {
+            $closingYear = FinancialYear::withoutGlobalScope('company')->lockForUpdate()->findOrFail($closingYear->id);
+            if ($closingYear->is_locked || $closingYear->is_closed || $closingYear->status === FinancialYearStatus::CLOSED) {
+                throw ValidationException::withMessages([
+                    'closing_year' => __('messages.financial_year_closed', ['year' => $closingYear->name]),
+                ]);
+            }
+
             $company = $closingYear->company;
 
             $newYear = $this->financialYearService->createYear($company, [
