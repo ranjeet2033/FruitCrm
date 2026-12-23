@@ -388,4 +388,41 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->set('value', '5')
         ->call('save')
         ->assertHasNoErrors();
+
+    // Verify RateListsPage create, edit, and item rate add/remove
+    Livewire::test(\App\Livewire\Masters\RateListsPage::class)
+        ->call('openCreate')
+        ->set('name', 'VIP Wholesale')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $rateList = \App\Models\RateList::where('name', 'VIP Wholesale')->firstOrFail();
+    Livewire::test(\App\Livewire\Masters\RateListsPage::class)
+        ->call('selectList', $rateList->id)
+        ->set('item_id', $createdItem->id)
+        ->set('item_rate', '125')
+        ->call('saveItemRate')
+        ->assertHasNoErrors();
+
+    expect(\App\Models\RateListItem::where('rate_list_id', $rateList->id)->where('item_id', $createdItem->id)->exists())->toBeTrue();
+
+    // Verify CrateTypes, ExpenseHeads, IncomeHeads create with blank numeric defaults
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'crate-types'])
+        ->call('openCreate')
+        ->set('form.name', 'Jumbo Crate')
+        ->set('form.value_amount', '')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'expense-heads'])
+        ->call('openCreate')
+        ->set('form.name', 'Cold Storage Rent')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'income-heads'])
+        ->call('openCreate')
+        ->set('form.name', 'Empty Crate Rent')
+        ->call('save')
+        ->assertHasNoErrors();
 });

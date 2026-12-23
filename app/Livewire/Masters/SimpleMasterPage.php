@@ -117,9 +117,14 @@ class SimpleMasterPage extends Component
             $rules["form.{$key}"] = $field['rules'] ?? 'nullable';
             $attributes["form.{$key}"] = trim(str_replace('*', '', (string) ($field['label'] ?? $key)));
 
-            if (($field['type'] ?? 'text') !== 'checkbox' && isset($this->form[$key]) && is_string($this->form[$key])) {
+            $ftype = $field['type'] ?? 'text';
+            if ($ftype !== 'checkbox' && isset($this->form[$key]) && is_string($this->form[$key])) {
                 $trimmed = trim($this->form[$key]);
-                $this->form[$key] = $trimmed === '' ? null : $trimmed;
+                if ($trimmed === '') {
+                    $this->form[$key] = $ftype === 'number' ? ($field['default'] ?? 0) : null;
+                } else {
+                    $this->form[$key] = $trimmed;
+                }
             }
         }
         $this->validate($rules, $messages, $attributes);
@@ -127,8 +132,12 @@ class SimpleMasterPage extends Component
         $payload = [];
         foreach ($config['fields'] as $key => $field) {
             $val = $this->form[$key] ?? ($field['default'] ?? null);
-            if (($field['type'] ?? 'text') === 'select' && $val === '') {
+            $ftype = $field['type'] ?? 'text';
+            if ($ftype === 'select' && $val === '') {
                 $val = null;
+            }
+            if ($ftype === 'number' && ($val === null || $val === '')) {
+                $val = $field['default'] ?? 0;
             }
             $payload[$key] = $val;
         }

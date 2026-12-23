@@ -1,4 +1,14 @@
 <div class="space-y-5">
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ __('m03.excel_import_wizard') }}</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Bulk Import Parties &amp; Items from Excel / CSV with Row-Wise Validation</p>
+        </div>
+        <a href="{{ route('modules.show', ['module' => 'masters']) }}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+            ← {{ __('menu.masters') }}
+        </a>
+    </div>
+
     <div class="space-y-6">
         {{-- Step 1: Select Master Type & Download Template --}}
         <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 space-y-4">

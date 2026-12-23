@@ -37,7 +37,12 @@ class RateListsPage extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('masters.view'), 403);
+        abort_unless(auth()->user()?->can('masters.view') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
     }
 
     public function openCreate(): void
@@ -45,6 +50,7 @@ class RateListsPage extends Component
         $this->reset(['editingId', 'name', 'description']);
         $this->is_active = true;
         $this->showForm = true;
+        $this->dispatch('scroll-to-ratelist-form');
     }
 
     public function openEdit(int $id): void
@@ -55,27 +61,46 @@ class RateListsPage extends Component
         $this->description = (string) ($r->description ?? '');
         $this->is_active = (bool) $r->is_active;
         $this->showForm = true;
+        $this->dispatch('scroll-to-ratelist-form');
     }
 
     public function save(): void
     {
+        $perm = $this->editingId ? 'masters.update' : 'masters.create';
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        $this->name = trim($this->name);
+        $this->description = trim($this->description);
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:255'],
             'is_active' => ['boolean'],
         ]);
 
+        $data['description'] = $data['description'] ?: null;
+
         if ($this->editingId) {
             RateList::query()->findOrFail($this->editingId)->update($data);
             $msg = 'Rate list updated.';
         } else {
-            RateList::query()->create($data);
+            $created = RateList::query()->create($data);
+            $this->selectedListId = $created->id;
             $msg = 'Rate list created.';
         }
 
         $this->showForm = false;
         $this->editingId = null;
         $this->dispatch('mandi-toast', type: 'success', message: $msg);
+    }
+
+    public function toggleActive(int $id): void
+    {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        $r = RateList::query()->findOrFail($id);
+        $r->update(['is_active' => ! (bool) $r->is_active]);
+        $this->dispatch('mandi-toast', type: 'success', message: 'Status updated.');
     }
 
     public function selectList(int $id): void
@@ -86,6 +111,8 @@ class RateListsPage extends Component
 
     public function saveItemRate(): void
     {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
         if (! $this->selectedListId) {
             return;
         }
@@ -93,6 +120,9 @@ class RateListsPage extends Component
         $data = $this->validate([
             'item_id' => ['required', 'integer', 'exists:items,id'],
             'item_rate' => ['required', 'numeric', 'min:0'],
+        ], [
+            'item_id.required' => 'Please select an item.',
+            'item_rate.required' => 'Please enter a rate.',
         ]);
 
         RateListItem::query()->updateOrCreate(
@@ -102,6 +132,14 @@ class RateListsPage extends Component
 
         $this->reset(['item_id', 'item_rate']);
         $this->dispatch('mandi-toast', type: 'success', message: 'Item rate saved.');
+    }
+
+    public function removeItemRate(int $rateListItemId): void
+    {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        RateListItem::query()->where('rate_list_id', $this->selectedListId)->whereKey($rateListItemId)->delete();
+        $this->dispatch('mandi-toast', type: 'success', message: 'Item rate removed.');
     }
 
     public function render(): View
