@@ -38,12 +38,18 @@ class RetailPosPrintController extends Controller
             ? $printService->upiQrSvg($company, (float) $sale->total, $sale->bill_no, 110)
             : null;
 
-        return view('pos.receipt', [
+        $viewData = [
             'sale' => $sale,
             'company' => $company,
             'format' => in_array($format, ['58mm', '80mm', 'a4', 'gst'], true) ? $format : '80mm',
             'upiQr' => $upiQr,
-        ]);
+        ];
+
+        if ($format === 'pdf') {
+            return $printService->renderPdf('pos.receipt', $viewData, '80mm')->stream($sale->bill_no . '.pdf');
+        }
+
+        return view('pos.receipt', $viewData);
     }
 
     public function rateBoard(Request $request)
