@@ -7,41 +7,48 @@
     <title>{{ __('m01.setup_wizard_title') }} — {{ __('app.app_name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 py-8 px-4">
-    <div class="max-w-4xl mx-auto space-y-6">
-        {{-- Top Bar --}}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl shadow">
-                    म
-                </div>
-                <div>
-                    <h1 class="text-2xl font-extrabold text-slate-900">{{ __('m01.setup_wizard_title') }}</h1>
-                    <p class="text-sm text-slate-600">{{ __('m01.setup_wizard_subtitle') }}</p>
-                </div>
-            </div>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased py-8 px-4">
+    <div class="max-w-5xl mx-auto space-y-6">
+        {{-- Hero Top Banner --}}
+        <div class="relative overflow-hidden rounded-3xl bg-slate-950 text-white shadow-lg">
+            <img src="{{ asset('images/mandi-auth-hero.jpg') }}"
+                 alt="Mandi ERP Setup"
+                 class="absolute inset-0 w-full h-full object-cover object-center opacity-55" />
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-emerald-950/80 to-slate-950/50"></div>
 
-            <div class="inline-flex rounded-xl border-2 border-slate-300 overflow-hidden bg-white">
-                <a href="{{ route('context.locale', ['locale' => 'en']) }}"
-                   class="px-3 py-1.5 text-sm font-bold {{ app()->getLocale() === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100' }}">
-                    EN
-                </a>
-                <a href="{{ route('context.locale', ['locale' => 'hi']) }}"
-                   class="px-3 py-1.5 text-sm font-bold {{ app()->getLocale() === 'hi' ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100' }}">
-                    हिं
-                </a>
+            <div class="relative z-10 p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-extrabold text-2xl shadow-lg">
+                        म
+                    </div>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">{{ __('m01.setup_wizard_title') }}</h1>
+                        <p class="text-sm text-emerald-100/90 mt-0.5">{{ __('m01.setup_wizard_subtitle') }}</p>
+                    </div>
+                </div>
+
+                <div class="inline-flex rounded-xl border border-white/20 overflow-hidden bg-white/10 backdrop-blur-md p-0.5">
+                    <a href="{{ route('context.locale', ['locale' => 'en']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'en' ? 'bg-emerald-500 text-white' : 'text-white/80 hover:text-white' }}">
+                        EN
+                    </a>
+                    <a href="{{ route('context.locale', ['locale' => 'hi']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'hi' ? 'bg-emerald-500 text-white' : 'text-white/80 hover:text-white' }}">
+                        हिं
+                    </a>
+                </div>
             </div>
         </div>
 
         @if($errors->any())
-            <div class="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-sm font-semibold text-rose-800 space-y-1">
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 space-y-1">
                 @foreach($errors->all() as $error)
                     <div>• {{ $error }}</div>
                 @endforeach
             </div>
         @endif
 
-        <form method="POST" action="{{ route('setup.store') }}" class="space-y-6">
+        <form method="POST" action="{{ route('setup.store') }}" class="space-y-6" autocomplete="off">
             @csrf
 
             {{-- Step 1: Company Profile --}}
@@ -172,7 +179,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-semibold mb-1">{{ __('auth.email') }} *</label>
-                        <input type="email" name="owner_email" value="{{ old('owner_email') }}" required
+                        <input type="email" name="owner_email" value="{{ old('owner_email') }}" autocomplete="off" placeholder="owner@company.com" required
                                class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border-2 border-slate-300 text-base focus:border-emerald-600 focus:outline-none">
                     </div>
 
@@ -184,13 +191,13 @@
 
                     <div>
                         <label class="block text-sm font-semibold mb-1">{{ __('auth.password') }} *</label>
-                        <input type="password" name="owner_password" required
+                        <input type="password" name="owner_password" autocomplete="new-password" required
                                class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border-2 border-slate-300 text-base focus:border-emerald-600 focus:outline-none">
                     </div>
 
                     <div>
                         <label class="block text-sm font-semibold mb-1">{{ __('m02.confirm_password') }} *</label>
-                        <input type="password" name="owner_password_confirmation" required
+                        <input type="password" name="owner_password_confirmation" autocomplete="new-password" required
                                class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border-2 border-slate-300 text-base focus:border-emerald-600 focus:outline-none">
                     </div>
 

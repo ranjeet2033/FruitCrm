@@ -80,6 +80,7 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
+    Route::get('/register', fn () => redirect()->route('setup.show'))->name('register');
 });
 
 Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(function (): void {

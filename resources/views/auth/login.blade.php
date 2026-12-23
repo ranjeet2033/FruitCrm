@@ -7,104 +7,198 @@
     <title>{{ __('auth.title') }} — {{ __('app.app_name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 flex flex-col justify-center py-10 px-4">
-    <div class="max-w-md w-full mx-auto space-y-6">
-        {{-- Top Language Switch --}}
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow">
-                    म
-                </div>
-                <span class="font-extrabold text-xl text-slate-900">{{ __('app.app_name') }}</span>
-            </div>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+        {{-- Left Visual Hero Panel (Split-Screen CRM Style) --}}
+        <div class="relative hidden lg:flex lg:col-span-6 xl:col-span-7 overflow-hidden bg-slate-950">
+            <img src="{{ asset('images/mandi-auth-hero.jpg') }}"
+                 alt="Fruit & Sabzi Mandi Wholesale Hub"
+                 class="absolute inset-0 w-full h-full object-cover object-center opacity-85" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-emerald-950/65 to-slate-950/40"></div>
 
-            <div class="inline-flex rounded-xl border-2 border-slate-300 overflow-hidden bg-white">
-                <a href="{{ route('context.locale', ['locale' => 'en']) }}"
-                   class="px-3 py-1.5 text-sm font-bold {{ app()->getLocale() === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100' }}">
-                    EN
-                </a>
-                <a href="{{ route('context.locale', ['locale' => 'hi']) }}"
-                   class="px-3 py-1.5 text-sm font-bold {{ app()->getLocale() === 'hi' ? 'bg-emerald-600 text-white' : 'text-slate-700 hover:bg-slate-100' }}">
-                    हिं
-                </a>
+            <div class="relative z-10 flex flex-col justify-between p-10 xl:p-14 text-white w-full">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-extrabold text-xl shadow-lg shadow-emerald-950/40">
+                        म
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-xl tracking-tight">{{ __('app.app_name') }}</div>
+                        <div class="text-xs text-emerald-200/90 font-medium">Sabzi Mandi &amp; Fruit Adhti Management</div>
+                    </div>
+                </div>
+
+                <div class="max-w-xl space-y-5">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Hindi + English Bilingual Mandi ERP
+                    </span>
+                    <h2 class="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight">
+                        Fast Auction Billing, Supplier Patti &amp; Complete Mandi Accounting
+                    </h2>
+                    <p class="text-sm xl:text-base text-slate-200/90 leading-relaxed">
+                        Manage daily inward challans, quick sales, crate ledgers, ugrahi collections, and GST compliance from one unified workspace.
+                    </p>
+                    <div class="grid grid-cols-3 gap-3 pt-2">
+                        <div class="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
+                            <div class="text-xs font-bold text-emerald-300">Inward &amp; Sales</div>
+                            <div class="text-[11px] text-slate-200 mt-0.5">Challan &amp; Boli POS</div>
+                        </div>
+                        <div class="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
+                            <div class="text-xs font-bold text-emerald-300">Patti &amp; Ugrahi</div>
+                            <div class="text-[11px] text-slate-200 mt-0.5">Auto Commission</div>
+                        </div>
+                        <div class="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
+                            <div class="text-xs font-bold text-emerald-300">Crates &amp; Books</div>
+                            <div class="text-[11px] text-slate-200 mt-0.5">Stock &amp; Trial Balance</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-xs text-slate-300/80">
+                    &copy; {{ date('Y') }} {{ __('app.app_name') }} &bull; Built for Mandi Owners &amp; Munims
+                </div>
             </div>
         </div>
 
-        {{-- Card --}}
-        <div class="rounded-2xl bg-white border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900">{{ __('auth.title') }}</h1>
-                <p class="mt-1 text-base text-slate-600">{{ __('auth.subtitle') }}</p>
-            </div>
+        {{-- Right Auth Form Panel --}}
+        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-12 bg-white">
+            {{-- Top Bar --}}
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5 lg:hidden">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow">
+                        म
+                    </div>
+                    <span class="font-extrabold text-lg text-slate-900">{{ __('app.app_name') }}</span>
+                </div>
+                <div class="hidden lg:block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Secure Workspace Sign In
+                </div>
 
-            @if(!empty($needsSetup))
-                <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 flex items-center justify-between gap-3">
-                    <span>{{ __('m01.first_run_banner') }}</span>
-                    <a href="{{ route('setup.show') }}"
-                       class="shrink-0 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                        {{ __('m01.launch_setup') }}
+                <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50 p-0.5">
+                    <a href="{{ route('context.locale', ['locale' => 'en']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'en' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                        EN
+                    </a>
+                    <a href="{{ route('context.locale', ['locale' => 'hi']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'hi' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                        हिं
                     </a>
                 </div>
-            @endif
+            </div>
 
-            @if($errors->any())
-                <div class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
-                    {{ $errors->first() }}
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4">
-                @csrf
-
+            {{-- Form Container --}}
+            <div class="w-full max-w-md mx-auto my-auto py-8 space-y-6">
                 <div>
-                    <label for="email" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                        {{ __('auth.email') }}
-                    </label>
-                    <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value="{{ old('email', 'owner@mandierp.local') }}"
-                        required
-                        autofocus
-                        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-slate-300 text-base text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ __('auth.title') }}</h1>
+                    <p class="mt-1.5 text-sm sm:text-base text-slate-500">{{ __('auth.subtitle') }}</p>
                 </div>
 
-                <div>
-                    <label for="password" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                        {{ __('auth.password') }}
-                    </label>
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        required
-                        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-slate-300 text-base text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                </div>
+                @if(!empty($needsSetup))
+                    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 flex items-center justify-between gap-3">
+                        <span>{{ __('m01.first_run_banner') }}</span>
+                        <a href="{{ route('setup.show') }}"
+                           class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                            {{ __('m01.launch_setup') }}
+                        </a>
+                    </div>
+                @endif
 
-                <label class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
-                    <input type="checkbox" name="remember" value="1" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                    <span>{{ __('auth.remember') }}</span>
-                </label>
+                @if($errors->any())
+                    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
 
-                <button
-                    type="submit"
-                    class="w-full min-h-[50px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-sm transition cursor-pointer"
-                >
-                    {{ __('auth.sign_in') }}
-                </button>
-            </form>
+                <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4" autocomplete="off">
+                    @csrf
 
-            @if(app()->environment('local'))
-                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1">
-                    <div class="font-bold text-slate-700 uppercase tracking-wide">{{ __('auth.demo_credentials') }}</div>
-                    <div><strong>Owner:</strong> owner@mandierp.local / password</div>
-                    <div><strong>Munim:</strong> munim@mandierp.local / password</div>
-                    <div><strong>Gate Operator:</strong> gate@mandierp.local / password</div>
-                </div>
-            @endif
+                    <div>
+                        <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            {{ __('auth.email') }}
+                        </label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            value="{{ old('email') }}"
+                            placeholder="name@company.com"
+                            autocomplete="username"
+                            required
+                            autofocus
+                            class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            {{ __('auth.password') }}
+                        </label>
+                        <div class="relative">
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                placeholder="••••••••"
+                                autocomplete="current-password"
+                                required
+                                class="w-full min-h-[48px] pl-4 pr-12 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+                            />
+                            <button type="button"
+                                    onclick="const p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password';"
+                                    class="absolute inset-y-0 right-0 px-3.5 text-xs font-bold text-slate-500 hover:text-slate-800"
+                                    aria-label="Toggle password visibility">
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 cursor-pointer">
+                            <input type="checkbox" name="remember" value="1" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>{{ __('auth.remember') }}</span>
+                        </label>
+
+                        <a href="{{ route('portal.login') }}" class="text-xs font-semibold text-emerald-700 hover:underline">
+                            Farmer / Buyer Portal &rarr;
+                        </a>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full min-h-[50px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-sm shadow-emerald-600/20 transition cursor-pointer"
+                    >
+                        {{ __('auth.sign_in') }}
+                    </button>
+                </form>
+
+                @if(app()->environment('local'))
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
+                        <div class="font-bold text-slate-700 uppercase tracking-wide">{{ __('auth.demo_credentials') }} (Click to fill)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button"
+                                    onclick="document.getElementById('email').value='owner@mandierp.local';document.getElementById('password').value='password';"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold transition">
+                                Owner
+                            </button>
+                            <button type="button"
+                                    onclick="document.getElementById('email').value='munim@mandierp.local';document.getElementById('password').value='password';"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold transition">
+                                Munim
+                            </button>
+                            <button type="button"
+                                    onclick="document.getElementById('email').value='gate@mandierp.local';document.getElementById('password').value='password';"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold transition">
+                                Gate Operator
+                            </button>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            <div class="text-center text-xs text-slate-400">
+                Need to set up a new Mandi company?
+                <a href="{{ route('setup.show') }}" class="font-semibold text-emerald-700 hover:underline">Launch Setup / Register</a>
+            </div>
         </div>
     </div>
 </body>
