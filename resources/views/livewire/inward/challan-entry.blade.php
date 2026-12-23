@@ -1,6 +1,7 @@
 <div
     x-data="{
         webserialEnabled: @js($webserialEnabled),
+        showScale: @js($webserialEnabled),
         serialConnected: false,
         serialStatus: '',
         async connectScale() {
@@ -56,19 +57,19 @@
     @keydown.window.f3.prevent="$wire.resetForm()"
     @keydown.window.f4.prevent="$wire.openVehicleModal()"
     @keydown.window.escape="$wire.set('showVehicleModal', false)"
-    class="space-y-4 text-[15px]"
+    class="space-y-5 text-[15px]"
 >
-    {{-- Top Action Bar --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+    {{-- Top Page Header --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-            <div class="flex items-center gap-3">
-                <h1 class="text-xl font-extrabold text-slate-900 dark:text-white">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
                     {{ $challanId ? __('m04.edit_challan') : __('m04.challan_entry') }}
                 </h1>
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                     {{ $challanNo }}
                 </span>
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase {{ $status === 'confirmed' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800' }}">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $status === 'confirmed' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800' }}">
                     {{ __('m04.challan_status_' . $status) }}
                 </span>
             </div>
@@ -78,51 +79,23 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a
-                href="{{ route('inward.challans.index') }}"
-                class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-                {{ __('m04.challan_register') }}
+            <a href="{{ route('inward.challans.index') }}" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                ← {{ __('m04.challan_register') }}
             </a>
-            <button
-                type="button"
-                wire:click="resetForm"
-                class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-                {{ __('m04.new_challan') }}
+            <button type="button" wire:click="resetForm" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                + {{ __('m04.new_challan') }}
+            </button>
+            <button type="button" @click="showScale = !showScale" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                ⚖️ Kanta
             </button>
             @if($challanId)
-                <a
-                    href="{{ route('inward.challans.print', ['challan' => $challanId, 'format' => 'a5']) }}"
-                    target="_blank"
-                    class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-white font-semibold hover:bg-slate-700"
-                >
+                <a href="{{ route('inward.challans.print', ['challan' => $challanId, 'format' => 'a5']) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-700">
                     {{ __('m04.print_a5') }}
                 </a>
-                <a
-                    href="{{ route('inward.challans.print', ['challan' => $challanId, 'format' => '80mm']) }}"
-                    target="_blank"
-                    class="px-3.5 py-2.5 rounded-xl bg-slate-700 text-white font-semibold hover:bg-slate-600"
-                >
+                <a href="{{ route('inward.challans.print', ['challan' => $challanId, 'format' => '80mm']) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-700 text-white text-sm font-semibold hover:bg-slate-600">
                     {{ __('m04.print_80mm') }}
                 </a>
             @endif
-            <button
-                type="button"
-                wire:click="save(false)"
-                wire:loading.attr="disabled"
-                class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold hover:bg-amber-600"
-            >
-                {{ __('m04.save_draft') }}
-            </button>
-            <button
-                type="button"
-                wire:click="save(true)"
-                wire:loading.attr="disabled"
-                class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold hover:bg-emerald-700 shadow-sm"
-            >
-                {{ __('m04.save_confirm') }}
-            </button>
         </div>
     </div>
 
@@ -132,17 +105,37 @@
         </div>
     @endif
 
-    {{-- Header + Weighing Scale --}}
+    {{-- Optional Digital Weighing Scale Bar (hidden unless enabled or toggled) --}}
+    <div x-show="showScale" x-cloak class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">⚖️ {{ __('m04.weighing_scale') }}</span>
+            <button type="button" @click="connectScale()" class="text-xs font-bold px-3 py-1.5 rounded-lg {{ $webserialEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                {{ __('m04.connect_scale') }}
+            </button>
+            <span x-show="serialStatus" x-text="serialStatus" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <input type="number" step="0.001" wire:model="scaleWeight" placeholder="0.000" class="w-36 rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-lg font-extrabold text-right text-emerald-700">
+            <button type="button" wire:click="applyScaleWeight" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 whitespace-nowrap">
+                {{ __('m04.apply_scale_weight') }}
+            </button>
+        </div>
+    </div>
+
+    {{-- Step 1: Vehicle & Freight Details + Live Summary --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-9 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="lg:col-span-9 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">1. Vehicle &amp; Freight Details (गाड़ी व भाड़ा)</h2>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.date') }}</label>
-                    <input type="date" wire:model="date" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.date') }} *</label>
+                    <input type="date" wire:model="date" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.time') }}</label>
-                    <input type="time" wire:model="time" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <input type="time" wire:model="time" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
                 <div class="sm:col-span-2">
                     <div class="flex items-center justify-between mb-1">
@@ -151,7 +144,7 @@
                             {{ __('m04.new_vehicle') }}
                         </button>
                     </div>
-                    <select wire:model.live="vehicleId" autofocus class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <select wire:model.live="vehicleId" autofocus class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="">{{ __('m04.select_vehicle') }}</option>
                         @foreach($this->vehicles as $v)
                             <option value="{{ $v->id }}">{{ $v->number }} @if($v->driver_name) ({{ $v->driver_name }}) @endif</option>
@@ -161,19 +154,19 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.driver_name') }}</label>
-                    <input type="text" wire:model="driverName" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <input type="text" wire:model="driverName" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.driver_mobile') }}</label>
-                    <input type="text" wire:model="driverMobile" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <input type="tel" wire:model="driverMobile" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.source_place') }}</label>
-                    <input type="text" wire:model="sourcePlace" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <input type="text" wire:model="sourcePlace" placeholder="Village / Mandi" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.transporter') }}</label>
-                    <select wire:model="transporterId" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <select wire:model="transporterId" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="">{{ __('m04.select_transporter') }}</option>
                         @foreach($this->transporters as $t)
                             <option value="{{ $t->id }}">{{ $t->name }}</option>
@@ -183,11 +176,11 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.freight_amount') }}</label>
-                    <input type="number" step="0.01" wire:model="freightAmount" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2 text-right">
+                    <input type="number" step="0.01" min="0" wire:model="freightAmount" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm text-right">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.freight_paid_by') }}</label>
-                    <select wire:model="freightPaidBy" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <select wire:model="freightPaidBy" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         @foreach(\App\Enums\FreightPaidBy::cases() as $fp)
                             <option value="{{ $fp->value }}">{{ $fp->label() }}</option>
                         @endforeach
@@ -195,90 +188,62 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.freight_paid_cash') }}</label>
-                    <input type="number" step="0.01" wire:model="freightPaidCash" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2 text-right">
+                    <input type="number" step="0.01" min="0" wire:model="freightPaidCash" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm text-right">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ __('m04.remarks') }}</label>
-                    <input type="text" wire:model="remarks" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[15px] py-2">
+                    <input type="text" wire:model="remarks" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                 </div>
             </div>
         </div>
 
-        {{-- Weighing Scale + Summary --}}
-        <div class="lg:col-span-3 space-y-3">
-            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold uppercase text-slate-500">{{ __('m04.weighing_scale') }}</span>
-                    <button
-                        type="button"
-                        @click="connectScale()"
-                        class="text-xs font-bold px-2 py-1 rounded-lg {{ $webserialEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}"
-                    >
-                        {{ __('m04.connect_scale') }}
-                    </button>
-                </div>
-                <div class="flex gap-2">
-                    <input
-                        type="number"
-                        step="0.001"
-                        wire:model="scaleWeight"
-                        placeholder="0.000"
-                        class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xl font-extrabold text-right text-emerald-700 py-2"
-                    >
-                    <button
-                        type="button"
-                        wire:click="applyScaleWeight"
-                        class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0 hover:bg-emerald-700"
-                    >
-                        {{ __('m04.apply_scale_weight') }}
-                    </button>
-                </div>
-                <div x-show="serialStatus" x-text="serialStatus" class="text-xs text-slate-500 mt-1"></div>
-            </div>
-
-            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-5 rounded-2xl shadow-md space-y-2.5">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Challan Summary</div>
-                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2">
+        {{-- Live Challan Summary --}}
+        <div class="lg:col-span-3 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-5 rounded-2xl shadow-md flex flex-col justify-between space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Challan Summary</div>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2.5">
                     <span class="text-slate-300">{{ __('m04.total_crates') }}</span>
-                    <span class="font-extrabold text-base tabular-nums">{{ number_format((float) $this->summary['crates'], 3) }}</span>
+                    <span class="font-extrabold text-lg tabular-nums">{{ number_format((float) $this->summary['crates'], 3) }}</span>
                 </div>
-                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2">
+                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2.5">
                     <span class="text-slate-300">{{ __('m04.total_net_weight') }}</span>
-                    <span class="font-extrabold text-base text-emerald-300 tabular-nums">{{ weight($this->summary['net_weight']) }} kg</span>
+                    <span class="font-extrabold text-lg text-emerald-300 tabular-nums">{{ weight($this->summary['net_weight']) }} kg</span>
                 </div>
                 <div class="flex justify-between items-center text-sm">
                     <span class="text-slate-300">{{ __('m04.total_advance') }}</span>
-                    <span class="font-extrabold text-base tabular-nums">Rs. {{ money($this->summary['advance']) }}</span>
+                    <span class="font-extrabold text-lg tabular-nums">Rs. {{ money($this->summary['advance']) }}</span>
                 </div>
+            </div>
+            <div class="text-[11px] text-slate-400 pt-1">
+                Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">F2</kbd> anytime to Save &amp; Confirm.
             </div>
         </div>
     </div>
 
-    {{-- Excel-like Line Grid --}}
+    {{-- Step 2: Goods / Lot Lines --}}
     <div
         @keydown="handleGridKeydown($event)"
-        class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
+        class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3"
     >
-        <div class="flex items-center justify-between mb-3">
-            <h2 class="font-extrabold text-slate-800 dark:text-white">{{ __('m04.line_grid_title') }}</h2>
-            <button
-                type="button"
-                wire:click="addRow"
-                class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-sm hover:bg-emerald-100"
-            >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">2. {{ __('m04.line_grid_title') }}</h2>
+                <p class="text-xs text-slate-400">Net Weight = Gross Wt − Tare Wt (auto-calculated from crates &amp; item packing)</p>
+            </div>
+            <button type="button" wire:click="addRow" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs hover:bg-emerald-100">
                 + {{ __('m04.add_row') }}
             </button>
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-            <table class="w-full text-sm border-collapse min-w-[1150px]">
+            <table class="w-full text-sm border-collapse min-w-[1260px]">
                 <thead>
                     <tr>
                         <th class="w-10 text-center">#</th>
-                        <th class="min-w-[180px] text-left">{{ __('m04.supplier') }} *</th>
+                        <th class="min-w-[190px] text-left">{{ __('m04.supplier') }} *</th>
                         <th class="min-w-[160px] text-left">{{ __('m04.item') }} *</th>
-                        <th class="w-24 text-left">{{ __('m04.grade') }}</th>
-                        <th class="w-28 text-left">{{ __('m04.purchase_mode') }}</th>
+                        <th class="min-w-[100px] text-left">{{ __('m04.grade') }}</th>
+                        <th class="min-w-[125px] text-left">{{ __('m04.purchase_mode') }}</th>
                         <th class="w-24 text-right">{{ __('m04.qty_units') }}</th>
                         <th class="w-28 text-right">{{ __('m04.gross_weight') }}</th>
                         <th class="w-24 text-right">{{ __('m04.tare_weight') }}</th>
@@ -286,7 +251,7 @@
                         <th class="w-24 text-right">{{ __('m04.rate') }}</th>
                         <th class="w-28 text-right">{{ __('m04.amount') }}</th>
                         <th class="w-24 text-right">{{ __('m04.advance_given') }}</th>
-                        <th class="w-14 text-center"></th>
+                        <th class="w-12 text-center"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -298,68 +263,67 @@
                         <tr
                             wire:key="challan-line-{{ $index }}"
                             @focusin="$wire.set('focusedRowIndex', {{ $index }})"
-                            class="hover:bg-emerald-50/40 dark:hover:bg-slate-800/40"
                         >
-                            <td class="p-1.5 border border-slate-200 dark:border-slate-700 text-center font-bold text-slate-500">
+                            <td class="text-center font-bold text-slate-500">
                                 {{ $index + 1 }}
                                 @if(! empty($line['lot_no']))
                                     <div class="text-[10px] text-emerald-700 font-bold">{{ $line['lot_no'] }}</div>
                                 @endif
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <select wire:model="lines.{{ $index }}.supplier_id" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <td>
+                                <select wire:model="lines.{{ $index }}.supplier_id" class="grid-cell w-full rounded-lg text-sm">
                                     <option value="">-- {{ __('m04.supplier') }} --</option>
                                     @foreach($this->suppliers as $s)
                                         <option value="{{ $s->id }}">{{ $s->code }} - {{ $s->localizedName() }}</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <select wire:model.live="lines.{{ $index }}.item_id" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <td>
+                                <select wire:model.live="lines.{{ $index }}.item_id" class="grid-cell w-full rounded-lg text-sm">
                                     <option value="">-- {{ __('m04.item') }} --</option>
                                     @foreach($this->items as $it)
                                         <option value="{{ $it->id }}">{{ $it->localizedName() }}</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <select wire:model="lines.{{ $index }}.grade_id" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <td>
+                                <select wire:model="lines.{{ $index }}.grade_id" class="grid-cell w-full rounded-lg text-sm">
                                     <option value="">--</option>
                                     @foreach($grades as $g)
                                         <option value="{{ $g->id }}">{{ $g->name }}</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <select wire:model="lines.{{ $index }}.purchase_mode" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <td>
+                                <select wire:model="lines.{{ $index }}.purchase_mode" class="grid-cell w-full rounded-lg text-sm">
                                     @foreach(\App\Enums\PurchaseMode::cases() as $pm)
                                         <option value="{{ $pm->value }}">{{ $pm->label() }}</option>
                                     @endforeach
                                 </select>
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.qty_units" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right font-bold">
+                            <td>
+                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.qty_units" class="grid-cell w-full rounded-lg text-sm text-right font-bold">
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.gross_weight" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right font-bold">
+                            <td>
+                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.gross_weight" class="grid-cell w-full rounded-lg text-sm text-right font-bold">
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.tare_weight" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
+                            <td>
+                                <input type="number" step="0.001" wire:model.live="lines.{{ $index }}.tare_weight" class="grid-cell w-full rounded-lg text-sm text-right">
                             </td>
-                            <td class="p-1.5 border border-slate-200 dark:border-slate-700 text-right font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20">
+                            <td class="text-right font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20 tabular-nums">
                                 {{ weight($line['net_weight'] ?? 0) }}
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <input type="number" step="0.01" wire:model.live="lines.{{ $index }}.rate" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
+                            <td>
+                                <input type="number" step="0.01" wire:model.live="lines.{{ $index }}.rate" class="grid-cell w-full rounded-lg text-sm text-right">
                             </td>
-                            <td class="p-1.5 border border-slate-200 dark:border-slate-700 text-right font-bold">
+                            <td class="text-right font-bold tabular-nums">
                                 {{ money($line['amount'] ?? 0) }}
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700">
-                                <input type="number" step="0.01" wire:model="lines.{{ $index }}.advance_given" class="grid-cell w-full rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
+                            <td>
+                                <input type="number" step="0.01" wire:model="lines.{{ $index }}.advance_given" class="grid-cell w-full rounded-lg text-sm text-right">
                             </td>
-                            <td class="p-1 border border-slate-200 dark:border-slate-700 text-center">
-                                <button type="button" wire:click="removeRow({{ $index }})" class="text-rose-600 hover:text-rose-800 font-bold text-xs px-2 py-1">
+                            <td class="text-center">
+                                <button type="button" wire:click="removeRow({{ $index }})" title="Remove Row" class="text-rose-600 hover:text-rose-800 font-bold text-xs px-2 py-1">
                                     ✕
                                 </button>
                             </td>
@@ -370,11 +334,11 @@
         </div>
     </div>
 
-    {{-- Bottom Panels: Crates Received + Photos --}}
+    {{-- Step 3: Crates Received + Photos (Optional) --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="font-bold text-slate-800 dark:text-white">{{ __('m04.crates_received_title') }}</h3>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">3. {{ __('m04.crates_received_title') }}</h3>
                 <button type="button" wire:click="addCrateRow" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200">
                     + {{ __('m04.add_crate_row') }}
                 </button>
@@ -383,7 +347,7 @@
                 @foreach($crateEntries as $cIndex => $entry)
                     <div wire:key="crate-entry-{{ $cIndex }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-xl bg-slate-50 sm:bg-transparent dark:bg-slate-800/40 sm:dark:bg-transparent">
                         <div class="sm:col-span-5">
-                            <select wire:model="crateEntries.{{ $cIndex }}.crate_type_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <select wire:model="crateEntries.{{ $cIndex }}.crate_type_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                                 <option value="">{{ __('m04.crate_type') }}</option>
                                 @foreach($this->crateTypes as $ct)
                                     <option value="{{ $ct->id }}">{{ $ct->name }}</option>
@@ -391,7 +355,7 @@
                             </select>
                         </div>
                         <div class="sm:col-span-4">
-                            <select wire:model="crateEntries.{{ $cIndex }}.supplier_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
+                            <select wire:model="crateEntries.{{ $cIndex }}.supplier_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                                 <option value="">{{ __('m04.supplier') }}</option>
                                 @foreach($this->suppliers as $s)
                                     <option value="{{ $s->id }}">{{ $s->name }}</option>
@@ -399,7 +363,7 @@
                             </select>
                         </div>
                         <div class="sm:col-span-2">
-                            <input type="number" step="1" min="0" wire:model="crateEntries.{{ $cIndex }}.qty_received" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
+                            <input type="number" step="1" min="0" wire:model="crateEntries.{{ $cIndex }}.qty_received" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm text-right">
                         </div>
                         <div class="sm:col-span-1 text-right sm:text-center">
                             <button type="button" wire:click="removeCrateRow({{ $cIndex }})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">✕</button>
@@ -409,8 +373,8 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <h3 class="font-bold text-slate-800 dark:text-white mb-3">{{ __('m04.photos_title') }}</h3>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-white mb-3">{{ __('m04.photos_title') }}</h3>
             <label class="block border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-emerald-500">
                 <span class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{{ __('m04.upload_photos') }}</span>
                 <input type="file" wire:model="newPhotos" multiple accept="image/*" capture="environment" class="hidden">
@@ -431,6 +395,21 @@
                     @endforeach
                 </div>
             @endif
+        </div>
+    </div>
+
+    {{-- Clear Bottom Action Bar (Cancel Left, Save Right) --}}
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+        <a href="{{ route('inward.challans.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+            {{ __('app.cancel') }}
+        </a>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" wire:click="save(false)" wire:loading.attr="disabled" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold">
+                {{ __('m04.save_draft') }}
+            </button>
+            <button type="button" wire:click="save(true)" wire:loading.attr="disabled" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm">
+                ✓ {{ __('m04.save_confirm') }}
+            </button>
         </div>
     </div>
 
@@ -466,7 +445,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold mb-1">{{ __('m04.driver_mobile') }}</label>
-                            <input type="text" wire:model="newVehicleMobile" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            <input type="tel" wire:model="newVehicleMobile" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
                         </div>
                     </div>
                 </div>
