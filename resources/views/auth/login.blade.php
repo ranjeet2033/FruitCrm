@@ -163,10 +163,6 @@
                             <input type="checkbox" name="remember" value="1" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                             <span>{{ __('auth.remember') }}</span>
                         </label>
-
-                        <a href="{{ route('portal.login') }}" class="text-xs font-semibold text-emerald-700 hover:underline">
-                            Farmer / Buyer Portal &rarr;
-                        </a>
                     </div>
 
                     <button
