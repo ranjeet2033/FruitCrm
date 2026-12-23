@@ -69,9 +69,9 @@
             ['label' => __('m12.year_end_closing'), 'url' => route('accounts.year-end')],
         ],
         'reports' => [
-            ['label' => __('m21.title'), 'url' => route('reports.centre')],
-            ['label' => __('m19_m20.title'), 'url' => route('compliance.manager')],
-            ['label' => __('m23.title'), 'url' => route('messaging.centre')],
+            ['label' => __('m21.title'), 'url' => route('reports.centre'), 'perm' => 'reports.view'],
+            ['label' => __('m19_m20.title'), 'url' => route('compliance.manager'), 'perm' => ['gst_compliance.view', 'accounts.view']],
+            ['label' => __('m23.title'), 'url' => route('messaging.centre'), 'perm' => 'messaging.view'],
         ],
         'settings' => [
             ['label' => __('m26_m28.title'), 'url' => route('settings.centre')],
@@ -143,7 +143,21 @@
                     <ul class="space-y-1">
                         @foreach ($visibleModules as $module)
                             @php
-                                $children = $subMenus[$module->value] ?? [];
+                                $children = array_values(array_filter(
+                                    $subMenus[$module->value] ?? [],
+                                    function (array $c) use ($user): bool {
+                                        if (! isset($c['perm'])) {
+                                            return true;
+                                        }
+                                        $perms = (array) $c['perm'];
+                                        foreach ($perms as $p) {
+                                            if ($user && $user->can($p)) {
+                                                return true;
+                                            }
+                                        }
+                                        return false;
+                                    }
+                                ));
                                 $isCurrent = url()->current() === $module->url()
                                     || collect($children)->contains(fn ($c) => url()->current() === $c['url']);
                                 $iconPath = $iconPaths[$module->value] ?? $iconPaths['dashboard'];

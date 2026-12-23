@@ -74,7 +74,13 @@ class AdjustmentRulesPage extends Component
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->hasRole('Owner') ?? false;
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->hasAnyRole(['Super Admin', 'Owner'])
+            || $user->can('patti.view')
+            || $user->can('patti.manage')
+        );
     }
 
     public function mount(): void

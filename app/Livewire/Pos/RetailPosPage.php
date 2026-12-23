@@ -80,7 +80,16 @@ class RetailPosPage extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('retail_pos.view') || auth()->user()?->hasRole('Owner'), 403);
+        $user = auth()->user();
+        abort_unless(
+            $user && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('retail_pos.view')
+                || $user->can('sales.view')
+                || $user->can('sales.manage')
+            ),
+            403
+        );
 
         $cid = TenantContext::companyId();
         $counter = PosCounter::withoutGlobalScope('company')
