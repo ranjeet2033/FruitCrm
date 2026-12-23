@@ -8,9 +8,9 @@
     {{-- Top Admin Welcome & Action Header --}}
     <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white p-5 sm:p-6 shadow-md">
         <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
-        <div class="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="relative flex flex-col gap-4">
             <div class="flex items-start gap-3.5 sm:gap-4 min-w-0">
-                <div class="hidden sm:flex w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 items-center justify-center font-extrabold text-xl shadow-lg shadow-emerald-950/40 shrink-0">
+                <div class="hidden sm:flex w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 items-center justify-center font-extrabold text-xl shadow-lg shadow-emerald-950/40 shrink-0">
                     {{ mb_strtoupper(mb_substr(auth()->user()->name ?? 'A', 0, 1)) }}
                 </div>
                 <div class="min-w-0 flex-1">
@@ -28,7 +28,7 @@
                         @endif
                         <span class="px-2 py-0.5 rounded-md bg-white/10 text-slate-200 tabular-nums">{{ dmy(now()) }}</span>
                     </div>
-                    <h1 class="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-white truncate">
+                    <h1 class="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
                         {{ __('app.welcome_back') }}, {{ auth()->user()->name }}
                     </h1>
                     <p class="mt-0.5 text-xs sm:text-sm text-slate-300">
@@ -37,29 +37,29 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 no-print">
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10 no-print">
                 <input type="date" wire:model.live="selectedDate" aria-label="Dashboard Date"
-                       class="!min-h-[42px] !py-1.5 !px-3 !rounded-xl !bg-white/10 !border-white/20 !text-white text-xs font-bold" />
+                       class="!min-h-[40px] !py-1.5 !px-3 !rounded-xl !bg-white/10 !border-white/20 !text-white text-xs font-bold" />
                 @can('inward.view')
-                    <a href="{{ route('inward.challans.create') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition text-center">
+                    <a href="{{ route('inward.challans.create') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition text-center">
                         <span>+ {{ __('m04.challan_entry') }}</span>
                     </a>
                 @endcan
                 @can('sales.view')
-                    <a href="{{ route('sales.pos') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition text-center">
+                    <a href="{{ route('sales.pos') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition text-center">
                         <span>+ {{ __('m06.quick_sale') }}</span>
                     </a>
                 @endcan
                 @can('collection.view')
-                    <a href="{{ route('collection.receipt') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold shadow-sm transition text-center">
+                    <a href="{{ route('collection.receipt') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold shadow-sm transition text-center">
                         <span>+ {{ __('m11.fast_receipt') }}</span>
                     </a>
                 @endcan
-                <button type="button" wire:click="toggleDemoMode" class="inline-flex items-center justify-center min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition">
-                    {{ $demoMode ? '✓ ' : '' }}{{ __('ui_polish.demo_mode') }}
-                </button>
-                <div class="col-span-2 sm:col-span-1 flex justify-stretch sm:justify-start">
-                    <x-mandi.print-button class="w-full sm:w-auto justify-center !bg-white !text-slate-900 !border-white hover:!bg-slate-100" />
+                <div class="flex items-center gap-2 sm:ml-auto">
+                    <button type="button" wire:click="toggleDemoMode" class="inline-flex items-center justify-center min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition">
+                        {{ $demoMode ? '✓ ' : '' }}{{ __('ui_polish.demo_mode') }}
+                    </button>
+                    <x-mandi.print-button class="justify-center !min-h-[40px] !bg-white !text-slate-900 !border-white hover:!bg-slate-100" />
                 </div>
             </div>
         </div>
@@ -219,9 +219,9 @@
     </div>
 
     {{-- Analytics Chart + Onboarding & Alerts --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {{-- 7-Day Sales Chart --}}
-        <div class="lg:col-span-7 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-col justify-between">
+        <div class="lg:col-span-7 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900 dark:text-white">7-Day Sales Trend ({{ __('app.currency_rs') }})</h2>

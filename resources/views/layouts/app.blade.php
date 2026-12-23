@@ -64,7 +64,7 @@
     "
     @mousemove.window.throttle.1000ms="resetIdleTimer()"
     @click.window="resetIdleTimer()"
-    class="min-h-screen overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
+    class="min-h-screen overflow-x-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased"
 >
     <form id="mandi-auto-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
         @csrf
@@ -83,7 +83,7 @@
         @include('layouts.partials.sidebar')
 
         {{-- Main Workspace --}}
-        <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        <div class="flex-1 flex flex-col min-w-0 overflow-x-clip">
             <livewire:layout.top-bar />
 
             <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] mx-auto w-full print-full-width">
