@@ -63,10 +63,14 @@ class StockAdjustmentPage extends Component
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('stock_adjustments.view')
-            || auth()->user()?->can('stock.view')
-            || auth()->user()?->can('stock.manage')
-            ?? false;
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->hasAnyRole(['Super Admin', 'Owner'])
+            || $user->can('stock_adjustments.view')
+            || $user->can('stock.view')
+            || $user->can('stock.manage')
+        );
     }
 
     public function mount(): void
