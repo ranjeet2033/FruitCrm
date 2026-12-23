@@ -455,6 +455,7 @@ class PattiService extends BaseService
     {
         $challans = Challan::query()
             ->with(['vehicle', 'lots'])
+            ->where('status', '!=', \App\Enums\ChallanStatus::CANCELLED->value)
             ->when($fromDate, fn ($q) => $q->whereDate('date', '>=', $fromDate))
             ->when($toDate, fn ($q) => $q->whereDate('date', '<=', $toDate))
             ->orderByDesc('date')
@@ -464,7 +465,10 @@ class PattiService extends BaseService
         return $challans->map(function (Challan $ch): array {
             $lotIds = $ch->lots->pluck('id')->all();
             $views = $lotIds !== []
-                ? SaleLineSupplierView::query()->whereHas('saleLine', fn ($q) => $q->whereIn('lot_id', $lotIds))->get()
+                ? SaleLineSupplierView::query()
+                    ->whereHas('saleLine', fn ($q) => $q->whereIn('lot_id', $lotIds))
+                    ->whereHas('saleLine.sale', fn ($q) => $q->where('status', SaleStatus::ACTIVE->value))
+                    ->get()
                 : collect();
 
             $actual = '0.00';

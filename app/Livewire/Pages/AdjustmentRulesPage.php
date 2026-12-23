@@ -14,6 +14,7 @@ use App\Support\Setting;
 use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -102,6 +103,9 @@ class AdjustmentRulesPage extends Component
 
     public function createRule(): void
     {
+        abort_unless($this->unlocked, 403);
+        Gate::authorize('create', AdjustmentRule::class);
+
         $this->validate([
             'type' => ['required', 'string'],
             'mode' => ['required', 'string'],
@@ -141,8 +145,11 @@ class AdjustmentRulesPage extends Component
 
     public function toggleRule(int $ruleId): void
     {
+        abort_unless($this->unlocked, 403);
+
         try {
             $rule = AdjustmentRule::query()->findOrFail($ruleId);
+            Gate::authorize('update', $rule);
             $rule->update(['is_active' => ! $rule->is_active]);
             $this->dispatch('mandi-toast', type: 'info', message: $rule->is_active ? 'Rule activated.' : 'Rule deactivated.');
         } catch (\Throwable $e) {
@@ -152,8 +159,11 @@ class AdjustmentRulesPage extends Component
 
     public function deleteRule(int $ruleId): void
     {
+        abort_unless($this->unlocked, 403);
+
         try {
             $rule = AdjustmentRule::query()->findOrFail($ruleId);
+            Gate::authorize('delete', $rule);
             $rule->delete();
             $this->dispatch('mandi-toast', type: 'success', message: 'Adjustment rule deleted.');
         } catch (\Throwable $e) {
@@ -172,6 +182,9 @@ class AdjustmentRulesPage extends Component
 
     public function saveOverride(): void
     {
+        abort_unless($this->unlocked, 403);
+        Gate::authorize('create', AdjustmentRule::class);
+
         if (! $this->overrideViewId) {
             return;
         }
