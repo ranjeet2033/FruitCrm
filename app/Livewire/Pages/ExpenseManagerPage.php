@@ -9,17 +9,29 @@ use App\Models\RecurringExpense;
 use App\Models\Vehicle;
 use App\Services\ExpenseService;
 use App\Support\TenantContext;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class ExpenseManagerPage extends Component
 {
+    use WithPagination;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-receipt-percent';
 
-        protected string $view = 'livewire.pages.expense-manager';
+    protected string $view = 'livewire.pages.expense-manager';
 
     public string $activeTab = 'entry';
+
+    public string $search = '';
+
+    public ?int $filterHeadId = null;
+
+    public string $fromDate = '';
+
+    public string $toDate = '';
 
     public string $date = '';
 
@@ -66,81 +78,165 @@ class ExpenseManagerPage extends Component
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('expenses.view')
-            || auth()->user()?->can('expenses.manage')
-            || auth()->user()?->hasRole('Owner')
-            ?? false;
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->hasAnyRole(['Super Admin', 'Owner'])
+            || $user->can('expenses.view')
+            || $user->can('expenses.manage')
+        );
     }
 
     public function mount(): void
     {
         $this->date = now()->toDateString();
         $this->recNextDueDate = now()->toDateString();
+        $this->fromDate = now()->startOfMonth()->toDateString();
+        $this->toDate = now()->toDateString();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage('expensesPage');
+    }
+
+    public function updatedFilterHeadId(): void
+    {
+        $this->resetPage('expensesPage');
+    }
+
+    public function updatedFromDate(): void
+    {
+        $this->resetPage('expensesPage');
+    }
+
+    public function updatedToDate(): void
+    {
+        $this->resetPage('expensesPage');
     }
 
     public function saveExpense(): void
     {
-        if (! $this->expenseHeadId || (float) $this->amount <= 0) {
-            return;
-        }
-        app(ExpenseService::class)->recordExpense([
-            'date' => $this->date,
-            'expense_head_id' => $this->expenseHeadId,
-            'amount' => $this->amount,
-            'payment_mode' => $this->paymentMode,
-            'vehicle_id' => $this->vehicleId,
-            'is_petty_cash' => $this->isPettyCash,
-            'remarks' => $this->remarks,
+        $this->validate([
+            'date' => ['required', 'date'],
+            'expenseHeadId' => ['required', 'integer', 'exists:expense_heads,id'],
+            'paymentMode' => ['required', 'string'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
         ]);
-        $this->amount = '0.00';
-        $this->remarks = '';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Expense recorded.');
+
+        try {
+            app(ExpenseService::class)->recordExpense([
+                'date' => $this->date,
+                'expense_head_id' => $this->expenseHeadId,
+                'amount' => $this->amount,
+                'payment_mode' => $this->paymentMode,
+                'vehicle_id' => $this->vehicleId ?: null,
+                'is_petty_cash' => $this->isPettyCash || $this->paymentMode === 'petty_cash',
+                'remarks' => $this->remarks ?: null,
+            ]);
+            $this->amount = '0.00';
+            $this->remarks = '';
+            $this->resetErrorBag('expense');
+            $this->resetPage('expensesPage');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Expense recorded.');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('expense', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('expense', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function approve(int $id): void
     {
-        app(ExpenseService::class)->approveExpense(Expense::query()->findOrFail($id));
-        $this->dispatch('mandi-toast', type: 'success', message: 'Expense approved & posted.');
+        try {
+            app(ExpenseService::class)->approveExpense(Expense::query()->findOrFail($id));
+            $this->dispatch('mandi-toast', type: 'success', message: 'Expense approved & posted.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function saveRecurring(): void
     {
-        if (! $this->recHeadId || trim($this->recTitle) === '' || (float) $this->recAmount <= 0) {
-            return;
-        }
-        RecurringExpense::query()->create([
-            'company_id' => TenantContext::companyId(),
-            'branch_id' => TenantContext::branchId(),
-            'expense_head_id' => $this->recHeadId,
-            'title' => $this->recTitle,
-            'amount' => $this->recAmount,
-            'frequency' => 'monthly',
-            'next_due_date' => $this->recNextDueDate,
-            'is_active' => true,
+        $this->validate([
+            'recTitle' => ['required', 'string', 'max:255'],
+            'recHeadId' => ['required', 'integer', 'exists:expense_heads,id'],
+            'recAmount' => ['required', 'numeric', 'min:0.01'],
+            'recNextDueDate' => ['required', 'date'],
         ]);
-        $this->recTitle = '';
-        $this->recAmount = '0.00';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Recurring expense saved.');
+
+        try {
+            RecurringExpense::query()->create([
+                'company_id' => TenantContext::companyId(),
+                'branch_id' => TenantContext::branchId(),
+                'expense_head_id' => $this->recHeadId,
+                'title' => $this->recTitle,
+                'amount' => $this->recAmount,
+                'frequency' => 'monthly',
+                'next_due_date' => $this->recNextDueDate,
+                'is_active' => true,
+            ]);
+            $this->recTitle = '';
+            $this->recAmount = '0.00';
+            $this->resetErrorBag('recurring');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Recurring expense saved.');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('recurring', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('recurring', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function payRecurring(int $id): void
     {
-        app(ExpenseService::class)->payRecurring(RecurringExpense::query()->findOrFail($id));
-        $this->dispatch('mandi-toast', type: 'success', message: 'Recurring expense paid.');
+        try {
+            app(ExpenseService::class)->payRecurring(RecurringExpense::query()->findOrFail($id));
+            $this->dispatch('mandi-toast', type: 'success', message: 'Recurring expense paid.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     protected function getViewData(): array
     {
         $svc = app(ExpenseService::class);
+        $cid = TenantContext::companyId();
+
+        $expensesQuery = Expense::query()
+            ->where('company_id', $cid)
+            ->when($this->filterHeadId, fn ($q) => $q->where('expense_head_id', $this->filterHeadId))
+            ->when($this->fromDate !== '', fn ($q) => $q->whereDate('date', '>=', $this->fromDate))
+            ->when($this->toDate !== '', fn ($q) => $q->whereDate('date', '<=', $this->toDate))
+            ->when(trim($this->search) !== '', function ($q): void {
+                $s = '%' . trim($this->search) . '%';
+                $q->where(fn ($sub) => $sub->where('expense_no', 'like', $s)
+                    ->orWhere('remarks', 'like', $s)
+                    ->orWhereHas('expenseHead', fn ($hq) => $hq->where('name', 'like', $s)));
+            });
+
+        $totalFiltered = (string) (clone $expensesQuery)->sum('amount');
+
+        $expenses = (clone $expensesQuery)
+            ->with(['expenseHead', 'vehicle'])
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'expensesPage');
 
         return [
-            'heads' => ExpenseHead::query()->where('is_active', true)->orderBy('name')->get(),
-            'vehicles' => Vehicle::query()->where('is_active', true)->orderBy('number')->get(),
-            'expenses' => Expense::query()->with(['expenseHead', 'vehicle'])->orderByDesc('date')->orderByDesc('id')->limit(50)->get(),
+            'heads' => ExpenseHead::query()->where('company_id', $cid)->where('is_active', true)->orderBy('name')->get(),
+            'vehicles' => Vehicle::query()->where('company_id', $cid)->where('is_active', true)->orderBy('number')->get(),
+            'expenses' => $expenses,
+            'totalFiltered' => $totalFiltered,
             'dueReminders' => $svc->getDueRecurringReminders(),
-            'recurrings' => RecurringExpense::query()->with('expenseHead')->orderBy('next_due_date')->get(),
-            'byHead' => $svc->expenseByHead(),
-            'byVehicle' => $svc->vehicleWiseExpense(),
+            'recurrings' => RecurringExpense::query()->where('company_id', $cid)->with('expenseHead')->orderBy('next_due_date')->get(),
+            'byHead' => $svc->expenseByHead($this->fromDate ?: null, $this->toDate ?: null),
+            'byVehicle' => $svc->vehicleWiseExpense($this->fromDate ?: null, $this->toDate ?: null),
             'pendingStatus' => ApprovalStatus::PENDING,
         ];
     }
