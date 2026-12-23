@@ -429,7 +429,7 @@ class ChallanEntry extends Component
         $this->updatedVehicleId($vehicle->id);
         $this->showVehicleModal = false;
 
-        $this->dispatch('notify', type: 'success', message: __('m04.vehicle_created', ['no' => $vehicle->number]));
+        $this->dispatch('mandi-toast', type: 'success', message: __('m04.vehicle_created', ['no' => $vehicle->number]));
     }
 
     public function save(bool $confirm = true): void
@@ -442,6 +442,12 @@ class ChallanEntry extends Component
                 $this->authorize('update', $existing);
             } else {
                 $this->authorize('create', Challan::class);
+            }
+
+            if ($this->newPhotos !== []) {
+                $this->validate([
+                    'newPhotos.*' => ['image', 'max:5120'],
+                ]);
             }
 
             $storedPhotos = [];
@@ -480,13 +486,16 @@ class ChallanEntry extends Component
             $this->loadChallan($challan);
 
             $msgKey = $confirm ? 'm04.saved_success' : 'm04.draft_saved_success';
-            $this->dispatch('notify', type: 'success', message: __($msgKey, ['no' => $challan->challan_no]));
+            $this->dispatch('mandi-toast', type: 'success', message: __($msgKey, ['no' => $challan->challan_no]));
         } catch (ValidationException|PeriodLockedException $e) {
             $message = $e instanceof ValidationException
                 ? collect($e->errors())->flatten()->implode(' ')
                 : $e->getMessage();
             $this->errorBanner = $message;
-            $this->dispatch('notify', type: 'error', message: $message);
+            $this->dispatch('mandi-toast', type: 'error', message: $message);
+        } catch (\Throwable $e) {
+            $this->errorBanner = $e->getMessage();
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 

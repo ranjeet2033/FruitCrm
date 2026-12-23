@@ -236,18 +236,19 @@
                 <div x-show="serialStatus" x-text="serialStatus" class="text-xs text-slate-500 mt-1"></div>
             </div>
 
-            <div class="bg-emerald-900 text-white p-4 rounded-2xl shadow-sm space-y-1.5">
-                <div class="flex justify-between text-sm">
-                    <span class="text-emerald-200">{{ __('m04.total_crates') }}</span>
-                    <span class="font-extrabold">{{ number_format((float) $this->summary['crates'], 3) }}</span>
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-5 rounded-2xl shadow-md space-y-2.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Challan Summary</div>
+                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2">
+                    <span class="text-slate-300">{{ __('m04.total_crates') }}</span>
+                    <span class="font-extrabold text-base tabular-nums">{{ number_format((float) $this->summary['crates'], 3) }}</span>
                 </div>
-                <div class="flex justify-between text-sm">
-                    <span class="text-emerald-200">{{ __('m04.total_net_weight') }}</span>
-                    <span class="font-extrabold">{{ weight($this->summary['net_weight']) }} kg</span>
+                <div class="flex justify-between items-center text-sm border-b border-white/10 pb-2">
+                    <span class="text-slate-300">{{ __('m04.total_net_weight') }}</span>
+                    <span class="font-extrabold text-base text-emerald-300 tabular-nums">{{ weight($this->summary['net_weight']) }} kg</span>
                 </div>
-                <div class="flex justify-between text-sm">
-                    <span class="text-emerald-200">{{ __('m04.total_advance') }}</span>
-                    <span class="font-extrabold">Rs. {{ money($this->summary['advance']) }}</span>
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-slate-300">{{ __('m04.total_advance') }}</span>
+                    <span class="font-extrabold text-base tabular-nums">Rs. {{ money($this->summary['advance']) }}</span>
                 </div>
             </div>
         </div>
@@ -269,23 +270,23 @@
             </button>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table class="w-full text-sm border-collapse min-w-[1150px]">
                 <thead>
-                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs uppercase">
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-10">#</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 min-w-[180px]">{{ __('m04.supplier') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 min-w-[160px]">{{ __('m04.item') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-24">{{ __('m04.grade') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-28">{{ __('m04.purchase_mode') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-24 text-right">{{ __('m04.qty_units') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-28 text-right">{{ __('m04.gross_weight') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-24 text-right">{{ __('m04.tare_weight') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-28 text-right">{{ __('m04.net_weight') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-24 text-right">{{ __('m04.rate') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-28 text-right">{{ __('m04.amount') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-24 text-right">{{ __('m04.advance_given') }}</th>
-                        <th class="p-2 border border-slate-200 dark:border-slate-700 w-16"></th>
+                    <tr>
+                        <th class="w-10 text-center">#</th>
+                        <th class="min-w-[180px] text-left">{{ __('m04.supplier') }} *</th>
+                        <th class="min-w-[160px] text-left">{{ __('m04.item') }} *</th>
+                        <th class="w-24 text-left">{{ __('m04.grade') }}</th>
+                        <th class="w-28 text-left">{{ __('m04.purchase_mode') }}</th>
+                        <th class="w-24 text-right">{{ __('m04.qty_units') }}</th>
+                        <th class="w-28 text-right">{{ __('m04.gross_weight') }}</th>
+                        <th class="w-24 text-right">{{ __('m04.tare_weight') }}</th>
+                        <th class="w-28 text-right">{{ __('m04.net_weight') }}</th>
+                        <th class="w-24 text-right">{{ __('m04.rate') }}</th>
+                        <th class="w-28 text-right">{{ __('m04.amount') }}</th>
+                        <th class="w-24 text-right">{{ __('m04.advance_given') }}</th>
+                        <th class="w-14 text-center"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -380,8 +381,8 @@
             </div>
             <div class="space-y-2">
                 @foreach($crateEntries as $cIndex => $entry)
-                    <div wire:key="crate-entry-{{ $cIndex }}" class="grid grid-cols-12 gap-2 items-center">
-                        <div class="col-span-5">
+                    <div wire:key="crate-entry-{{ $cIndex }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-xl bg-slate-50 sm:bg-transparent dark:bg-slate-800/40 sm:dark:bg-transparent">
+                        <div class="sm:col-span-5">
                             <select wire:model="crateEntries.{{ $cIndex }}.crate_type_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
                                 <option value="">{{ __('m04.crate_type') }}</option>
                                 @foreach($this->crateTypes as $ct)
@@ -389,7 +390,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-span-4">
+                        <div class="sm:col-span-4">
                             <select wire:model="crateEntries.{{ $cIndex }}.supplier_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5">
                                 <option value="">{{ __('m04.supplier') }}</option>
                                 @foreach($this->suppliers as $s)
@@ -397,11 +398,11 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-span-2">
-                            <input type="number" step="1" wire:model="crateEntries.{{ $cIndex }}.qty_received" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
+                        <div class="sm:col-span-2">
+                            <input type="number" step="1" min="0" wire:model="crateEntries.{{ $cIndex }}.qty_received" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm py-1.5 text-right">
                         </div>
-                        <div class="col-span-1 text-center">
-                            <button type="button" wire:click="removeCrateRow({{ $cIndex }})" class="text-rose-600 font-bold">✕</button>
+                        <div class="sm:col-span-1 text-right sm:text-center">
+                            <button type="button" wire:click="removeCrateRow({{ $cIndex }})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">✕</button>
                         </div>
                     </div>
                 @endforeach
