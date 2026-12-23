@@ -50,10 +50,23 @@ class YearEndClosingPage extends Component
     public function mount(): void
     {
         $current = TenantContext::financialYear();
-        $this->closingYearId = $current?->id;
+        $this->closingYearId = $current?->id ?? $this->openYears->first()?->id;
+        $this->syncNextYearDefaults();
+    }
 
-        if ($current) {
-            $nextStart = $current->end_date->copy()->addDay();
+    public function updatedClosingYearId(): void
+    {
+        $this->syncNextYearDefaults();
+    }
+
+    protected function syncNextYearDefaults(): void
+    {
+        $year = $this->closingYearId
+            ? FinancialYear::query()->where('company_id', TenantContext::companyId())->find($this->closingYearId)
+            : null;
+
+        if ($year) {
+            $nextStart = $year->end_date->copy()->addDay();
             $nextEnd = $nextStart->copy()->addYear()->subDay();
             $this->newStartDate = $nextStart->format('Y-m-d');
             $this->newEndDate = $nextEnd->format('Y-m-d');
@@ -63,21 +76,45 @@ class YearEndClosingPage extends Component
 
     public function getOpenYearsProperty()
     {
-        return FinancialYear::query()->where('is_locked', false)->orderBy('start_date')->get();
+        return FinancialYear::query()
+            ->where('company_id', TenantContext::companyId())
+            ->where('is_locked', false)
+            ->orderBy('start_date')
+            ->get();
+    }
+
+    public function getAllYearsProperty()
+    {
+        return FinancialYear::query()
+            ->where('company_id', TenantContext::companyId())
+            ->orderByDesc('start_date')
+            ->get();
     }
 
     public function closeYear(YearEndClosingService $service): void
     {
+        $this->validate([
+            'closingYearId' => ['required', 'integer', 'exists:financial_years,id'],
+            'newFyName' => ['required', 'string', 'max:50'],
+            'newStartDate' => ['required', 'date'],
+            'newEndDate' => ['required', 'date', 'after:newStartDate'],
+        ]);
+
         try {
-            $year = FinancialYear::query()->findOrFail($this->closingYearId);
+            $year = FinancialYear::query()->where('company_id', TenantContext::companyId())->findOrFail($this->closingYearId);
             $result = $service->closeAndCarryForward($year, $this->newFyName, $this->newStartDate, $this->newEndDate);
 
+            $this->closingYearId = $result['new_year']->id;
+            $this->syncNextYearDefaults();
+            $this->resetErrorBag('yearend');
+
             $this->dispatch('mandi-toast', type: 'success', message: __('m12.year_end_done', [
-                    'old' => $result['closed_year']->name,
-                    'new' => $result['new_year']->name,
-                    'count' => $result['carried_accounts'],
-                ]));
+                'old' => $result['closed_year']->name,
+                'new' => $result['new_year']->name,
+                'count' => $result['carried_accounts'],
+            ]));
         } catch (\Throwable $e) {
+            $this->addError('yearend', $e->getMessage());
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
