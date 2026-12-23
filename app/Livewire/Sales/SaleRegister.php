@@ -45,10 +45,12 @@ class SaleRegister extends Component
             $sale = Sale::query()->findOrFail($saleId);
             $this->authorize('delete', $sale);
             app(SaleService::class)->cancelSale($sale, $reason);
-            $this->dispatch('notify', type: 'success', message: __('m06.cancelled_success', ['no' => $sale->bill_no]));
+            $this->dispatch('mandi-toast', type: 'success', message: __('m06.cancelled_success', ['no' => $sale->bill_no]));
         } catch (ValidationException|PeriodLockedException $e) {
             $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
-            $this->dispatch('notify', type: 'error', message: $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -58,7 +60,9 @@ class SaleRegister extends Component
             ->with(['customer', 'salesman'])
             ->when($this->search !== '', function ($q): void {
                 $term = '%' . trim($this->search) . '%';
-                $q->where(fn ($sub) => $sub->where('bill_no', 'like', $term)->orWhere('walk_in_name', 'like', $term));
+                $q->where(fn ($sub) => $sub->where('bill_no', 'like', $term)
+                    ->orWhere('walk_in_name', 'like', $term)
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', $term)->orWhere('mobile', 'like', $term)->orWhere('code', 'like', $term)));
             })
             ->when($this->fromDate !== '', fn ($q) => $q->whereDate('date', '>=', $this->fromDate))
             ->when($this->toDate !== '', fn ($q) => $q->whereDate('date', '<=', $this->toDate))

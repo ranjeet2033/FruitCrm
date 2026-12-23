@@ -480,7 +480,7 @@ class QuickSaleEntry extends Component
             );
 
             $msgKey = $hold ? 'm06.held_success' : 'm06.saved_success';
-            $this->dispatch('notify', type: 'success', message: __($msgKey, ['no' => $sale->bill_no]));
+            $this->dispatch('mandi-toast', type: 'success', message: __($msgKey, ['no' => $sale->bill_no]));
 
             if ($printAfter && ! $hold) {
                 $this->dispatch('open-print-bill', url: route('sales.print', ['sale' => $sale, 'format' => '80mm']));
@@ -490,7 +490,10 @@ class QuickSaleEntry extends Component
         } catch (ValidationException|PeriodLockedException $e) {
             $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
             $this->errorBanner = $msg;
-            $this->dispatch('notify', type: 'error', message: $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->errorBanner = $e->getMessage();
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
