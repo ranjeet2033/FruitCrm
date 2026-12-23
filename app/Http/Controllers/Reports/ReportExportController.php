@@ -20,7 +20,7 @@ class ReportExportController extends Controller
         abort_unless($report !== null, 404);
         abort_unless($report->canView(auth()->user()), 403);
 
-        $filters = $request->only(['from_date', 'to_date', 'party_id', 'item_id', 'area_id', 'salesman_id']);
+        $filters = $request->only(['from_date', 'to_date', 'branch_id', 'party_id', 'item_id', 'area_id', 'salesman_id']);
         $columns = $report->columns();
         $rows = $report->exportRows($filters);
         $totals = $report->totals($filters);

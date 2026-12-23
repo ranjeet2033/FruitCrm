@@ -3,6 +3,7 @@
 namespace App\Livewire\Pages;
 
 use App\Models\Area;
+use App\Models\Branch;
 use App\Models\Item;
 use App\Models\Party;
 use App\Models\ReportPreference;
@@ -32,6 +33,8 @@ class ReportCentrePage extends Component
     public string $fromDate = '';
 
     public string $toDate = '';
+
+    public ?int $branchId = null;
 
     public ?int $partyId = null;
 
@@ -93,6 +96,7 @@ class ReportCentrePage extends Component
         if ($pref && is_array($pref->saved_filters)) {
             $this->fromDate = $pref->saved_filters['from_date'] ?? $this->fromDate;
             $this->toDate = $pref->saved_filters['to_date'] ?? $this->toDate;
+            $this->branchId = $pref->saved_filters['branch_id'] ?? null;
             $this->partyId = $pref->saved_filters['party_id'] ?? null;
             $this->itemId = $pref->saved_filters['item_id'] ?? null;
             $this->areaId = $pref->saved_filters['area_id'] ?? null;
@@ -115,6 +119,11 @@ class ReportCentrePage extends Component
     }
 
     public function updatedToDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedBranchId(): void
     {
         $this->resetPage();
     }
@@ -143,6 +152,7 @@ class ReportCentrePage extends Component
     {
         $this->fromDate = now()->startOfMonth()->toDateString();
         $this->toDate = now()->toDateString();
+        $this->branchId = null;
         $this->partyId = null;
         $this->itemId = null;
         $this->areaId = null;
@@ -165,6 +175,7 @@ class ReportCentrePage extends Component
         return [
             'from_date' => $this->fromDate,
             'to_date' => $this->toDate,
+            'branch_id' => $this->branchId,
             'party_id' => $this->partyId,
             'item_id' => $this->itemId,
             'area_id' => $this->areaId,
@@ -216,6 +227,7 @@ class ReportCentrePage extends Component
             'paginator' => $paginator,
             'totals' => $totals,
             'filters' => $filters,
+            'branches' => Branch::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name']),
             'parties' => Party::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name', 'code']),
             'items' => Item::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name', 'code']),
             'areas' => Area::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name']),

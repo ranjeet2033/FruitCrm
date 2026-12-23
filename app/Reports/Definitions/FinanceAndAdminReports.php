@@ -16,12 +16,15 @@ class FinanceAndAdminReports
     public static function all(): array
     {
         $cid = fn () => TenantContext::companyId();
-        $dateFilter = function (Builder $q, array $f, string $col = 'date'): Builder {
+        $dateFilter = function (Builder $q, array $f, string $col = 'date', ?string $branchCol = null): Builder {
             if (! empty($f['from_date'])) {
                 $q->whereDate($col, '>=', $f['from_date']);
             }
             if (! empty($f['to_date'])) {
                 $q->whereDate($col, '<=', $f['to_date']);
+            }
+            if ($branchCol !== null && ! empty($f['branch_id'])) {
+                $q->where($branchCol, (int) $f['branch_id']);
             }
 
             return $q;
@@ -53,10 +56,12 @@ class FinanceAndAdminReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('vouchers')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'posted'),
-                    $f
+                    $f,
+                    'date',
+                    'branch_id'
                 )->select('date', 'voucher_no', 'type', 'narration', 'total_debit')->orderByDesc('date')->orderByDesc('id'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('vouchers')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'posted'), $f),
+                    $dateFilter(DB::table('vouchers')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'posted'), $f, 'date', 'branch_id'),
                     ['total_debit' => 'total_debit']
                 ),
             ),
@@ -227,10 +232,11 @@ class FinanceAndAdminReports
                     DB::table('expenses as e')->join('expense_heads as eh', 'eh.id', '=', 'e.expense_head_id')
                         ->where('e.company_id', $cid())->whereNull('e.deleted_at'),
                     $f,
-                    'e.date'
+                    'e.date',
+                    'e.branch_id'
                 )->select('e.date', 'e.expense_no', 'eh.name as head_name', 'e.amount')->orderByDesc('e.date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('expenses as e')->where('e.company_id', $cid())->whereNull('e.deleted_at'), $f, 'e.date'),
+                    $dateFilter(DB::table('expenses as e')->where('e.company_id', $cid())->whereNull('e.deleted_at'), $f, 'e.date', 'e.branch_id'),
                     ['amount' => 'e.amount']
                 ),
             ),
@@ -290,7 +296,9 @@ class FinanceAndAdminReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('sales')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'active'),
-                    $f
+                    $f,
+                    'date',
+                    'branch_id'
                 )->selectRaw('gst_doc_type, COUNT(*) as bill_count, SUM(sub_total) as taxable, SUM(cgst_amount) as cgst, SUM(sgst_amount) as sgst, SUM(igst_amount) as igst')
                     ->groupBy('gst_doc_type'),
             ),
@@ -310,7 +318,9 @@ class FinanceAndAdminReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('sales')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'active'),
-                    $f
+                    $f,
+                    'date',
+                    'branch_id'
                 )->select('date', 'bill_no', 'gst_doc_type', 'sub_total', 'total_gst_amount', 'total')->orderByDesc('date'),
             ),
 
@@ -423,7 +433,7 @@ class FinanceAndAdminReports
                     ['key' => 'description', 'label' => 'Description'],
                 ],
                 fn (array $f) => $dateFilter(
-                    DB::table('activity_log'),
+                    DB::table('activity_log')->where('company_id', $cid()),
                     $f,
                     'created_at'
                 )->select('created_at', 'log_name', 'event', 'description')->orderByDesc('id'),
@@ -443,7 +453,7 @@ class FinanceAndAdminReports
                     ['key' => 'description', 'label' => 'Description'],
                 ],
                 fn (array $f) => $dateFilter(
-                    DB::table('activity_log')->whereIn('event', ['updated', 'deleted']),
+                    DB::table('activity_log')->where('company_id', $cid())->whereIn('event', ['updated', 'deleted']),
                     $f,
                     'created_at'
                 )->select('created_at', 'log_name', 'event', 'description')->orderByDesc('id'),

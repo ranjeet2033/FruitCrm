@@ -16,12 +16,15 @@ class TradeReports
     public static function all(): array
     {
         $cid = fn () => TenantContext::companyId();
-        $dateFilter = function (Builder $q, array $f, string $col = 'date'): Builder {
+        $dateFilter = function (Builder $q, array $f, string $col = 'date', ?string $branchCol = null): Builder {
             if (! empty($f['from_date'])) {
                 $q->whereDate($col, '>=', $f['from_date']);
             }
             if (! empty($f['to_date'])) {
                 $q->whereDate($col, '<=', $f['to_date']);
+            }
+            if ($branchCol !== null && ! empty($f['branch_id'])) {
+                $q->where($branchCol, (int) $f['branch_id']);
             }
 
             return $q;
@@ -53,11 +56,13 @@ class TradeReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('sales')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'active'),
-                    $f
+                    $f,
+                    'date',
+                    'branch_id'
                 )->selectRaw('date, COUNT(*) as bill_count, SUM(sub_total) as sub_total, SUM(total) as total, SUM(paid_amount) as paid_amount')
                     ->groupBy('date')->orderByDesc('date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('sales')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'active'), $f),
+                    $dateFilter(DB::table('sales')->where('company_id', $cid())->whereNull('deleted_at')->where('status', 'active'), $f, 'date', 'branch_id'),
                     ['sub_total' => 'sub_total', 'total' => 'total', 'paid_amount' => 'paid_amount']
                 ),
             ),
@@ -79,7 +84,8 @@ class TradeReports
                         ->where('s.company_id', $cid())->whereNull('s.deleted_at')->where('s.status', 'active')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('s.customer_id', $f['party_id'])),
                     $f,
-                    's.date'
+                    's.date',
+                    's.branch_id'
                 )->selectRaw("COALESCE(p.name, s.walk_in_name, 'Walk-in') as party_name, COUNT(*) as bill_count, SUM(s.total) as total, SUM(s.paid_amount) as paid_amount")
                     ->groupBy('s.customer_id', 'p.name', 's.walk_in_name')->orderByDesc('total'),
                 fn (array $f) => $sumTotals(
@@ -87,7 +93,8 @@ class TradeReports
                         DB::table('sales as s')->where('s.company_id', $cid())->whereNull('s.deleted_at')->where('s.status', 'active')
                             ->when(! empty($f['party_id']), fn ($q) => $q->where('s.customer_id', $f['party_id'])),
                         $f,
-                        's.date'
+                        's.date',
+                        's.branch_id'
                     ),
                     ['total' => 's.total', 'paid_amount' => 's.paid_amount']
                 ),
@@ -111,7 +118,8 @@ class TradeReports
                         ->where('s.company_id', $cid())->whereNull('s.deleted_at')->whereNull('sl.deleted_at')->where('s.status', 'active')
                         ->when(! empty($f['item_id']), fn ($q) => $q->where('sl.item_id', $f['item_id'])),
                     $f,
-                    's.date'
+                    's.date',
+                    's.branch_id'
                 )->selectRaw('i.name as item_name, SUM(sl.qty) as qty, SUM(sl.weight) as weight, SUM(sl.amount) as amount')
                     ->groupBy('sl.item_id', 'i.name')->orderByDesc('amount'),
                 fn (array $f) => $sumTotals(
@@ -120,7 +128,8 @@ class TradeReports
                             ->where('s.company_id', $cid())->whereNull('s.deleted_at')->whereNull('sl.deleted_at')->where('s.status', 'active')
                             ->when(! empty($f['item_id']), fn ($q) => $q->where('sl.item_id', $f['item_id'])),
                         $f,
-                        's.date'
+                        's.date',
+                        's.branch_id'
                     ),
                     ['amount' => 'sl.amount']
                 ),
@@ -205,7 +214,8 @@ class TradeReports
                         ->where('s.company_id', $cid())->whereNull('s.deleted_at')->where('s.status', 'active')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('s.customer_id', $f['party_id'])),
                     $f,
-                    's.date'
+                    's.date',
+                    's.branch_id'
                 )->selectRaw("s.date, s.bill_no, COALESCE(p.name, s.walk_in_name, 'Walk-in') as customer_name, s.total, s.paid_amount")
                     ->orderByDesc('s.date')->orderByDesc('s.id'),
                 fn (array $f) => $sumTotals(
@@ -213,7 +223,8 @@ class TradeReports
                         DB::table('sales as s')->where('s.company_id', $cid())->whereNull('s.deleted_at')->where('s.status', 'active')
                             ->when(! empty($f['party_id']), fn ($q) => $q->where('s.customer_id', $f['party_id'])),
                         $f,
-                        's.date'
+                        's.date',
+                        's.branch_id'
                     ),
                     ['total' => 's.total', 'paid_amount' => 's.paid_amount']
                 ),
@@ -310,11 +321,13 @@ class TradeReports
                     ['key' => 'freight_amount', 'label' => 'Freight', 'type' => 'money', 'align' => 'right'],
                 ],
                 fn (array $f) => $dateFilter(
-                    DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at'),
-                    $f
+                    DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('status', '!=', 'cancelled'),
+                    $f,
+                    'date',
+                    'branch_id'
                 )->select('date', 'challan_no', 'total_crates', 'total_net_weight', 'freight_amount')->orderByDesc('date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at'), $f),
+                    $dateFilter(DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('status', '!=', 'cancelled'), $f, 'date', 'branch_id'),
                     ['freight_amount' => 'freight_amount']
                 ),
             ),
@@ -332,13 +345,14 @@ class TradeReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('challans as c')->leftJoin('vehicles as v', 'v.id', '=', 'c.vehicle_id')
-                        ->where('c.company_id', $cid())->whereNull('c.deleted_at'),
+                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->where('c.status', '!=', 'cancelled'),
                     $f,
-                    'c.date'
+                    'c.date',
+                    'c.branch_id'
                 )->selectRaw("COALESCE(v.number, 'Unassigned') as vehicle_no, COUNT(*) as trips, SUM(c.total_net_weight) as total_net_weight, SUM(c.freight_amount) as freight_amount")
                     ->groupBy('c.vehicle_id', 'v.number')->orderByDesc('trips'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('challans as c')->where('c.company_id', $cid())->whereNull('c.deleted_at'), $f, 'c.date'),
+                    $dateFilter(DB::table('challans as c')->where('c.company_id', $cid())->whereNull('c.deleted_at')->where('c.status', '!=', 'cancelled'), $f, 'c.date', 'c.branch_id'),
                     ['freight_amount' => 'c.freight_amount']
                 ),
             ),
@@ -356,10 +370,11 @@ class TradeReports
                 fn (array $f) => $dateFilter(
                     DB::table('challan_lines as cl')->join('challans as c', 'c.id', '=', 'cl.challan_id')
                         ->join('parties as p', 'p.id', '=', 'cl.supplier_id')
-                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->whereNull('cl.deleted_at')
+                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->whereNull('cl.deleted_at')->where('c.status', '!=', 'cancelled')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('cl.supplier_id', $f['party_id'])),
                     $f,
-                    'c.date'
+                    'c.date',
+                    'c.branch_id'
                 )->selectRaw('p.name as supplier_name, SUM(cl.qty_units) as qty_units, SUM(cl.net_weight) as net_weight')
                     ->groupBy('cl.supplier_id', 'p.name')->orderByDesc('net_weight'),
             ),
@@ -377,10 +392,11 @@ class TradeReports
                 fn (array $f) => $dateFilter(
                     DB::table('challan_lines as cl')->join('challans as c', 'c.id', '=', 'cl.challan_id')
                         ->join('items as i', 'i.id', '=', 'cl.item_id')
-                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->whereNull('cl.deleted_at')
+                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->whereNull('cl.deleted_at')->where('c.status', '!=', 'cancelled')
                         ->when(! empty($f['item_id']), fn ($q) => $q->where('cl.item_id', $f['item_id'])),
                     $f,
-                    'c.date'
+                    'c.date',
+                    'c.branch_id'
                 )->selectRaw('c.date, i.name as item_name, SUM(cl.net_weight) as net_weight')
                     ->groupBy('c.date', 'cl.item_id', 'i.name')->orderByDesc('c.date'),
             ),
@@ -397,11 +413,13 @@ class TradeReports
                     ['key' => 'freight_amount', 'label' => 'Freight', 'type' => 'money', 'align' => 'right'],
                 ],
                 fn (array $f) => $dateFilter(
-                    DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('freight_amount', '>', 0),
-                    $f
+                    DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('status', '!=', 'cancelled')->where('freight_amount', '>', 0),
+                    $f,
+                    'date',
+                    'branch_id'
                 )->select('date', 'challan_no', 'freight_paid_by', 'freight_amount')->orderByDesc('date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('freight_amount', '>', 0), $f),
+                    $dateFilter(DB::table('challans')->where('company_id', $cid())->whereNull('deleted_at')->where('status', '!=', 'cancelled')->where('freight_amount', '>', 0), $f, 'date', 'branch_id'),
                     ['freight_amount' => 'freight_amount']
                 ),
             ),
@@ -442,13 +460,14 @@ class TradeReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('pattis as pt')->join('parties as p', 'p.id', '=', 'pt.supplier_id')
-                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')
+                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])),
                     $f,
-                    'pt.to_date'
+                    'pt.to_date',
+                    'pt.branch_id'
                 )->select('pt.to_date', 'pt.patti_no', 'p.name as supplier_name', 'pt.gross_amount', 'pt.net_payable')->orderByDesc('pt.to_date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('pattis as pt')->where('pt.company_id', $cid())->whereNull('pt.deleted_at'), $f, 'pt.to_date'),
+                    $dateFilter(DB::table('pattis as pt')->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled')->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])), $f, 'pt.to_date', 'pt.branch_id'),
                     ['gross_amount' => 'pt.gross_amount', 'net_payable' => 'pt.net_payable']
                 ),
             ),
@@ -572,10 +591,11 @@ class TradeReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('pattis as pt')->join('parties as p', 'p.id', '=', 'pt.supplier_id')
-                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')
+                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])),
                     $f,
-                    'pt.to_date'
+                    'pt.to_date',
+                    'pt.branch_id'
                 )->select('pt.to_date', 'pt.patti_no', 'p.name as supplier_name', 'pt.gross_amount', 'pt.total_charges', 'pt.net_payable')->orderByDesc('pt.to_date'),
             ),
 
@@ -594,10 +614,11 @@ class TradeReports
                 fn (array $f) => $dateFilter(
                     DB::table('patti_lines as pl')->join('pattis as pt', 'pt.id', '=', 'pl.patti_id')
                         ->join('parties as p', 'p.id', '=', 'pt.supplier_id')
-                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->whereNull('pl.deleted_at')
+                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->whereNull('pl.deleted_at')->where('pt.status', '!=', 'cancelled')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])),
                     $f,
-                    'pt.to_date'
+                    'pt.to_date',
+                    'pt.branch_id'
                 )->select('pt.patti_no', 'p.name as supplier_name', 'pl.weight', 'pl.rate', 'pl.amount')->orderByDesc('pt.to_date'),
             ),
 
@@ -652,14 +673,15 @@ class TradeReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('pattis as pt')->join('parties as p', 'p.id', '=', 'pt.supplier_id')
-                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')
+                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])),
                     $f,
-                    'pt.to_date'
+                    'pt.to_date',
+                    'pt.branch_id'
                 )->selectRaw('p.name as supplier_name, SUM(pt.gross_amount) as gross_amount, SUM(pt.total_commission) as total_commission')
                     ->groupBy('pt.supplier_id', 'p.name')->orderByDesc('total_commission'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('pattis as pt')->where('pt.company_id', $cid())->whereNull('pt.deleted_at'), $f, 'pt.to_date'),
+                    $dateFilter(DB::table('pattis as pt')->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled')->when(! empty($f['party_id']), fn ($q) => $q->where('pt.supplier_id', $f['party_id'])), $f, 'pt.to_date', 'pt.branch_id'),
                     ['gross_amount' => 'pt.gross_amount', 'total_commission' => 'pt.total_commission']
                 ),
             ),
@@ -882,10 +904,11 @@ class TradeReports
                         ->where('r.company_id', $cid())->whereNull('r.deleted_at')
                         ->when(! empty($f['party_id']), fn ($q) => $q->where('r.party_id', $f['party_id'])),
                     $f,
-                    'r.date'
+                    'r.date',
+                    'r.branch_id'
                 )->select('r.date', 'r.receipt_no', 'p.name as party_name', 'r.mode', 'r.amount')->orderByDesc('r.date'),
                 fn (array $f) => $sumTotals(
-                    $dateFilter(DB::table('receipts as r')->where('r.company_id', $cid())->whereNull('r.deleted_at'), $f, 'r.date'),
+                    $dateFilter(DB::table('receipts as r')->where('r.company_id', $cid())->whereNull('r.deleted_at')->when(! empty($f['party_id']), fn ($q) => $q->where('r.party_id', $f['party_id'])), $f, 'r.date', 'r.branch_id'),
                     ['amount' => 'r.amount']
                 ),
             ),

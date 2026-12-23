@@ -32,10 +32,10 @@ abstract class BaseReport
         }
 
         if ($this->ownerOnly()) {
-            return $user->hasRole('Owner');
+            return $user->hasAnyRole(['Super Admin', 'Owner']);
         }
 
-        if ($user->hasRole('Owner')) {
+        if ($user->hasAnyRole(['Super Admin', 'Owner'])) {
             return true;
         }
 

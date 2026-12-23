@@ -71,6 +71,13 @@
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">To Date</label>
                                 <input type="date" wire:model.live="toDate" class="w-full text-sm" />
                             </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Branch</label>
+                                <select wire:model.live="branchId" class="w-full text-sm">
+                                    <option value="">All Branches</option>
+                                    @foreach ($branches as $br) <option value="{{ $br->id }}">{{ $br->name }}</option> @endforeach
+                                </select>
+                            </div>
                         @endif
                         @if (in_array('party_id', $activeReport->filters(), true))
                             <div>

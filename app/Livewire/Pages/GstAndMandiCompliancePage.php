@@ -73,6 +73,22 @@ class GstAndMandiCompliancePage extends Component
         return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('gst_compliance.view') || $user->can('accounts.view'));
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('gst_compliance.create')
+                || $user->can('gst_compliance.edit')
+                || $user->can('gst_compliance.manage')
+                || $user->can('accounts.create')
+                || $user->can('accounts.manage')
+            ),
+            403
+        );
+    }
+
     public function getTitle(): string
     {
         return __('m19_m20.title');
@@ -87,6 +103,8 @@ class GstAndMandiCompliancePage extends Component
 
     public function saveTdsSection(): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'tdsCode' => ['required', 'string', 'max:30'],
             'tdsName' => ['required', 'string', 'max:150'],
@@ -121,6 +139,8 @@ class GstAndMandiCompliancePage extends Component
 
     public function saveTdsDeduction(TaxService $taxService): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'tdsSectionId' => ['required', 'integer', 'exists:tds_sections,id'],
             'tdsPartyId' => ['required', 'integer', 'exists:parties,id'],
@@ -150,6 +170,8 @@ class GstAndMandiCompliancePage extends Component
 
     public function saveLicence(): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'licenceType' => ['required', 'string'],
             'licenceNo' => ['required', 'string', 'max:100'],
@@ -183,8 +205,12 @@ class GstAndMandiCompliancePage extends Component
 
     public function retryLog(int $logId, TaxService $taxService): void
     {
+        $this->authorizeWrite();
+
         try {
-            $log = EinvoiceEwayLog::withoutGlobalScope('company')->findOrFail($logId);
+            $log = EinvoiceEwayLog::withoutGlobalScope('company')
+                ->where('company_id', TenantContext::companyId())
+                ->findOrFail($logId);
             $taxService->retryEinvoiceEwayLog($log);
             $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.retried_ok'));
         } catch (\Throwable $e) {
@@ -215,6 +241,7 @@ class GstAndMandiCompliancePage extends Component
             'mandiReturn' => $exportService->generateMandiReturnData($this->fromDate, $this->toDate, $template, $cid),
             'licences' => ComplianceLicence::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('expiry_date')->get(),
             'expiringLicences' => $taxService->getExpiringLicences(30, $cid),
+            'liveGspConfigured' => $taxService->isLiveGspConfigured($cid),
         ];
     }
 

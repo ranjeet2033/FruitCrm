@@ -172,8 +172,8 @@ class TaxService extends BaseService
 
         return $this->transaction(function () use ($tdsSectionId, $partyId, $date, $grossAmount, $refType, $refId, $cid, $bid) {
             $fy = $this->dateLockService->assertPeriodOpen($date, $cid);
-            $section = TdsSection::withoutGlobalScope('company')->findOrFail($tdsSectionId);
-            $party = Party::withoutGlobalScope('company')->findOrFail($partyId);
+            $section = TdsSection::withoutGlobalScope('company')->where('company_id', $cid)->findOrFail($tdsSectionId);
+            $party = Party::withoutGlobalScope('company')->where('company_id', $cid)->findOrFail($partyId);
 
             $gross = number_format((float) $grossAmount, 2, '.', '');
             $rate = number_format((float) $section->rate_percent, 2, '.', '');
@@ -215,6 +215,18 @@ class TaxService extends BaseService
         });
     }
 
+    public function isLiveGspConfigured(?int $companyId = null): bool
+    {
+        if ($this->gspClient instanceof \App\Services\Tax\FakeGspClient) {
+            return false;
+        }
+
+        $cid = $companyId ?? TenantContext::companyId();
+
+        return trim((string) Setting::get('gst.gsp_client_id', '', $cid)) !== ''
+            && trim((string) Setting::get('gst.gsp_client_secret', '', $cid)) !== '';
+    }
+
     public function generateEinvoice(Sale $sale, bool $simulateFailure = false): EinvoiceEwayLog
     {
         $sale->loadMissing(['lines.item', 'customer']);
@@ -234,7 +246,15 @@ class TaxService extends BaseService
             'client_secret' => Setting::get('gst.gsp_client_secret', '', $sale->company_id),
         ];
 
-        $res = $this->gspClient->generateEinvoice($payload, $credentials);
+        if (app()->environment('production') && ! $this->isLiveGspConfigured($sale->company_id)) {
+            $res = [
+                'success' => false,
+                'error' => 'Live GSP integration is not configured (Configuration Required).',
+                'raw' => ['status' => 0, 'configuration_required' => true],
+            ];
+        } else {
+            $res = $this->gspClient->generateEinvoice($payload, $credentials);
+        }
 
         return EinvoiceEwayLog::create([
             'company_id' => $sale->company_id,
@@ -267,7 +287,20 @@ class TaxService extends BaseService
             'simulate_failure' => $simulateFailure,
         ];
 
-        $res = $this->gspClient->generateEwayBill($payload);
+        $credentials = [
+            'client_id' => Setting::get('gst.gsp_client_id', '', $sale->company_id),
+            'client_secret' => Setting::get('gst.gsp_client_secret', '', $sale->company_id),
+        ];
+
+        if (app()->environment('production') && ! $this->isLiveGspConfigured($sale->company_id)) {
+            $res = [
+                'success' => false,
+                'error' => 'Live GSP integration is not configured (Configuration Required).',
+                'raw' => ['status' => 0, 'configuration_required' => true],
+            ];
+        } else {
+            $res = $this->gspClient->generateEwayBill($payload, $credentials);
+        }
 
         return EinvoiceEwayLog::create([
             'company_id' => $sale->company_id,
@@ -291,9 +324,22 @@ class TaxService extends BaseService
         $payload = $log->request_payload ?? ['doc_no' => $log->doc_no];
         $payload['simulate_failure'] = false;
 
-        $res = $log->doc_type === 'eway'
-            ? $this->gspClient->generateEwayBill($payload)
-            : $this->gspClient->generateEinvoice($payload);
+        $credentials = [
+            'client_id' => Setting::get('gst.gsp_client_id', '', $log->company_id),
+            'client_secret' => Setting::get('gst.gsp_client_secret', '', $log->company_id),
+        ];
+
+        if (app()->environment('production') && ! $this->isLiveGspConfigured($log->company_id)) {
+            $res = [
+                'success' => false,
+                'error' => 'Live GSP integration is not configured (Configuration Required).',
+                'raw' => ['status' => 0, 'configuration_required' => true],
+            ];
+        } else {
+            $res = $log->doc_type === 'eway'
+                ? $this->gspClient->generateEwayBill($payload, $credentials)
+                : $this->gspClient->generateEinvoice($payload, $credentials);
+        }
 
         $log->update([
             'status' => $res['success'] ? 'success' : 'failed',

@@ -86,7 +86,13 @@
             </div>
         </div>
     @elseif ($activeTab === 'einvoice')
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            @if (! ($liveGspConfigured ?? false))
+                <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm">
+                    <div class="font-extrabold">Live GSP Integration: Configuration Required (Sandbox Mode)</div>
+                    <div class="text-xs mt-1">No live NIC/IRP GSP client or credentials are configured. Identifiers prefixed with <code>SANDBOX-</code> are synthetic test values and are not valid for government portal filing.</div>
+                </div>
+            @endif
             <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                 <table class="w-full text-sm">
                     <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
@@ -94,11 +100,20 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse ($gspLogs as $log)
+                            @php
+                                $ident = $log->irn ?? $log->eway_bill_no;
+                                $isSandbox = $log->provider === 'sandbox' || ($ident && str_starts_with((string) $ident, 'SANDBOX-'));
+                            @endphp
                             <tr>
                                 <td class="p-3 font-bold">{{ strtoupper($log->doc_type) }}</td>
                                 <td class="p-3 font-mono text-xs">{{ $log->doc_no }}</td>
-                                <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $log->status === 'failed' ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' }}">{{ $log->status }}</span></td>
-                                <td class="p-3 text-xs font-mono">{{ $log->irn ?? $log->eway_bill_no ?? $log->error_message }}</td>
+                                <td class="p-3">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $log->status === 'failed' ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' }}">{{ $log->status }}</span>
+                                    @if ($isSandbox)
+                                        <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">SANDBOX</span>
+                                    @endif
+                                </td>
+                                <td class="p-3 text-xs font-mono">{{ $ident ?? $log->error_message }}</td>
                                 <td class="p-3 text-right">
                                     @if ($log->status === 'failed')
                                         <button type="button" wire:click="retryLog({{ $log->id }})" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer">{{ __('m19_m20.retry') }}</button>
@@ -151,7 +166,10 @@
     @elseif ($activeTab === 'mandi')
         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="font-extrabold text-slate-900 dark:text-slate-100">{{ $mandiReturn['template'] }} ({{ $mandiReturn['state'] }}) — Total Fee: <span class="text-emerald-700 dark:text-emerald-400">Rs {{ money($mandiReturn['total_fee']) }}</span></div>
+                <div>
+                    <div class="font-extrabold text-slate-900 dark:text-slate-100">{{ $mandiReturn['template'] }} ({{ $mandiReturn['state'] }}) — Total Fee: <span class="text-emerald-700 dark:text-emerald-400">Rs {{ money($mandiReturn['total_fee']) }}</span></div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">e-NAM Integration: CSV Export Ready (Direct e-NAM Portal API Sync: Configuration Required)</div>
+                </div>
                 <a href="{{ route('tax.export.enam-csv', ['from' => $fromDate, 'to' => $toDate]) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">⬇ {{ __('m19_m20.download_enam_csv') }}</a>
             </div>
             <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">

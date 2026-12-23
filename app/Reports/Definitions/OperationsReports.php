@@ -16,12 +16,15 @@ class OperationsReports
     public static function all(): array
     {
         $cid = fn () => TenantContext::companyId();
-        $dateFilter = function (Builder $q, array $f, string $col = 'date'): Builder {
+        $dateFilter = function (Builder $q, array $f, string $col = 'date', ?string $branchCol = null): Builder {
             if (! empty($f['from_date'])) {
                 $q->whereDate($col, '>=', $f['from_date']);
             }
             if (! empty($f['to_date'])) {
                 $q->whereDate($col, '<=', $f['to_date']);
+            }
+            if ($branchCol !== null && ! empty($f['branch_id'])) {
+                $q->where($branchCol, (int) $f['branch_id']);
             }
 
             return $q;
@@ -257,9 +260,10 @@ class OperationsReports
                         ->leftJoin('challan_lines as cl', 'cl.challan_id', '=', 'c.id')
                         ->leftJoin('lots as l', 'l.challan_line_id', '=', 'cl.id')
                         ->leftJoin('sale_lines as sl', 'sl.lot_id', '=', 'l.id')
-                        ->where('c.company_id', $cid())->whereNull('c.deleted_at'),
+                        ->where('c.company_id', $cid())->whereNull('c.deleted_at')->where('c.status', '!=', 'cancelled'),
                     $f,
-                    'c.date'
+                    'c.date',
+                    'c.branch_id'
                 )->selectRaw('c.challan_no, c.date, COALESCE(SUM(sl.amount), 0) as sale_amount, c.freight_amount')
                     ->groupBy('c.id', 'c.challan_no', 'c.date', 'c.freight_amount')->orderByDesc('c.date'),
                 null,
@@ -300,9 +304,10 @@ class OperationsReports
                 ],
                 fn (array $f) => $dateFilter(
                     DB::table('pattis as pt')->join('parties as p', 'p.id', '=', 'pt.supplier_id')
-                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at'),
+                        ->where('pt.company_id', $cid())->whereNull('pt.deleted_at')->where('pt.status', '!=', 'cancelled'),
                     $f,
-                    'pt.to_date'
+                    'pt.to_date',
+                    'pt.branch_id'
                 )->selectRaw('p.name as supplier_name, SUM(pt.total_commission) as commission_earned')->groupBy('pt.supplier_id', 'p.name'),
                 null,
                 'profit_reports.view',
@@ -319,9 +324,10 @@ class OperationsReports
                     ['key' => 'total_commission', 'label' => 'Commission', 'type' => 'money', 'align' => 'right'],
                 ],
                 fn (array $f) => $dateFilter(
-                    DB::table('pattis')->where('company_id', $cid())->whereNull('deleted_at'),
+                    DB::table('pattis')->where('company_id', $cid())->whereNull('deleted_at')->where('status', '!=', 'cancelled'),
                     $f,
-                    'to_date'
+                    'to_date',
+                    'branch_id'
                 )->selectRaw('to_date, SUM(total_commission) as total_commission')->groupBy('to_date')->orderByDesc('to_date'),
                 null,
                 'profit_reports.view',
@@ -418,7 +424,8 @@ class OperationsReports
                     DB::table('retail_sales as rs')->leftJoin('pos_counters as pc', 'pc.id', '=', 'rs.counter_id')
                         ->where('rs.company_id', $cid())->whereNull('rs.deleted_at')->where('rs.status', 'active'),
                     $f,
-                    'rs.date'
+                    'rs.date',
+                    'rs.branch_id'
                 )->selectRaw("COALESCE(pc.name, 'Default') as counter_name, COUNT(*) as bills, SUM(rs.total) as total")
                     ->groupBy('rs.counter_id', 'pc.name'),
             ),
