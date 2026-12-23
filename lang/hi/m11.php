@@ -19,4 +19,9 @@ return [
     'amount_positive' => 'रकम शून्य से अधिक होनी चाहिए।',
     'receipt_saved' => 'रसीद :no सेव और पोस्ट हो गई।',
     'absent_days' => 'अनुपस्थित दिन',
+    'duplicate_receipt_no' => 'रसीद नंबर :no पहले से मौजूद है।',
+    'negative_allocation_blocked' => 'आवंटित राशि ऋणात्मक नहीं हो सकती।',
+    'over_allocation_blocked' => 'कुल आवंटित राशि रसीद राशि से अधिक नहीं हो सकती।',
+    'bill_over_allocation_blocked' => 'बिल :bill पर बकाया राशि से अधिक आवंटन नहीं हो सकता।',
+    'receipt_cancelled' => 'रसीद :no रद्द की गई और वाउचर/बिल भुगतान रिवर्स हो गया।',
 ];

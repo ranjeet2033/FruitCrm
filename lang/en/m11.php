@@ -19,4 +19,9 @@ return [
     'amount_positive' => 'Receipt amount must be greater than zero.',
     'receipt_saved' => 'Receipt :no saved and posted.',
     'absent_days' => 'Absent Since (Days)',
+    'duplicate_receipt_no' => 'Receipt number :no already exists.',
+    'negative_allocation_blocked' => 'Allocation amount cannot be negative.',
+    'over_allocation_blocked' => 'Total allocated amount exceeds receipt amount.',
+    'bill_over_allocation_blocked' => 'Allocated amount exceeds pending balance on bill :bill.',
+    'receipt_cancelled' => 'Receipt :no cancelled and allocations/voucher reversed.',
 ];

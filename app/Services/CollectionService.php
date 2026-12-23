@@ -111,6 +111,10 @@ class CollectionService extends BaseService
                 ? (string) $header['receipt_no']
                 : NumberSeries::next(DocumentType::RECEIPT, $companyId, $branchId, $fy->id);
 
+            if (Receipt::withoutGlobalScope('company')->where('company_id', $companyId)->where('receipt_no', $receiptNo)->exists()) {
+                throw ValidationException::withMessages(['receipt_no' => __('m11.duplicate_receipt_no', ['no' => $receiptNo])]);
+            }
+
             $receipt = Receipt::withoutGlobalScope('company')->create([
                 'company_id' => $companyId,
                 'branch_id' => $branchId,
@@ -138,14 +142,27 @@ class CollectionService extends BaseService
 
             $allocatedTotal = '0.00';
             foreach ($resolvedAllocs as $alloc) {
-                $allocAmt = number_format((float) ($alloc['amount'] ?? 0), 2, '.', '');
+                $rawAlloc = (float) ($alloc['amount'] ?? 0);
+                if ($rawAlloc < 0) {
+                    throw ValidationException::withMessages(['allocations' => __('m11.negative_allocation_blocked')]);
+                }
+                $allocAmt = number_format($rawAlloc, 2, '.', '');
                 if (bccomp($allocAmt, '0.00', 2) <= 0) {
                     continue;
                 }
 
                 $saleId = ! empty($alloc['sale_id']) ? (int) $alloc['sale_id'] : null;
                 if ($saleId) {
-                    $sale = Sale::withoutGlobalScope('company')->lockForUpdate()->findOrFail($saleId);
+                    $sale = Sale::withoutGlobalScope('company')
+                        ->where('company_id', $companyId)
+                        ->lockForUpdate()
+                        ->findOrFail($saleId);
+                    $pending = bcsub((string) $sale->total, (string) $sale->paid_amount, 2);
+                    if (bccomp($allocAmt, $pending, 2) > 0) {
+                        throw ValidationException::withMessages([
+                            'allocations' => __('m11.bill_over_allocation_blocked', ['bill' => $sale->bill_no]),
+                        ]);
+                    }
                     $sale->update([
                         'paid_amount' => bcadd((string) $sale->paid_amount, $allocAmt, 2),
                     ]);
@@ -160,6 +177,10 @@ class CollectionService extends BaseService
                 ]);
 
                 $allocatedTotal = bcadd($allocatedTotal, $allocAmt, 2);
+            }
+
+            if (bccomp($allocatedTotal, $amount, 2) > 0) {
+                throw ValidationException::withMessages(['allocations' => __('m11.over_allocation_blocked')]);
             }
 
             // Any remainder goes as On-Account allocation (sale_id = null)
@@ -193,6 +214,45 @@ class CollectionService extends BaseService
             }
 
             return $receipt->fresh(['party', 'allocations.sale', 'voucher']);
+        });
+    }
+
+    /**
+     * Cancel a receipt, reversing bill allocations and its accounting voucher.
+     */
+    public function cancelReceipt(Receipt $receipt, string $reason = 'Cancelled'): void
+    {
+        $this->transaction(function () use ($receipt, $reason): void {
+            $locked = Receipt::withoutGlobalScope('company')
+                ->with('allocations')
+                ->lockForUpdate()
+                ->findOrFail($receipt->id);
+
+            $this->assertPeriodOpen($locked->date, $locked->company_id, $locked->branch_id);
+
+            foreach ($locked->allocations as $alloc) {
+                if ($alloc->sale_id) {
+                    $sale = Sale::withoutGlobalScope('company')->lockForUpdate()->find($alloc->sale_id);
+                    if ($sale) {
+                        $newPaid = bcsub((string) $sale->paid_amount, (string) $alloc->amount, 2);
+                        $sale->update([
+                            'paid_amount' => bccomp($newPaid, '0.00', 2) < 0 ? '0.00' : $newPaid,
+                        ]);
+                    }
+                }
+                $alloc->delete();
+            }
+
+            app(PostingService::class)->cancelSourceVouchers($locked, $reason);
+            if ($locked->voucher_id) {
+                $voucher = \App\Models\Voucher::withoutGlobalScope('company')->find($locked->voucher_id);
+                if ($voucher && $voucher->status === \App\Enums\VoucherStatus::POSTED) {
+                    app(PostingService::class)->cancelVoucher($voucher, $reason);
+                }
+            }
+
+            $this->logActivity($locked, "Cancelled receipt {$locked->receipt_no}", ['reason' => $reason], 'cancelled');
+            $locked->delete();
         });
     }
 

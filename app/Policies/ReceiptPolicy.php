@@ -16,4 +16,9 @@ class ReceiptPolicy
     {
         return $user->can('receipts.add') || $user->can('collection.manage');
     }
+
+    public function delete(User $user, Receipt $receipt): bool
+    {
+        return $user->can('receipts.delete') || $user->can('collection.manage');
+    }
 }

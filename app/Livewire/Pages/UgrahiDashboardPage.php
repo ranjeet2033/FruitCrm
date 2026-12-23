@@ -114,6 +114,8 @@ class UgrahiDashboardPage extends Component
 
     public function addFollowup(): void
     {
+        Gate::authorize('create', Receipt::class);
+
         $this->validate([
             'followupPartyId' => ['required', 'integer', 'exists:parties,id'],
             'followupNote' => ['required', 'string', 'max:500'],
@@ -149,6 +151,8 @@ class UgrahiDashboardPage extends Component
 
     public function markFollowupStatus(int $id, string $status): void
     {
+        Gate::authorize('create', Receipt::class);
+
         try {
             $fu = Followup::query()->findOrFail($id);
             $fu->update(['status' => FollowupStatus::from($status)]);
@@ -160,6 +164,8 @@ class UgrahiDashboardPage extends Component
 
     public function requestWriteOff(): void
     {
+        Gate::authorize('create', Receipt::class);
+
         $this->validate([
             'bdPartyId' => ['required', 'integer', 'exists:parties,id'],
             'bdAmount' => ['required', 'numeric', 'min:0.01'],

@@ -37,6 +37,10 @@ class CollectionAgentMobilePage extends Component
 
     public string $collectRemarks = '';
 
+    public ?string $gpsLat = null;
+
+    public ?string $gpsLng = null;
+
     public ?int $lastVoucherId = null;
 
     public ?string $lastWhatsappUrl = null;
@@ -89,6 +93,8 @@ class CollectionAgentMobilePage extends Component
                 'ref_no' => $this->collectRef ?: null,
                 'remarks' => $this->collectRemarks ?: null,
                 'collected_by' => auth()->id(),
+                'gps_lat' => $this->gpsLat,
+                'gps_lng' => $this->gpsLng,
             ]);
 
             $party = Party::query()->find($this->collectPartyId);
