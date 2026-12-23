@@ -299,6 +299,15 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->call('save')
         ->assertHasNoErrors();
 
+    // Verify SimpleMasterPage Agencies mobile validation shows friendly message (never form.mobile)
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'agencies'])
+        ->call('openCreate')
+        ->set('form.name', 'Test Agency')
+        ->set('form.mobile', 'abc')
+        ->call('save')
+        ->assertHasErrors(['form.mobile'])
+        ->assertDontSee('form.mobile field format');
+
     // Verify ItemsPage required fields, HSN/GST validation, auto code, and edit
     $group = \App\Models\ItemGroup::query()->firstOrFail();
 

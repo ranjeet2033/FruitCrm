@@ -106,10 +106,23 @@ class SimpleMasterPage extends Component
         $modelClass = $config['model'];
 
         $rules = [];
+        $attributes = [];
+        $messages = [
+            'form.mobile.regex' => 'Enter a valid 10 to 15 digit mobile number (e.g. 9876543210).',
+            'form.account_no.regex' => 'Account No must be 6 to 25 digits.',
+            'form.ifsc.regex' => 'Enter a valid 11-character IFSC code (e.g. SBIN0001234).',
+        ];
+
         foreach ($config['fields'] as $key => $field) {
             $rules["form.{$key}"] = $field['rules'] ?? 'nullable';
+            $attributes["form.{$key}"] = trim(str_replace('*', '', (string) ($field['label'] ?? $key)));
+
+            if (($field['type'] ?? 'text') !== 'checkbox' && isset($this->form[$key]) && is_string($this->form[$key])) {
+                $trimmed = trim($this->form[$key]);
+                $this->form[$key] = $trimmed === '' ? null : $trimmed;
+            }
         }
-        $this->validate($rules);
+        $this->validate($rules, $messages, $attributes);
 
         $payload = [];
         foreach ($config['fields'] as $key => $field) {
@@ -307,7 +320,7 @@ class SimpleMasterPage extends Component
                 ],
                 'fields' => [
                     'name' => ['label' => 'Agency Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s().]{10,20}$/'],
                     'address' => ['label' => 'Address', 'type' => 'text', 'rules' => 'nullable|string|max:255'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],
                 ],
@@ -327,7 +340,7 @@ class SimpleMasterPage extends Component
                 ],
                 'fields' => [
                     'name' => ['label' => 'Transporter Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s().]{10,20}$/'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],
                 ],
             ],
@@ -349,7 +362,7 @@ class SimpleMasterPage extends Component
                 'fields' => [
                     'name' => ['label' => 'Labour Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
                     'gang_name' => ['label' => 'Gang Name', 'type' => 'text', 'rules' => 'nullable|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s().]{10,20}$/'],
                     'rate_per_crate' => ['label' => 'Rate / Crate (Rs)', 'type' => 'number', 'step' => '0.01', 'default' => 0, 'rules' => 'nullable|numeric|min:0'],
                     'rate_per_kg' => ['label' => 'Rate / KG (Rs)', 'type' => 'number', 'step' => '0.01', 'default' => 0, 'rules' => 'nullable|numeric|min:0'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],

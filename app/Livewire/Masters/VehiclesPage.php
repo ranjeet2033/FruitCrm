@@ -80,7 +80,7 @@ class VehiclesPage extends Component
             'number' => ['required', 'string', 'max:40', 'regex:/^[A-Z0-9\-\s]{4,20}$/'],
             'type' => ['required', 'string', 'max:40'],
             'driver_name' => ['nullable', 'string', 'max:120'],
-            'driver_mobile' => ['nullable', 'regex:/^[0-9+\-\s]{10,15}$/'],
+            'driver_mobile' => ['nullable', 'regex:/^[0-9+\-\s().]{10,20}$/'],
             'owner' => ['nullable', 'string', 'max:120'],
             'transporter_id' => ['nullable', 'integer', 'exists:transporters,id'],
             'default_freight' => ['required', 'numeric', 'min:0'],
