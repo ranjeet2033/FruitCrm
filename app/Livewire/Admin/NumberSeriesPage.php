@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\Admin;
 
 use App\Models\NumberSeries;
+use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -80,8 +82,16 @@ class NumberSeriesPage extends Component
     public function save(): void
     {
         $this->resetErrorBag();
+        $companyId = TenantContext::companyId();
         $data = $this->validate([
-            'doc_type' => ['required', 'string', 'max:50'],
+            'doc_type' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('number_series', 'doc_type')
+                    ->where(fn ($q) => $q->where('company_id', $companyId))
+                    ->ignore($this->editingId),
+            ],
             'prefix' => ['nullable', 'string', 'max:20'],
             'next_no' => ['required', 'integer', 'min:1'],
             'padding' => ['required', 'integer', 'min:1', 'max:10'],

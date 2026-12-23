@@ -112,8 +112,10 @@ class BranchesPage extends Component
         try {
             DB::transaction(function () use ($data): void {
                 if ($data['is_default']) {
-                    Branch::query()->update(['is_default' => false]);
+                    Branch::query()->update(['is_default' => false, 'is_main' => false]);
                 }
+
+                $data['is_main'] = $data['is_default'];
 
                 if ($this->editingId) {
                     Branch::query()->findOrFail($this->editingId)->update($data);

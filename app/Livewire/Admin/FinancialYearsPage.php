@@ -95,6 +95,18 @@ class FinancialYearsPage extends Component
             'is_current' => ['boolean'],
         ]);
 
+        $overlap = FinancialYear::query()
+            ->when($this->editingId, fn ($q) => $q->where('id', '!=', $this->editingId))
+            ->whereDate('start_date', '<=', $data['end_date'])
+            ->whereDate('end_date', '>=', $data['start_date'])
+            ->exists();
+
+        if ($overlap) {
+            $this->addError('start_date', __('m01.fy_overlap_error'));
+
+            return;
+        }
+
         try {
             DB::transaction(function () use ($data): void {
                 if ($data['is_current']) {
