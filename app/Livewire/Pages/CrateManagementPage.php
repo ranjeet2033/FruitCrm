@@ -12,6 +12,7 @@ use App\Models\CrateType;
 use App\Models\Party;
 use App\Services\CrateService;
 use App\Support\TenantContext;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -117,6 +118,8 @@ class CrateManagementPage extends Component
 
     public function submitQuickEntry(): void
     {
+        Gate::authorize('create', CrateTransaction::class);
+
         $this->validate([
             'date' => ['required', 'date'],
             'partyId' => ['required', 'integer', 'exists:parties,id'],
@@ -155,6 +158,8 @@ class CrateManagementPage extends Component
 
     public function submitReturnToSupplier(): void
     {
+        Gate::authorize('create', CrateTransaction::class);
+
         $this->validate([
             'date' => ['required', 'date'],
             'returnSupplierId' => ['required', 'integer', 'exists:parties,id'],
@@ -187,6 +192,8 @@ class CrateManagementPage extends Component
 
     public function submitOwnStock(): void
     {
+        Gate::authorize('create', CrateTransaction::class);
+
         $this->validate([
             'date' => ['required', 'date'],
             'ownCrateTypeId' => ['required', 'integer', 'exists:crate_types,id'],
@@ -217,6 +224,8 @@ class CrateManagementPage extends Component
 
     public function submitLostCharge(): void
     {
+        Gate::authorize('create', CrateTransaction::class);
+
         $this->validate([
             'date' => ['required', 'date'],
             'lostPartyId' => ['required', 'integer', 'exists:parties,id'],
@@ -247,6 +256,8 @@ class CrateManagementPage extends Component
 
     public function saveRule(): void
     {
+        Gate::authorize('create', CrateTransaction::class);
+
         $this->validate([
             'ruleFreeDays' => ['required', 'integer', 'min:0'],
             'ruleChargePerCrate' => ['required', 'numeric', 'min:0'],

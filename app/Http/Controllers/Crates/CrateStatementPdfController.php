@@ -15,6 +15,7 @@ class CrateStatementPdfController extends Controller
     public function show(Party $party): Response
     {
         Gate::authorize('viewAny', CrateTransaction::class);
+        abort_unless((int) $party->company_id === (int) \App\Support\TenantContext::companyId(), 403);
 
         $crateService = app(CrateService::class);
         $ledger = $crateService->getPartyCrateLedger($party->id);

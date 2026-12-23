@@ -45,4 +45,6 @@ return [
     'tx_saved' => 'Crate transaction recorded.',
     'lost_charged_success' => 'Lost crate charge posted to party ledger.',
     'rule_saved' => 'Crate charge rule saved.',
+    'invalid_crate_qty' => 'Crate quantity must be greater than zero.',
+    'negative_crate_stock_blocked' => 'Insufficient crate stock in godown (Available: :available).',
 ];

@@ -171,8 +171,14 @@ class CrateService extends BaseService
                 ? $data['transaction_type']
                 : CrateTransactionType::from((string) ($data['transaction_type'] ?? 'issue'));
 
-            $issued = number_format((float) ($data['issued'] ?? 0), 3, '.', '');
-            $received = number_format((float) ($data['received'] ?? 0), 3, '.', '');
+            $rawIssued = (float) ($data['issued'] ?? 0);
+            $rawReceived = (float) ($data['received'] ?? 0);
+            if ($rawIssued < 0 || $rawReceived < 0 || ($rawIssued <= 0 && $rawReceived <= 0)) {
+                throw ValidationException::withMessages(['qty' => __('m10.invalid_crate_qty')]);
+            }
+
+            $issued = number_format($rawIssued, 3, '.', '');
+            $received = number_format($rawReceived, 3, '.', '');
 
             $tx = CrateTransaction::withoutGlobalScope('company')->create([
                 'company_id' => $companyId,
@@ -251,6 +257,10 @@ class CrateService extends BaseService
         ?string $date = null,
         ?string $remarks = null
     ): CrateTransaction {
+        if ((float) $qty <= 0) {
+            throw ValidationException::withMessages(['qty' => __('m10.invalid_crate_qty')]);
+        }
+
         return $this->transaction(function () use ($partyId, $crateTypeId, $qty, $date, $remarks): CrateTransaction {
             $party = Party::query()->findOrFail($partyId);
             $crateType = CrateType::query()->findOrFail($crateTypeId);
@@ -305,16 +315,33 @@ class CrateService extends BaseService
             return;
         }
 
-        $stock = CrateStock::withoutGlobalScope('company')->firstOrCreate(
-            ['company_id' => $companyId, 'crate_type_id' => $crateTypeId],
-            [
+        $stock = CrateStock::withoutGlobalScope('company')
+            ->where('company_id', $companyId)
+            ->where('crate_type_id', $crateTypeId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $stock) {
+            $stock = CrateStock::withoutGlobalScope('company')->create([
+                'company_id' => $companyId,
+                'crate_type_id' => $crateTypeId,
                 'branch_id' => $branchId,
                 'total_own_qty' => '0.000',
                 'in_godown_qty' => '0.000',
                 'with_parties_qty' => '0.000',
                 'lost_damaged_qty' => '0.000',
-            ]
-        );
+            ]);
+        }
+
+        $allowNegative = (bool) $this->getSetting('crates.allow_negative', true, $companyId, $branchId);
+        if (! $allowNegative && in_array($type, [CrateTransactionType::ISSUE, CrateTransactionType::OWN_LOSS], true)) {
+            $projected = bcsub((string) $stock->in_godown_qty, $issued, 3);
+            if (bccomp($projected, '0.000', 3) < 0) {
+                throw ValidationException::withMessages([
+                    'qty' => __('m10.negative_crate_stock_blocked', ['available' => number_format((float) $stock->in_godown_qty, 0)]),
+                ]);
+            }
+        }
 
         match ($type) {
             CrateTransactionType::OWN_PURCHASE => $stock->update([
