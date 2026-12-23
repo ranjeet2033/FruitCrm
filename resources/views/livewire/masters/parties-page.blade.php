@@ -51,16 +51,18 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">Mobile *</label>
-                    <input type="text" wire:model.live.debounce.300ms="mobile" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <input type="tel" maxlength="20" wire:model.live.debounce.300ms="mobile" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                     @error('mobile') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">WhatsApp No</label>
-                    <input type="text" wire:model="whatsappNo" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <input type="tel" maxlength="20" wire:model="whatsappNo" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    @error('whatsappNo') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">City / Village</label>
-                    <input type="text" wire:model="villageCity" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <input type="text" maxlength="120" wire:model="villageCity" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    @error('villageCity') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">Area</label>
@@ -92,9 +94,11 @@
                 <div>
                     <label class="block text-xs font-bold mb-1">GSTIN / Supplier Comm %</label>
                     <div class="flex gap-1">
-                        <input type="text" wire:model="gstin" placeholder="GSTIN" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                        <input type="text" maxlength="20" wire:model="gstin" placeholder="GSTIN" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                         <input type="number" step="0.01" wire:model="defaultCommissionPercent" title="Supplier Commission %" class="w-24 rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                     </div>
+                    @error('gstin') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                    @error('defaultCommissionPercent') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
             </div>
 

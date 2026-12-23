@@ -259,6 +259,16 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         $this->get($url)->assertOk();
     }
 
+    // Verify PartiesPage rejects overlong whatsappNo cleanly (no SQL truncation 500)
+    Livewire::test(\App\Livewire\Masters\PartiesPage::class)
+        ->call('openCreate')
+        ->set('type', 'both')
+        ->set('name', 'Long Whatsapp Test')
+        ->set('mobile', '9988776601')
+        ->set('whatsappNo', str_repeat('1234567890', 3))
+        ->call('saveParty')
+        ->assertHasErrors(['whatsappNo']);
+
     // Verify PartiesPage create, duplicate warning, edit, and status toggle
     Livewire::test(\App\Livewire\Masters\PartiesPage::class)
         ->call('openCreate')
