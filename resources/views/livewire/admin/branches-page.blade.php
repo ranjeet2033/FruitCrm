@@ -41,7 +41,7 @@
                             <td class="px-4 py-3 text-xs">{{ $b->phone ?? '-' }}</td>
                             <td class="px-4 py-3 text-xs">{{ $b->is_default ? 'Yes' : 'No' }}</td>
                             <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $b->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">{{ $b->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td class="px-4 py-3 text-right"><button type="button" wire:click="openEdit({{ $b->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button></td>
+                            <td class="px-4 py-3 text-right"><x-mandi.edit-btn wire:click="openEdit({{ $b->id }})" /></td>
                         </tr>
                     @endforeach
                 </tbody>

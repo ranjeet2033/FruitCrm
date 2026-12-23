@@ -64,9 +64,9 @@
                             <td class="px-4 py-3 text-xs font-semibold">{{ $u->roles->pluck('name')->join(', ') ?: '-' }}</td>
                             <td class="px-4 py-3 text-xs">{{ $u->branch?->name ?? 'Default' }}</td>
                             <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $u->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">{{ $u->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td class="px-4 py-3 text-right space-x-2">
-                                <button type="button" wire:click="openEdit({{ $u->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button>
-                                <button type="button" wire:click="toggleActive({{ $u->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">{{ $u->is_active ? 'Deactivate' : 'Activate' }}</button>
+                            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                                <x-mandi.edit-btn wire:click="openEdit({{ $u->id }})" />
+                                <x-mandi.status-btn :active="(bool) $u->is_active" wire:click="toggleActive({{ $u->id }})" />
                             </td>
                         </tr>
                     @empty

@@ -170,11 +170,9 @@
                                     {{ strtoupper($taxStr) }} ({{ (float) $item->gst_percent }}%)
                                 </span>
                             </td>
-                            <td class="text-right space-x-2 whitespace-nowrap">
-                                <button type="button" wire:click="openEdit({{ $item->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 transition">Edit</button>
-                                <button type="button" wire:click="toggleActive({{ $item->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $item->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }}">
-                                    {{ $item->is_active ? 'Active' : 'Inactive' }}
-                                </button>
+                            <td class="text-right space-x-1.5 whitespace-nowrap">
+                                <x-mandi.edit-btn wire:click="openEdit({{ $item->id }})" />
+                                <x-mandi.status-btn :active="(bool) $item->is_active" wire:click="toggleActive({{ $item->id }})" />
                             </td>
                         </tr>
                     @empty

@@ -69,9 +69,9 @@
                             <td class="px-4 py-3 text-xs">{{ str_replace('_', ' ', $c->basis instanceof \BackedEnum ? $c->basis->value : (string) $c->basis) }}</td>
                             <td class="px-4 py-3 tabular-nums font-semibold">{{ number_format((float) $c->value, 2) }}</td>
                             <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $c->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">{{ $c->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td class="px-4 py-3 text-right space-x-2">
-                                <button type="button" wire:click="openEdit({{ $c->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button>
-                                <button type="button" wire:click="toggleActive({{ $c->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">{{ $c->is_active ? 'Deactivate' : 'Activate' }}</button>
+                            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                                <x-mandi.edit-btn wire:click="openEdit({{ $c->id }})" />
+                                <x-mandi.status-btn :active="(bool) $c->is_active" wire:click="toggleActive({{ $c->id }})" />
                             </td>
                         </tr>
                     @empty

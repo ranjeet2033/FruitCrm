@@ -113,13 +113,9 @@
                                     @endif
                                 </td>
                             @endforeach
-                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                                <button type="button" wire:click="openEdit({{ $row->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
-                                    Edit
-                                </button>
-                                <button type="button" wire:click="toggleActive({{ $row->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
-                                    {{ $row->is_active ? 'Deactivate' : 'Activate' }}
-                                </button>
+                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                                <x-mandi.edit-btn wire:click="openEdit({{ $row->id }})" />
+                                <x-mandi.status-btn :active="(bool) $row->is_active" wire:click="toggleActive({{ $row->id }})" />
                             </td>
                         </tr>
                     @empty

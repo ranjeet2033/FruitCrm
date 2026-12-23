@@ -183,13 +183,9 @@
                             </td>
                             <td class="whitespace-nowrap tabular-nums font-medium">{{ $p->mobile }}</td>
                             <td>{{ $p->area?->name ?? '-' }}</td>
-                            <td class="text-right space-x-2 whitespace-nowrap">
-                                <button type="button" wire:click="openEdit({{ $p->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 transition">
-                                    Edit
-                                </button>
-                                <button type="button" wire:click="toggleActive({{ $p->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $p->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }}">
-                                    {{ $p->is_active ? 'Active' : 'Inactive' }}
-                                </button>
+                            <td class="text-right space-x-1.5 whitespace-nowrap">
+                                <x-mandi.edit-btn wire:click="openEdit({{ $p->id }})" />
+                                <x-mandi.status-btn :active="(bool) $p->is_active" wire:click="toggleActive({{ $p->id }})" />
                             </td>
                         </tr>
                     @empty

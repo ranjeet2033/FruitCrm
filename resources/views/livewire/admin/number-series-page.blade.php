@@ -40,7 +40,7 @@
                             <td class="px-4 py-3 tabular-nums">{{ $ns->next_no }}</td>
                             <td class="px-4 py-3 tabular-nums">{{ $ns->padding }}</td>
                             <td class="px-4 py-3 text-xs">{{ $ns->reset_yearly ? 'Yes' : 'No' }}</td>
-                            <td class="px-4 py-3 text-right"><button type="button" wire:click="openEdit({{ $ns->id }})" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button></td>
+                            <td class="px-4 py-3 text-right"><x-mandi.edit-btn wire:click="openEdit({{ $ns->id }})" /></td>
                         </tr>
                     @endforeach
                 </tbody>
