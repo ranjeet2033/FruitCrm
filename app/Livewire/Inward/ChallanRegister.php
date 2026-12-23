@@ -61,13 +61,16 @@ class ChallanRegister extends Component
             $no = $challan->challan_no;
 
             app(ChallanService::class)->deleteChallan($challan);
-            $this->dispatch('notify', type: 'success', message: __('m04.deleted_success', ['no' => $no]));
+            $this->dispatch('mandi-toast', type: 'success', message: __('m04.deleted_success', ['no' => $no]));
         } catch (ValidationException|PeriodLockedException $e) {
             $message = $e instanceof ValidationException
                 ? collect($e->errors())->flatten()->implode(' ')
                 : $e->getMessage();
             $this->errorBanner = $message;
-            $this->dispatch('notify', type: 'error', message: $message);
+            $this->dispatch('mandi-toast', type: 'error', message: $message);
+        } catch (\Throwable $e) {
+            $this->errorBanner = $e->getMessage();
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
