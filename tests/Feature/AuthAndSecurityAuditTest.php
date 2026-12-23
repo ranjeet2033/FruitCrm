@@ -104,6 +104,54 @@ test('api endpoints enforce sanctum token abilities and spatie permissions', fun
         ->assertForbidden();
 });
 
+test('api device management, logout token revocation, and inactive api user work securely', function (): void {
+    $ctx = seedSecurityContext();
+
+    $login = $this->postJson('/api/v1/auth/login', [
+        'mobile' => $ctx['ownerA']->mobile,
+        'password' => 'password',
+        'device_name' => 'QA Phone',
+    ])->assertOk();
+
+    $token = $login->json('token');
+    $headers = ['Authorization' => 'Bearer ' . $token];
+
+    $devicesRes = $this->getJson('/api/v1/devices', $headers)->assertOk();
+    $deviceId = $devicesRes->json('data.0.id');
+    expect($deviceId)->not->toBeNull();
+
+    // Another user cannot revoke Owner A's device (IDOR)
+    $otherUser = User::query()->create([
+        'company_id' => $ctx['companyB']->id,
+        'branch_id' => $ctx['branchB']->id,
+        'name' => 'Other User',
+        'email' => 'other@mandierp.local',
+        'mobile' => '9833333333',
+        'password' => Hash::make('password'),
+        'is_active' => true,
+    ]);
+    $otherUser->syncRoles(['Owner']);
+    $otherToken = $otherUser->createToken('Other', ['*'])->plainTextToken;
+
+    $this->app['auth']->forgetGuards();
+    $this->deleteJson("/api/v1/devices/{$deviceId}", [], ['Authorization' => 'Bearer ' . $otherToken])
+        ->assertNotFound();
+
+    // Owner A logs out -> token is deleted and rejected on next request
+    $this->app['auth']->forgetGuards();
+    $this->postJson('/api/v1/auth/logout', [], $headers)->assertOk();
+
+    $this->app['auth']->forgetGuards();
+    $this->getJson('/api/v1/devices', $headers)->assertUnauthorized();
+
+    // Inactive user cannot log in via API
+    $ctx['ownerA']->update(['is_active' => false]);
+    $this->postJson('/api/v1/auth/login', [
+        'mobile' => $ctx['ownerA']->mobile,
+        'password' => 'password',
+    ])->assertUnauthorized();
+});
+
 test('web login, api login, and portal otp endpoints enforce brute-force rate limiting', function (): void {
     $ctx = seedSecurityContext();
 
