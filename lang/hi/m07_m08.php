@@ -45,4 +45,12 @@ return [
     'print_nakal' => 'नकल',
     'print_10day' => '10-दिन लेजर',
     'download_pdf' => 'PDF',
+    'supplier_required' => 'कृपया किसान/आपूर्तिकर्ता चुनें।',
+    'no_sale_lines_for_patti' => 'चुने गए किसान/फ़िल्टर के लिए कोई बिना पट्टी वाली बिक्री नहीं मिली।',
+    'payment_amount_positive' => 'भुगतान राशि शून्य से अधिक होनी चाहिए।',
+    'patti_cancelled_cannot_pay' => 'रद्द या ड्राफ्ट पट्टी पर भुगतान दर्ज नहीं किया जा सकता।',
+    'already_cancelled' => 'यह पट्टी पहले ही रद्द हो चुकी है।',
+    'negative_deductions_blocked' => 'अग्रिम समायोजन और अन्य कटौती ऋणात्मक नहीं हो सकती।',
+    'duplicate_patti_no' => 'पट्टी नंबर :no पहले से मौजूद है।',
+    'cancel_patti' => 'रद्द करें',
 ];

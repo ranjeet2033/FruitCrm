@@ -45,4 +45,12 @@ return [
     'print_nakal' => 'Nakal',
     'print_10day' => '10-Day Ledger',
     'download_pdf' => 'PDF',
+    'supplier_required' => 'Please select a supplier.',
+    'no_sale_lines_for_patti' => 'No active unsettled sale lines found for the selected supplier/filters.',
+    'payment_amount_positive' => 'Payment amount must be greater than zero.',
+    'patti_cancelled_cannot_pay' => 'Cannot record payment on a cancelled or draft Patti.',
+    'already_cancelled' => 'This Patti is already cancelled.',
+    'negative_deductions_blocked' => 'Advance adjusted and other deductions cannot be negative.',
+    'duplicate_patti_no' => 'Patti number :no already exists.',
+    'cancel_patti' => 'Cancel',
 ];

@@ -181,6 +181,9 @@
                                     <button type="button" wire:click="openPay({{ $p->id }})" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold cursor-pointer">{{ __('m07_m08.pay_now') }}</button>
                                     <button type="button" wire:click="revise({{ $p->id }})" wire:confirm="Create a revised draft version of {{ $p->patti_no }}?" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold cursor-pointer">{{ __('m07_m08.revise') }}</button>
                                 @endif
+                                @if($p->status !== \App\Enums\PattiStatus::CANCELLED)
+                                    <button type="button" wire:click="cancelPatti({{ $p->id }})" wire:confirm="Cancel {{ $p->patti_no }} and reverse accounting entries?" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">{{ __('m07_m08.cancel_patti') }}</button>
+                                @endif
                                 <a href="{{ route('patti.print', ['patti' => $p, 'format' => 'bilingual']) }}" target="_blank" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">{{ __('m07_m08.print_bilingual') }}</a>
                                 <a href="{{ route('patti.print', ['patti' => $p, 'format' => 'nakal']) }}" target="_blank" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">{{ __('m07_m08.print_nakal') }}</a>
                                 <a href="{{ route('patti.print', ['patti' => $p, 'format' => '10day']) }}" target="_blank" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">{{ __('m07_m08.print_10day') }}</a>

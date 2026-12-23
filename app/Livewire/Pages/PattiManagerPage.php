@@ -119,6 +119,8 @@ class PattiManagerPage extends Component
 
     public function generateDraft(): void
     {
+        Gate::authorize('create', Patti::class);
+
         $this->validate([
             'supplierId' => ['required', 'integer', 'exists:parties,id'],
             'pattiDate' => ['required', 'date'],
@@ -192,6 +194,21 @@ class PattiManagerPage extends Component
         }
     }
 
+    public function cancelPatti(int $pattiId): void
+    {
+        try {
+            $patti = Patti::query()->findOrFail($pattiId);
+            Gate::authorize('update', $patti);
+            app(PattiService::class)->cancel($patti, 'Cancelled by operator');
+            $this->dispatch('mandi-toast', type: 'success', message: "Patti {$patti->patti_no} cancelled.");
+        } catch (ValidationException|PeriodLockedException $e) {
+            $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
     public function openPay(int $pattiId): void
     {
         $patti = Patti::query()->findOrFail($pattiId);
@@ -216,6 +233,7 @@ class PattiManagerPage extends Component
 
         try {
             $patti = Patti::query()->findOrFail($this->payPattiId);
+            Gate::authorize('update', $patti);
             app(PattiService::class)->recordPayment($patti, [
                 'date' => $this->payDate,
                 'mode' => $this->payMode,

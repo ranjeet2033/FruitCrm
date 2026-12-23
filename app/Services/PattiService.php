@@ -40,6 +40,10 @@ class PattiService extends BaseService
             throw ValidationException::withMessages(['supplier_id' => __('m07_m08.supplier_required')]);
         }
 
+        if ((float) ($params['advance_adjusted'] ?? 0) < 0 || (float) ($params['other_deductions'] ?? 0) < 0) {
+            throw ValidationException::withMessages(['advance_adjusted' => __('m07_m08.negative_deductions_blocked')]);
+        }
+
         return $this->transaction(function () use ($params, $companyId, $branchId, $supplierId): Patti {
             $pattiDate = $params['patti_date'] ?? now()->toDateString();
             $fy = $this->assertPeriodOpen($pattiDate, $companyId, $branchId);
@@ -54,6 +58,15 @@ class PattiService extends BaseService
                 ->where('company_id', $companyId)
                 ->where('supplier_id', $supplierId)
                 ->where('is_return', false)
+                ->whereNotIn('id', function ($sub) use ($companyId): void {
+                    $sub->select('patti_lines.sale_line_id')
+                        ->from('patti_lines')
+                        ->join('pattis', 'pattis.id', '=', 'patti_lines.patti_id')
+                        ->where('pattis.company_id', $companyId)
+                        ->whereNull('patti_lines.deleted_at')
+                        ->whereNull('pattis.deleted_at')
+                        ->where('pattis.status', '!=', PattiStatus::CANCELLED->value);
+                })
                 ->whereHas('sale', function ($q) use ($params): void {
                     $q->where('status', SaleStatus::ACTIVE->value)
                         ->when(! empty($params['from_date']), fn ($sq) => $sq->whereDate('date', '>=', $params['from_date']))
@@ -80,6 +93,10 @@ class PattiService extends BaseService
             $pattiNo = ! empty($params['patti_no'])
                 ? (string) $params['patti_no']
                 : NumberSeries::next(DocumentType::PATTI, $companyId, $branchId, $fy->id);
+
+            if (Patti::withoutGlobalScope('company')->where('company_id', $companyId)->where('patti_no', $pattiNo)->exists()) {
+                throw ValidationException::withMessages(['patti_no' => __('m07_m08.duplicate_patti_no', ['no' => $pattiNo])]);
+            }
 
             $patti = Patti::withoutGlobalScope('company')->create([
                 'company_id' => $companyId,
@@ -349,10 +366,48 @@ class PattiService extends BaseService
         });
     }
 
+    public function cancel(Patti $patti, string $reason = 'Cancelled'): Patti
+    {
+        return $this->transaction(function () use ($patti, $reason): Patti {
+            $locked = Patti::withoutGlobalScope('company')->with('payments')->lockForUpdate()->findOrFail($patti->id);
+
+            if ($locked->status === PattiStatus::CANCELLED) {
+                throw ValidationException::withMessages(['patti' => __('m07_m08.already_cancelled')]);
+            }
+
+            $this->assertPeriodOpen($locked->patti_date, $locked->company_id, $locked->branch_id);
+
+            if (in_array($locked->status, [PattiStatus::FINAL, PattiStatus::PAID], true)) {
+                app(PostingService::class)->cancelSourceVouchers($locked, $reason);
+            }
+
+            foreach ($locked->payments as $pmt) {
+                if ($pmt->voucher_id) {
+                    $voucher = \App\Models\Voucher::withoutGlobalScope('company')->find($pmt->voucher_id);
+                    if ($voucher && $voucher->status === \App\Enums\VoucherStatus::POSTED) {
+                        app(PostingService::class)->cancelVoucher($voucher, $reason);
+                    }
+                }
+            }
+
+            $locked->update([
+                'status' => PattiStatus::CANCELLED,
+                'remarks' => trim(($locked->remarks ? $locked->remarks . ' | ' : '') . 'Cancelled: ' . $reason),
+            ]);
+
+            $this->logActivity($locked, "Cancelled patti {$locked->patti_no}", ['reason' => $reason], 'cancelled');
+
+            return $locked->fresh();
+        });
+    }
+
     public function recordPayment(Patti $patti, array $data): PattiPayment
     {
         return $this->transaction(function () use ($patti, $data): PattiPayment {
             $locked = Patti::withoutGlobalScope('company')->lockForUpdate()->findOrFail($patti->id);
+            if (! in_array($locked->status, [PattiStatus::FINAL, PattiStatus::APPROVED, PattiStatus::PAID], true)) {
+                throw ValidationException::withMessages(['patti' => __('m07_m08.patti_cancelled_cannot_pay')]);
+            }
             $payDate = $data['date'] ?? now()->toDateString();
             $this->assertPeriodOpen($payDate, $locked->company_id, $locked->branch_id);
 
