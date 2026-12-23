@@ -120,11 +120,17 @@ class DashboardPage extends Component
                 ->get()
             : collect();
 
+        // Summary entity counts (School-Management style Admin overview)
+        $totalParties = $cid ? Party::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
+        $totalItems = $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
+        $openLotsCount = $cid ? Lot::withoutGlobalScope('company')->where('company_id', $cid)->where('balance_weight', '>', 0)->count() : 0;
+        $pendingPattisCount = $cid ? \App\Models\Patti::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('status', ['draft', 'approved'])->count() : 0;
+
         // Onboarding checklist (permission-guarded links)
         $steps = [
-            ['label' => __('ui_polish.step_company'), 'done' => Company::where('is_active', true)->exists(), 'url' => $user?->can('admin.access') ? '/admin' : '#'],
-            ['label' => __('ui_polish.step_items'), 'done' => $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('masters.view') ? '/admin/items' : '#'],
-            ['label' => __('ui_polish.step_parties'), 'done' => $cid ? Party::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('masters.view') ? '/admin/parties' : '#'],
+            ['label' => __('ui_polish.step_company'), 'done' => Company::where('is_active', true)->exists(), 'url' => $user?->can('settings.view') ? route('settings.company') : '#'],
+            ['label' => __('ui_polish.step_items'), 'done' => $totalItems > 0, 'url' => $user?->can('masters.view') ? route('masters.items') : '#'],
+            ['label' => __('ui_polish.step_parties'), 'done' => $totalParties > 0, 'url' => $user?->can('masters.view') ? route('masters.parties') : '#'],
             ['label' => __('ui_polish.step_challan'), 'done' => $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('inward.view') ? route('inward.challans.create') : '#'],
             ['label' => __('ui_polish.step_sale'), 'done' => $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('sales.view') ? route('sales.pos') : '#'],
             ['label' => __('ui_polish.step_receipt'), 'done' => $cid ? Receipt::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('collection.view') ? route('collection.receipt') : '#'],
@@ -142,6 +148,10 @@ class DashboardPage extends Component
             'todayReceiptsRs' => $todayReceiptsRs,
             'pendingUgrahiRs' => max(0, $pendingUgrahiRs),
             'crateBalance' => $crateBalance,
+            'totalParties' => $totalParties,
+            'totalItems' => $totalItems,
+            'openLotsCount' => $openLotsCount,
+            'pendingPattisCount' => $pendingPattisCount,
             'salesTrend' => $salesTrend,
             'ageingLotsCount' => $ageingLotsCount,
             'expiringLicencesCount' => $expiringLicencesCount,
