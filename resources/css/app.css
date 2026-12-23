@@ -159,11 +159,52 @@
         cursor: pointer;
     }
 
+    main table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    main table thead {
+        background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+    }
+
+    .dark main table thead {
+        background: linear-gradient(to bottom, #1e293b, #0f172a);
+    }
+
     main table thead th {
         font-size: 0.72rem;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.05em;
         text-transform: uppercase;
         font-weight: 700;
+        color: #475569;
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1.5px solid #e2e8f0;
+        white-space: nowrap;
+    }
+
+    .dark main table thead th {
+        color: #cbd5e1;
+        border-bottom-color: #334155;
+    }
+
+    main table tbody td {
+        padding: 0.7rem 0.9rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .dark main table tbody td {
+        border-bottom-color: #1e293b;
+    }
+
+    main table tbody tr:nth-child(even) {
+        background-color: rgba(248, 250, 252, 0.55);
+    }
+
+    .dark main table tbody tr:nth-child(even) {
+        background-color: rgba(15, 23, 42, 0.35);
     }
 
     main table tbody tr {
@@ -171,11 +212,38 @@
     }
 
     main table tbody tr:hover {
-        background-color: rgba(16, 185, 129, 0.04);
+        background-color: rgba(16, 185, 129, 0.07);
     }
 
     .dark main table tbody tr:hover {
-        background-color: rgba(30, 41, 59, 0.6);
+        background-color: rgba(16, 185, 129, 0.1);
+    }
+
+    main table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    main table tfoot td,
+    main table tfoot th {
+        padding: 0.75rem 0.9rem;
+        font-weight: 700;
+        background-color: #f8fafc;
+        border-top: 2px solid #cbd5e1;
+    }
+
+    .dark main table tfoot td,
+    .dark main table tfoot th {
+        background-color: #0f172a;
+        border-top-color: #334155;
+    }
+
+    /* Keep high-speed entry grids (Sale / Challan / POS) compact */
+    main table:has(input) thead th {
+        padding: 0.55rem 0.6rem;
+    }
+
+    main table:has(input) tbody td {
+        padding: 0.45rem 0.55rem;
     }
 }
 
