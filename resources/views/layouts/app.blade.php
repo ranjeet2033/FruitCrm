@@ -83,7 +83,7 @@
         @include('layouts.partials.sidebar')
 
         {{-- Main Workspace --}}
-        <div class="flex-1 flex flex-col min-w-0">
+        <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
             <livewire:layout.top-bar />
 
             <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] mx-auto w-full print-full-width">

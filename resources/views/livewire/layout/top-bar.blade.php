@@ -1,7 +1,7 @@
-<header class="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 h-16 flex items-center no-print shadow-2xs">
-    <div class="w-full flex items-center justify-between gap-3">
+<header class="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-3 sm:px-6 h-16 flex items-center no-print shadow-2xs">
+    <div class="w-full flex items-center justify-between gap-2 sm:gap-3">
         {{-- Left: Tablet/Mobile menu button + Global Search --}}
-        <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+        <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
                 type="button"
                 @click="sidebarOpen = !sidebarOpen"
@@ -149,6 +149,26 @@
                     <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
                         <div class="font-bold text-slate-900 dark:text-white truncate">{{ auth()->user()->name }}</div>
                         <div class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ auth()->user()->email }}</div>
+                    </div>
+
+                    {{-- Mobile/Tablet FY & Branch Switchers --}}
+                    <div class="xl:hidden px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-2 bg-slate-50/70 dark:bg-slate-800/40">
+                        <div class="md:hidden">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ __('app.financial_year') }}</label>
+                            <select wire:model.live="selectedFinancialYearId" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold px-2.5 py-1.5">
+                                @foreach($financialYears as $fy)
+                                    <option value="{{ $fy->id }}">{{ $fy->name }} ({{ $fy->is_closed ? __('app.status_closed') : __('app.status_open') }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ __('app.branch') }}</label>
+                            <select wire:model.live="selectedBranchId" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold px-2.5 py-1.5">
+                                @foreach($branches as $branch)
+                                    <option value="{{ $branch->id }}">{{ $branch->localizedName() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
 
                     <button

@@ -375,3 +375,23 @@ main table:has(input) thead th {
 main table:has(input) tbody td {
     padding: 0.4rem 0.5rem !important;
 }
+
+/* Mobile & tablet responsiveness enhancements */
+@layer base {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']),
+        select {
+            min-height: 44px;
+            font-size: 16px;
+        }
+    }
+}

@@ -173,6 +173,7 @@
                     </button>
                 </form>
 
+                {{-- Demo credentials hidden for private/internal ERP use
                 @if(app()->environment('local'))
                     <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
                         <div class="font-bold text-slate-700 uppercase tracking-wide">{{ __('auth.demo_credentials') }} (Click to fill)</div>
@@ -195,6 +196,7 @@
                         </div>
                     </div>
                 @endif
+                --}}
             </div>
 
             {{-- Public registration disabled for private/internal ERP use
