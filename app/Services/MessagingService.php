@@ -76,10 +76,15 @@ class MessagingService extends BaseService
             'mobile' => (string) $party->mobile,
         ], $vars));
 
-        $recipient = match ($channel) {
+        $recipient = trim(match ($channel) {
             'whatsapp' => (string) ($party->whatsapp_no ?: $party->mobile),
+            'email' => (string) ($party->email ?? ''),
             default => (string) $party->mobile,
-        };
+        });
+
+        if ($recipient === '') {
+            return null;
+        }
 
         $log = MessageLog::create([
             'company_id' => $cid,
@@ -129,9 +134,27 @@ class MessagingService extends BaseService
         return ['queued' => $queued, 'skipped_optout' => $skipped];
     }
 
-    public function resendFailed(int $logId): ?MessageLog
+    public function isLiveProviderConfigured(): bool
     {
-        $log = MessageLog::withoutGlobalScope('company')->find($logId);
+        $driver = (string) config('mandi.messaging_driver', 'log');
+
+        return match ($driver) {
+            'whatsapp_cloud' => trim((string) config('mandi.whatsapp.phone_number_id')) !== ''
+                && trim((string) config('mandi.whatsapp.access_token')) !== '',
+            'sms_gateway' => trim((string) config('mandi.sms.endpoint')) !== ''
+                && trim((string) config('mandi.sms.api_key')) !== '',
+            default => false,
+        };
+    }
+
+    public function resendFailed(int $logId, ?int $companyId = null): ?MessageLog
+    {
+        $query = MessageLog::withoutGlobalScope('company');
+        if ($companyId !== null) {
+            $query->where('company_id', $companyId);
+        }
+
+        $log = $query->find($logId);
         if (! $log) {
             return null;
         }

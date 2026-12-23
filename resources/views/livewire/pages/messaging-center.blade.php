@@ -5,6 +5,9 @@
             <h1 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ __('m23.title') }}</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400">WhatsApp, SMS & Email Bulk Reminders, Bilingual Templates, Delivery Logs & Opt-outs</p>
         </div>
+        <span class="px-3 py-1.5 rounded-full text-xs font-extrabold {{ ($liveProviderConfigured ?? false) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200' }}">
+            Driver: {{ strtoupper($messagingDriver ?? 'log') }} {{ ($liveProviderConfigured ?? false) ? '(Live Configured)' : '(Sandbox / Configuration Required)' }}
+        </span>
     </div>
 
     {{-- Tabs --}}

@@ -73,6 +73,20 @@ class MessagingCenterPage extends Component
         return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('messaging.view'));
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('messaging.create')
+                || $user->can('messaging.edit')
+                || $user->can('messaging.manage')
+            ),
+            403
+        );
+    }
+
     public function getTitle(): string
     {
         return __('m23.title');
@@ -81,7 +95,9 @@ class MessagingCenterPage extends Component
     public function updatedSelectedTemplateId(): void
     {
         if ($this->selectedTemplateId) {
-            $tpl = MessageTemplate::withoutGlobalScope('company')->find($this->selectedTemplateId);
+            $tpl = MessageTemplate::withoutGlobalScope('company')
+                ->where('company_id', TenantContext::companyId())
+                ->find($this->selectedTemplateId);
             if ($tpl) {
                 $this->messageBody = $tpl->body;
                 $this->channel = $tpl->channel;
@@ -101,6 +117,8 @@ class MessagingCenterPage extends Component
 
     public function sendBulk(MessagingService $service): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'channel' => ['required', 'in:whatsapp,sms,email'],
             'messageBody' => ['required', 'string', 'min:2'],
@@ -114,7 +132,9 @@ class MessagingCenterPage extends Component
                 ->when($this->areaId, fn ($q) => $q->where('area_id', $this->areaId))
                 ->get();
 
-            $tpl = $this->selectedTemplateId ? MessageTemplate::withoutGlobalScope('company')->find($this->selectedTemplateId) : null;
+            $tpl = $this->selectedTemplateId
+                ? MessageTemplate::withoutGlobalScope('company')->where('company_id', $cid)->find($this->selectedTemplateId)
+                : null;
             $res = $service->sendBulk($parties, $this->channel, $this->messageBody, $tpl);
 
             $this->resetErrorBag('bulk');
@@ -131,6 +151,8 @@ class MessagingCenterPage extends Component
 
     public function sendTest(MessagingService $service): void
     {
+        $this->authorizeWrite();
+
         if (! $this->testPartyId) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Please select a Test Party first.');
 
@@ -142,7 +164,9 @@ class MessagingCenterPage extends Component
         ]);
 
         try {
-            $party = Party::withoutGlobalScope('company')->findOrFail($this->testPartyId);
+            $party = Party::withoutGlobalScope('company')
+                ->where('company_id', TenantContext::companyId())
+                ->findOrFail($this->testPartyId);
             $service->sendToParty($party, $this->channel, $this->messageBody);
             $this->dispatch('mandi-toast', type: 'success', message: 'Test message queued');
         } catch (\Throwable $e) {
@@ -152,6 +176,8 @@ class MessagingCenterPage extends Component
 
     public function saveTemplate(): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'tplName' => ['required', 'string', 'max:100'],
             'tplCode' => ['required', 'string', 'max:60'],
@@ -188,8 +214,15 @@ class MessagingCenterPage extends Component
 
     public function resendFailed(int $logId, MessagingService $service): void
     {
+        $this->authorizeWrite();
+
         try {
-            $service->resendFailed($logId);
+            $res = $service->resendFailed($logId, TenantContext::companyId());
+            if (! $res) {
+                $this->dispatch('mandi-toast', type: 'error', message: 'Message log not found.');
+
+                return;
+            }
             $this->dispatch('mandi-toast', type: 'success', message: __('m23.resent_ok'));
         } catch (\Throwable $e) {
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
@@ -198,6 +231,8 @@ class MessagingCenterPage extends Component
 
     public function addOptout(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->optoutPartyId) {
             $this->dispatch('mandi-toast', type: 'error', message: 'Please select a party to opt-out.');
 
@@ -205,8 +240,11 @@ class MessagingCenterPage extends Component
         }
 
         try {
+            $cid = TenantContext::companyId();
+            $party = Party::withoutGlobalScope('company')->where('company_id', $cid)->findOrFail($this->optoutPartyId);
+
             MessageOptout::withoutGlobalScope('company')->firstOrCreate(
-                ['company_id' => TenantContext::companyId(), 'party_id' => $this->optoutPartyId, 'channel' => $this->optoutChannel],
+                ['company_id' => $cid, 'party_id' => $party->id, 'channel' => $this->optoutChannel],
                 ['reason' => $this->optoutReason ?: 'Requested by party']
             );
             $this->optoutReason = '';
@@ -218,6 +256,8 @@ class MessagingCenterPage extends Component
 
     public function removeOptout(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             MessageOptout::withoutGlobalScope('company')->where('company_id', TenantContext::companyId())->findOrFail($id)->delete();
             $this->dispatch('mandi-toast', type: 'info', message: 'Opt-out removed.');
@@ -241,6 +281,8 @@ class MessagingCenterPage extends Component
 
         return [
             'areas' => Area::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(),
+            'messagingDriver' => (string) config('mandi.messaging_driver', 'log'),
+            'liveProviderConfigured' => $service->isLiveProviderConfigured(),
             'parties' => $parties,
             'templates' => MessageTemplate::withoutGlobalScope('company')->where('company_id', $cid)->get(),
             'logs' => MessageLog::withoutGlobalScope('company')
