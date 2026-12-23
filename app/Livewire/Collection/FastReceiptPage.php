@@ -8,23 +8,28 @@ use App\Exceptions\PeriodLockedException;
 use App\Models\Party;
 use App\Models\Receipt;
 use App\Services\CollectionService;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class FastReceiptPage extends Component
 {
     use AuthorizesRequests;
+    use WithPagination;
 
     public string $date = '';
 
     public ?int $partyId = null;
 
     public string $partySearch = '';
+
+    public string $receiptSearch = '';
 
     public string $mode = 'cash';
 
@@ -48,10 +53,16 @@ class FastReceiptPage extends Component
     public function updatedPartyId($value): void
     {
         $this->allocations = [];
+        $this->resetPage('receiptsPage');
         if (! $value) {
             return;
         }
         $this->recomputeAllocations();
+    }
+
+    public function updatedReceiptSearch(): void
+    {
+        $this->resetPage('receiptsPage');
     }
 
     public function updatedAmount(): void
@@ -61,6 +72,16 @@ class FastReceiptPage extends Component
         }
     }
 
+    public function fillFullPending(): void
+    {
+        $total = '0.00';
+        foreach ($this->allocations as $al) {
+            $total = bcadd($total, (string) $al['pending'], 2);
+        }
+        $this->amount = $total;
+        $this->recomputeAllocations();
+    }
+
     protected function recomputeAllocations(): void
     {
         $this->allocations = app(CollectionService::class)->autoAllocate((int) $this->partyId, $this->amount);
@@ -68,6 +89,13 @@ class FastReceiptPage extends Component
 
     public function save(bool $printAfter = false): void
     {
+        $this->validate([
+            'date' => ['required', 'date'],
+            'partyId' => ['required', 'integer', 'exists:parties,id'],
+            'mode' => ['required', 'string'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+        ]);
+
         try {
             $this->authorize('create', Receipt::class);
             $receipt = app(CollectionService::class)->createReceipt(
@@ -76,8 +104,8 @@ class FastReceiptPage extends Component
                     'party_id' => $this->partyId,
                     'mode' => $this->mode,
                     'amount' => $this->amount,
-                    'ref_no' => $this->refNo,
-                    'remarks' => $this->remarks,
+                    'ref_no' => $this->refNo ?: null,
+                    'remarks' => $this->remarks ?: null,
                 ],
                 allocations: array_map(fn (array $a): array => [
                     'sale_id' => $a['sale_id'],
@@ -86,7 +114,8 @@ class FastReceiptPage extends Component
             );
 
             $this->lastVoucherId = $receipt->voucher_id;
-            $this->dispatch('notify', type: 'success', message: __('m11.receipt_saved', ['no' => $receipt->receipt_no]));
+            $this->resetErrorBag('receipt');
+            $this->dispatch('mandi-toast', type: 'success', message: __('m11.receipt_saved', ['no' => $receipt->receipt_no]));
             if ($printAfter && $receipt->voucher_id) {
                 $this->dispatch('open-print-receipt', url: route('billing.voucher', ['voucher' => $receipt->voucher_id, 'format' => 'a5']));
             }
@@ -95,9 +124,14 @@ class FastReceiptPage extends Component
             $this->refNo = '';
             $this->remarks = '';
             $this->recomputeAllocations();
-        } catch (ValidationException|PeriodLockedException $e) {
-            $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
-            $this->dispatch('notify', type: 'error', message: $msg);
+            $this->resetPage('receiptsPage');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('receipt', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (PeriodLockedException|\Throwable $e) {
+            $this->addError('receipt', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -118,9 +152,33 @@ class FastReceiptPage extends Component
 
     public function render()
     {
+        $cid = TenantContext::companyId();
+        $totalPending = '0.00';
+        $totalAllocated = '0.00';
+        foreach ($this->allocations as $al) {
+            $totalPending = bcadd($totalPending, (string) $al['pending'], 2);
+            $totalAllocated = bcadd($totalAllocated, (string) $al['allocated'], 2);
+        }
+
+        $recentReceipts = Receipt::query()
+            ->where('company_id', $cid)
+            ->when($this->partyId, fn ($q) => $q->where('party_id', $this->partyId))
+            ->when(trim($this->receiptSearch) !== '', function ($q): void {
+                $s = '%' . trim($this->receiptSearch) . '%';
+                $q->where(fn ($sub) => $sub->where('receipt_no', 'like', $s)
+                    ->orWhereHas('party', fn ($pq) => $pq->where('name', 'like', $s)->orWhere('code', 'like', $s)));
+            })
+            ->with('party')
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'receiptsPage');
+
         return view('livewire.collection.fast-receipt-page', [
             'title' => __('m11.fast_receipt'),
             'modes' => ReceiptMode::cases(),
+            'totalPending' => $totalPending,
+            'totalAllocated' => $totalAllocated,
+            'recentReceipts' => $recentReceipts,
         ]);
     }
 }
