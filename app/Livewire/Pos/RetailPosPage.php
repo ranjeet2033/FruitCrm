@@ -140,8 +140,25 @@ class RetailPosPage extends Component
         $this->syncOpenShift();
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('retail_pos.add')
+                || $user->can('retail_pos.manage')
+                || $user->can('sales.add')
+                || $user->can('sales.manage')
+            ),
+            403
+        );
+    }
+
     public function openShift(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->counterId) {
             $this->addError('counterId', __('m15.counter'));
 
@@ -183,6 +200,8 @@ class RetailPosPage extends Component
 
     public function closeShift(): void
     {
+        $this->authorizeWrite();
+
         if (! $this->shiftId) {
             return;
         }
@@ -462,6 +481,8 @@ class RetailPosPage extends Component
 
     public function checkout(string $status = 'active'): void
     {
+        $this->authorizeWrite();
+
         $counter = $this->counterId ? PosCounter::withoutGlobalScope('company')->find($this->counterId) : null;
 
         try {

@@ -34,6 +34,10 @@ class RetailPosService extends BaseService
         ?int $companyId = null,
         ?int $branchId = null,
     ): PosShift {
+        if ((float) $openingCash < 0) {
+            throw ValidationException::withMessages(['opening_cash' => __('m15.negative_values_not_allowed')]);
+        }
+
         $cid = $companyId ?? TenantContext::companyId();
         $bid = $branchId ?? TenantContext::branchId();
 
@@ -68,6 +72,10 @@ class RetailPosService extends BaseService
         string|float $closingCashCounted,
         ?string $cashHandoverTo = null,
     ): PosShift {
+        if ((float) $closingCashCounted < 0) {
+            throw ValidationException::withMessages(['closing_cash_counted' => __('m15.negative_values_not_allowed')]);
+        }
+
         return $this->transaction(function () use ($shift, $closingCashCounted, $cashHandoverTo) {
             $locked = PosShift::withoutGlobalScope('company')->lockForUpdate()->findOrFail($shift->id);
 
@@ -280,10 +288,18 @@ class RetailPosService extends BaseService
             $preparedLines = [];
 
             foreach ($lines as $line) {
-                $qty = number_format((float) ($line['qty'] ?? 0), 3, '.', '');
-                $weight = number_format((float) ($line['weight'] ?? 0), 3, '.', '');
-                $rate = number_format((float) $line['rate'], 2, '.', '');
-                $gstPercent = number_format((float) ($line['gst_percent'] ?? 0), 2, '.', '');
+                $rawQty = (float) ($line['qty'] ?? 0);
+                $rawWeight = (float) ($line['weight'] ?? 0);
+                $rawRate = (float) ($line['rate'] ?? 0);
+                $rawGst = (float) ($line['gst_percent'] ?? 0);
+                if ($rawQty < 0 || $rawWeight < 0 || $rawRate <= 0 || $rawGst < 0 || ($rawQty <= 0 && $rawWeight <= 0)) {
+                    throw ValidationException::withMessages(['lines' => __('m15.invalid_qty_weight_rate')]);
+                }
+
+                $qty = number_format($rawQty, 3, '.', '');
+                $weight = number_format($rawWeight, 3, '.', '');
+                $rate = number_format($rawRate, 2, '.', '');
+                $gstPercent = number_format($rawGst, 2, '.', '');
 
                 $basis = bccomp($weight, '0.000', 3) > 0 ? $weight : $qty;
                 $lineAmount = bcmul($basis, $rate, 2);
@@ -382,11 +398,21 @@ class RetailPosService extends BaseService
             $preparedLines = [];
 
             foreach ($lines as $line) {
-                $qty = number_format((float) ($line['qty'] ?? 0), 3, '.', '');
-                $weight = number_format((float) ($line['weight'] ?? 0), 3, '.', '');
-                $rate = number_format((float) $line['rate'], 2, '.', '');
-                $disc = number_format((float) ($line['discount_amount'] ?? 0), 2, '.', '');
-                $gstPercent = number_format((float) ($line['gst_percent'] ?? 0), 2, '.', '');
+                $rawQty = (float) ($line['qty'] ?? 0);
+                $rawWeight = (float) ($line['weight'] ?? 0);
+                $rawRate = (float) ($line['rate'] ?? 0);
+                $rawDisc = (float) ($line['discount_amount'] ?? 0);
+                $rawGst = (float) ($line['gst_percent'] ?? 0);
+
+                if ($rawQty < 0 || $rawWeight < 0 || $rawRate < 0 || $rawDisc < 0 || $rawGst < 0 || ($rawQty <= 0 && $rawWeight <= 0) || ($status === 'active' && ! $isReturn && $rawRate <= 0)) {
+                    throw ValidationException::withMessages(['lines' => __('m15.invalid_qty_weight_rate')]);
+                }
+
+                $qty = number_format($rawQty, 3, '.', '');
+                $weight = number_format($rawWeight, 3, '.', '');
+                $rate = number_format($rawRate, 2, '.', '');
+                $disc = number_format($rawDisc, 2, '.', '');
+                $gstPercent = number_format($rawGst, 2, '.', '');
 
                 $basis = bccomp($weight, '0.000', 3) > 0 ? $weight : $qty;
                 $grossLine = bcmul($basis, $rate, 2);
@@ -411,6 +437,15 @@ class RetailPosService extends BaseService
                     'gst_amount' => $lineGst,
                     'amount' => bcadd($netLine, $lineGst, 2),
                 ];
+            }
+
+            if ((float) ($data['bill_discount'] ?? 0) < 0
+                || (float) ($data['cash_paid'] ?? 0) < 0
+                || (float) ($data['upi_paid'] ?? 0) < 0
+                || (float) ($data['card_paid'] ?? 0) < 0
+                || (float) ($data['credit_amount'] ?? 0) < 0
+                || (float) ($data['loyalty_points_redeemed'] ?? 0) < 0) {
+                throw ValidationException::withMessages(['payment' => __('m15.negative_values_not_allowed')]);
             }
 
             $billDiscount = number_format((float) ($data['bill_discount'] ?? 0), 2, '.', '');
@@ -546,8 +581,71 @@ class RetailPosService extends BaseService
         });
     }
 
+    /**
+     * Cancel an active retail sale, reversing retail stock, loyalty points, and accounting vouchers.
+     */
+    public function cancelSale(RetailSale $sale, string $reason = 'Cancelled'): RetailSale
+    {
+        return $this->transaction(function () use ($sale, $reason): RetailSale {
+            $locked = RetailSale::withoutGlobalScope('company')
+                ->with('lines')
+                ->lockForUpdate()
+                ->findOrFail($sale->id);
+
+            if ($locked->status === 'cancelled') {
+                throw ValidationException::withMessages(['sale' => __('m15.already_cancelled')]);
+            }
+
+            $this->dateLockService->assertPeriodOpen($locked->date, $locked->company_id);
+
+            if ($locked->status === 'active') {
+                if (! empty($locked->store_id)) {
+                    foreach ($locked->lines as $line) {
+                        $deltaQty = $locked->is_return ? ('-' . $line->qty) : (string) $line->qty;
+                        $deltaWeight = $locked->is_return ? ('-' . $line->weight) : (string) $line->weight;
+                        $this->adjustRetailStock(
+                            $locked->company_id,
+                            $locked->branch_id,
+                            (int) $locked->store_id,
+                            (int) $line->item_id,
+                            $deltaQty,
+                            $deltaWeight
+                        );
+                    }
+                }
+
+                if (! $locked->is_return && ! empty($locked->customer_id)) {
+                    $loyalty = LoyaltyAccount::withoutGlobalScope('company')
+                        ->where('company_id', $locked->company_id)
+                        ->where('party_id', $locked->customer_id)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($loyalty) {
+                        $bal = bcsub((string) $loyalty->points_balance, (string) $locked->loyalty_points_earned, 2);
+                        $bal = bcadd($bal, (string) $locked->loyalty_points_redeemed, 2);
+                        $loyalty->update(['points_balance' => bccomp($bal, '0.00', 2) < 0 ? '0.00' : $bal]);
+                    }
+                }
+
+                $this->postingService->cancelSourceVouchers($locked, $reason);
+            }
+
+            $locked->update([
+                'status' => 'cancelled',
+                'return_reason' => $reason,
+            ]);
+
+            return $locked->fresh();
+        });
+    }
+
     public function recordWastage(array $data): RetailWastage
     {
+        $rawQty = (float) ($data['qty'] ?? 0);
+        $rawWeight = (float) ($data['weight'] ?? 0);
+        if ($rawQty < 0 || $rawWeight < 0 || ($rawQty <= 0 && $rawWeight <= 0)) {
+            throw ValidationException::withMessages(['qty' => __('m15.invalid_qty_weight_rate')]);
+        }
         $cid = (int) ($data['company_id'] ?? TenantContext::companyId());
         $bid = $data['branch_id'] ?? TenantContext::branchId();
 

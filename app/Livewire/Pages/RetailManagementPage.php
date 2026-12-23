@@ -231,8 +231,25 @@ class RetailManagementPage extends Component
         $this->dispatch('mandi-toast', type: 'info', message: 'Copied previous rates. Click Save Rates to apply.');
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('retail_pos.add')
+                || $user->can('retail_pos.manage')
+                || $user->can('sales.add')
+                || $user->can('sales.manage')
+            ),
+            403
+        );
+    }
+
     public function saveDailyRates(RetailPosService $service): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'rateDate' => ['required', 'date'],
         ]);
@@ -261,6 +278,8 @@ class RetailManagementPage extends Component
 
     public function savePurchase(RetailPosService $service): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'purchaseDate' => ['required', 'date'],
             'supplierId' => ['required', 'integer', 'exists:parties,id'],
@@ -312,6 +331,8 @@ class RetailManagementPage extends Component
 
     public function saveWastage(RetailPosService $service): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'wastageDate' => ['required', 'date'],
             'wastageStoreId' => ['required', 'integer', 'exists:stores,id'],
@@ -350,6 +371,8 @@ class RetailManagementPage extends Component
 
     public function markDelivery(int $saleId, string $status, RetailPosService $service): void
     {
+        $this->authorizeWrite();
+
         try {
             $sale = RetailSale::withoutGlobalScope('company')->findOrFail($saleId);
             $service->updateDeliveryStatus($sale, $status);
