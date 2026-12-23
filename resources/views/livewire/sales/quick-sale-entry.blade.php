@@ -44,16 +44,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" wire:click="$toggle('auctionMode')" class="px-3 py-2 rounded-xl border font-bold text-sm {{ $auctionMode ? 'bg-purple-600 text-white border-purple-600' : 'border-slate-300' }}">
+            <button type="button" wire:click="$toggle('auctionMode')" class="px-3.5 py-2 rounded-xl border font-bold text-sm transition {{ $auctionMode ? 'bg-purple-600 text-white border-purple-600' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
                 {{ __('m06.auction_mode') }}
             </button>
-            <button type="button" wire:click="$set('showHeldModal', true)" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm">
+            <button type="button" wire:click="$set('showHeldModal', true)" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">
                 {{ __('m06.held_bills') }} ({{ $this->heldBills->count() }})
             </button>
-            <a href="{{ route('sales.index') }}" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm">{{ __('m06.sale_register') }}</a>
-            <button type="button" wire:click="resetBill" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm">{{ __('m06.new_bill') }}</button>
-            <button type="button" wire:click="save(true, false)" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white font-bold text-sm">{{ __('m06.hold_bill') }}</button>
-            <button type="button" wire:click="save(false, true)" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow-sm">{{ __('m06.save_print') }}</button>
+            <a href="{{ route('sales.index') }}" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">← {{ __('m06.sale_register') }}</a>
+            <button type="button" wire:click="resetBill" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">+ {{ __('m06.new_bill') }}</button>
         </div>
     </div>
 
@@ -247,23 +245,38 @@
             <div class="flex justify-between text-sm"><span>{{ __('m06.extra_charges') }}</span><span>Rs. {{ money($this->totals['extra_charges']) }}</span></div>
             <div class="flex justify-between items-center text-sm">
                 <span>{{ __('m06.discount') }}</span>
-                <input type="number" step="0.01" wire:model.live="discount" class="w-24 rounded-lg text-slate-900 text-right py-1 px-2 text-sm">
+                <input type="number" step="0.01" wire:model.live="discount" class="w-28 rounded-lg !bg-white !text-slate-900 font-bold text-right py-1.5 px-2.5 text-sm">
             </div>
             <div class="flex justify-between text-xl font-extrabold border-t border-emerald-700 pt-2">
                 <span>{{ __('m06.grand_total') }}</span>
-                <span>Rs. {{ money($this->totals['total']) }}</span>
+                <span class="tabular-nums">Rs. {{ money($this->totals['total']) }}</span>
             </div>
             @if($paymentMode === 'mixed')
-                <div class="grid grid-cols-2 gap-2 pt-1 text-slate-900">
-                    <input type="number" step="0.01" wire:model="cashAmount" placeholder="Cash Rs." class="rounded-lg py-1 px-2 text-right text-sm">
-                    <input type="number" step="0.01" wire:model="upiAmount" placeholder="UPI Rs." class="rounded-lg py-1 px-2 text-right text-sm">
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <input type="number" step="0.01" wire:model="cashAmount" placeholder="Cash Rs." class="rounded-lg !bg-white !text-slate-900 font-bold py-1.5 px-2.5 text-right text-sm">
+                    <input type="number" step="0.01" wire:model="upiAmount" placeholder="UPI Rs." class="rounded-lg !bg-white !text-slate-900 font-bold py-1.5 px-2.5 text-right text-sm">
                 </div>
             @else
                 <div class="flex justify-between items-center text-sm pt-1">
                     <span>{{ __('m06.paid_amount') }}</span>
-                    <input type="number" step="0.01" wire:model="paidAmount" class="w-28 rounded-lg text-slate-900 text-right py-1 px-2 text-sm">
+                    <input type="number" step="0.01" wire:model="paidAmount" class="w-28 rounded-lg !bg-white !text-slate-900 font-bold text-right py-1.5 px-2.5 text-sm">
                 </div>
             @endif
+        </div>
+    </div>
+
+    {{-- Bottom Save & Action Bar (Cancel Left, Hold & Save Right) --}}
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+        <a href="{{ route('sales.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+            {{ __('app.cancel') }}
+        </a>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" wire:click="save(true, false)" wire:loading.attr="disabled" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold">
+                {{ __('m06.hold_bill') }}
+            </button>
+            <button type="button" wire:click="save(false, true)" wire:loading.attr="disabled" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm">
+                ✓ {{ __('m06.save_print') }}
+            </button>
         </div>
     </div>
 
