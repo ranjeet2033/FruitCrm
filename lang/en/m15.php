@@ -70,6 +70,7 @@ return [
     'insufficient_retail_stock' => 'Insufficient shop stock for :item.',
     'sale_saved' => 'POS Bill saved: :bill_no',
     'bill_held' => 'Bill put on hold: :bill_no',
+    'bill_recalled' => 'Held bill recalled: :bill_no',
     'purchase_saved' => 'Retail Purchase saved: :bill_no',
     'wastage_saved' => 'Wastage recorded and stock adjusted.',
     'rates_saved' => 'Daily rates updated.',

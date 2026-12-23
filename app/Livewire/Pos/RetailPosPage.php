@@ -147,9 +147,14 @@ class RetailPosPage extends Component
             );
             $this->shiftId = $shift->id;
             $this->showShiftModal = false;
-            $this->dispatch('toast', type: 'success', message: __('m15.shift_opened'));
+            $this->dispatch('mandi-toast', type: 'success', message: __('m15.shift_opened'));
         } catch (ValidationException $e) {
-            $this->addError('shift', collect($e->errors())->flatten()->first() ?? 'Error');
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('shift', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('shift', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -173,11 +178,20 @@ class RetailPosPage extends Component
             return;
         }
 
-        $shift = PosShift::withoutGlobalScope('company')->findOrFail($this->shiftId);
-        $closed = app(RetailPosService::class)->closeShift($shift, $this->closingCashCounted, $this->cashHandoverTo ?: null);
-        $this->shiftReport = app(RetailPosService::class)->getShiftReport($closed);
-        $this->shiftId = null;
-        $this->dispatch('toast', type: 'success', message: __('m15.shift_closed'));
+        try {
+            $shift = PosShift::withoutGlobalScope('company')->findOrFail($this->shiftId);
+            $closed = app(RetailPosService::class)->closeShift($shift, $this->closingCashCounted, $this->cashHandoverTo ?: null);
+            $this->shiftReport = app(RetailPosService::class)->getShiftReport($closed);
+            $this->shiftId = null;
+            $this->dispatch('mandi-toast', type: 'success', message: __('m15.shift_closed'));
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('shift', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('shift', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     #[Computed]
@@ -467,14 +481,24 @@ class RetailPosPage extends Component
             $this->newBill();
 
             if ($status === 'held') {
-                $this->dispatch('toast', type: 'info', message: __('m15.bill_held', ['bill_no' => $sale->bill_no]));
+                $this->dispatch('mandi-toast', type: 'info', message: __('m15.bill_held', ['bill_no' => $sale->bill_no]));
             } else {
-                $this->dispatch('toast', type: 'success', message: __('m15.sale_saved', ['bill_no' => $sale->bill_no]));
+                $this->dispatch('mandi-toast', type: 'success', message: __('m15.sale_saved', ['bill_no' => $sale->bill_no]));
                 $this->dispatch('pos-print-receipt', url: route('pos.receipt', ['sale' => $sale->id, 'format' => $this->printFormat]));
             }
         } catch (ValidationException $e) {
-            $this->addError('checkout', collect($e->errors())->flatten()->first() ?? 'Validation error');
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('checkout', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('checkout', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
+    }
+
+    public function openHeldModal(): void
+    {
+        $this->showHeldModal = true;
     }
 
     public function recallHeld(int $saleId): void
@@ -506,6 +530,7 @@ class RetailPosPage extends Component
 
         $this->showHeldModal = false;
         $this->recalculateCart();
+        $this->dispatch('mandi-toast', type: 'info', message: __('m15.bill_recalled', ['bill_no' => $sale->bill_no]));
     }
 
     public function newBill(): void

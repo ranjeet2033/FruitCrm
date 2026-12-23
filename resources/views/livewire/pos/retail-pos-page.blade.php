@@ -242,46 +242,46 @@
             </div>
 
             @if ((float) $this->totals['change'] > 0)
-                <div class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-bold flex justify-between">
+                <div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm font-bold flex justify-between items-center">
                     <span>{{ __('m15.change_returned') }}</span>
-                    <span>Rs {{ money($this->totals['change']) }}</span>
+                    <span class="tabular-nums text-base">Rs {{ money($this->totals['change']) }}</span>
                 </div>
             @endif
 
             {{-- Return / Home Delivery Options --}}
             @if ($isReturn)
                 <div>
-                    <input type="text" wire:model="returnReason" placeholder="{{ __('m15.return_reason') }}" class="w-full rounded-lg border-rose-300 text-sm" />
+                    <input type="text" wire:model="returnReason" placeholder="{{ __('m15.return_reason') }}" class="w-full rounded-xl border-rose-300 dark:border-rose-700 dark:bg-slate-800 dark:text-slate-100 text-sm" />
                 </div>
             @endif
 
-            <div class="border-t pt-2">
-                <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
-                    <input type="checkbox" wire:model.live="isHomeDelivery" class="rounded text-emerald-600" />
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
+                <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input type="checkbox" wire:model.live="isHomeDelivery" class="rounded text-emerald-600 focus:ring-emerald-500" />
                     {{ __('m15.home_delivery') }}
                 </label>
                 @if ($isHomeDelivery)
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                        <input type="text" wire:model="deliveryAddress" placeholder="{{ __('m15.delivery_address') }}" class="rounded-lg border-slate-300 text-sm" />
-                        <input type="text" wire:model="deliveryBoyName" placeholder="{{ __('m15.delivery_boy') }}" class="rounded-lg border-slate-300 text-sm" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5">
+                        <input type="text" wire:model="deliveryAddress" placeholder="{{ __('m15.delivery_address') }}" class="rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 text-sm" />
+                        <input type="text" wire:model="deliveryBoyName" placeholder="{{ __('m15.delivery_boy') }}" class="rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 text-sm" />
                     </div>
                 @endif
             </div>
 
             {{-- Action Buttons --}}
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-                <select wire:model="printFormat" class="rounded-lg border-slate-300 text-sm">
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <select wire:model="printFormat" class="rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 text-sm font-semibold">
                     <option value="80mm">80mm</option>
                     <option value="58mm">58mm</option>
                     <option value="gst">GST Invoice</option>
                 </select>
-                <button type="button" wire:click="checkout('active')" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow">
+                <button type="button" wire:click="checkout('active')" wire:loading.attr="disabled" class="flex-1 min-w-[160px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition cursor-pointer disabled:opacity-60">
                     {{ __('m15.pay_and_print') }}
                 </button>
-                <button type="button" wire:click="checkout('held')" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
+                <button type="button" wire:click="checkout('held')" wire:loading.attr="disabled" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-xs transition cursor-pointer disabled:opacity-60">
                     {{ __('m15.hold_bill') }}
                 </button>
-                <button type="button" wire:click="newBill" class="py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">
+                <button type="button" wire:click="newBill" class="py-3 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition cursor-pointer">
                     {{ __('m15.new_bill') }}
                 </button>
             </div>
@@ -290,51 +290,57 @@
 
     {{-- Shift Open / X-Z Report Modal --}}
     @if ($showShiftModal)
-        <div class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4">
-                <div class="flex justify-between items-center border-b pb-2">
-                    <h2 class="text-lg font-bold">
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" wire:click.self="$set('showShiftModal', false)">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                         {{ $shiftReport ? ($shiftReport['shift']->status === 'closed' ? __('m15.z_report') : __('m15.x_report')) : __('m15.open_shift') }}
                     </h2>
-                    <button type="button" wire:click="$set('showShiftModal', false)" class="text-slate-500 font-bold">✕</button>
+                    <button type="button" wire:click="$set('showShiftModal', false)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold cursor-pointer">✕</button>
                 </div>
+
+                @error('shift')
+                    <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-sm font-semibold">
+                        {{ $message }}
+                    </div>
+                @enderror
 
                 @if (! $shiftReport)
                     <div>
-                        <label class="block text-sm font-semibold mb-1">{{ __('m15.opening_cash') }}</label>
-                        <input type="number" step="0.01" wire:model="openingCash" class="w-full rounded-lg border-slate-300" />
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ __('m15.opening_cash') }}</label>
+                        <input type="number" step="0.01" wire:model="openingCash" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
                     </div>
-                    <button type="button" wire:click="openShift" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold">
+                    <button type="button" wire:click="openShift" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition cursor-pointer">
                         {{ __('m15.open_shift') }}
                     </button>
                 @else
-                    <div class="grid grid-cols-2 gap-2 text-sm bg-slate-50 p-3 rounded-lg">
-                        <div>Bills: <strong>{{ $shiftReport['bill_count'] }}</strong></div>
-                        <div>Returns: <strong>{{ $shiftReport['return_count'] }}</strong></div>
-                        <div>Net Sales: <strong>Rs {{ money($shiftReport['net_sales']) }}</strong></div>
-                        <div>Cash Sales: <strong>Rs {{ money($shiftReport['cash_sales']) }}</strong></div>
-                        <div>UPI Sales: <strong>Rs {{ money($shiftReport['upi_sales']) }}</strong></div>
-                        <div>Card Sales: <strong>Rs {{ money($shiftReport['card_sales']) }}</strong></div>
-                        <div>Credit Sales: <strong>Rs {{ money($shiftReport['credit_sales']) }}</strong></div>
-                        <div>{{ __('m15.expected_cash') }}: <strong>Rs {{ money($shiftReport['expected_cash_in_drawer']) }}</strong></div>
+                    <div class="grid grid-cols-2 gap-2.5 text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3.5 rounded-xl text-slate-700 dark:text-slate-200">
+                        <div>Bills: <strong class="tabular-nums">{{ $shiftReport['bill_count'] }}</strong></div>
+                        <div>Returns: <strong class="tabular-nums">{{ $shiftReport['return_count'] }}</strong></div>
+                        <div>Net Sales: <strong class="tabular-nums">Rs {{ money($shiftReport['net_sales']) }}</strong></div>
+                        <div>Cash Sales: <strong class="tabular-nums">Rs {{ money($shiftReport['cash_sales']) }}</strong></div>
+                        <div>UPI Sales: <strong class="tabular-nums">Rs {{ money($shiftReport['upi_sales']) }}</strong></div>
+                        <div>Card Sales: <strong class="tabular-nums">Rs {{ money($shiftReport['card_sales']) }}</strong></div>
+                        <div>Credit Sales: <strong class="tabular-nums">Rs {{ money($shiftReport['credit_sales']) }}</strong></div>
+                        <div>{{ __('m15.expected_cash') }}: <strong class="tabular-nums text-emerald-700 dark:text-emerald-400">Rs {{ money($shiftReport['expected_cash_in_drawer']) }}</strong></div>
                     </div>
 
                     @if ($shiftReport['shift']->status === 'open')
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-xs font-semibold mb-1">{{ __('m15.closing_cash_counted') }}</label>
-                                <input type="number" step="0.01" wire:model="closingCashCounted" class="w-full rounded-lg border-slate-300 text-sm" />
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">{{ __('m15.closing_cash_counted') }}</label>
+                                <input type="number" step="0.01" wire:model="closingCashCounted" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 text-sm" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold mb-1">{{ __('m15.cash_handover_to') }}</label>
-                                <input type="text" wire:model="cashHandoverTo" class="w-full rounded-lg border-slate-300 text-sm" />
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">{{ __('m15.cash_handover_to') }}</label>
+                                <input type="text" wire:model="cashHandoverTo" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 text-sm" />
                             </div>
                         </div>
-                        <button type="button" wire:click="closeShift" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold">
+                        <button type="button" wire:click="closeShift" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-xs transition cursor-pointer">
                             {{ __('m15.close_shift') }}
                         </button>
                     @else
-                        <div class="p-2 rounded bg-emerald-50 text-emerald-900 text-sm font-bold">
+                        <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm font-bold">
                             {{ __('m15.cash_variance') }}: Rs {{ money($shiftReport['cash_variance']) }}
                         </div>
                     @endif
@@ -345,22 +351,26 @@
 
     {{-- Held Bills Modal --}}
     @if ($showHeldModal)
-        <div class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
-                <div class="flex justify-between items-center border-b pb-2">
-                    <h2 class="text-lg font-bold">{{ __('m15.recall_held') }}</h2>
-                    <button type="button" wire:click="$set('showHeldModal', false)" class="text-slate-500 font-bold">✕</button>
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" wire:click.self="$set('showHeldModal', false)">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+                <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">{{ __('m15.recall_held') }}</h2>
+                    <button type="button" wire:click="$set('showHeldModal', false)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold cursor-pointer">✕</button>
                 </div>
-                <div class="divide-y max-h-80 overflow-y-auto">
-                    @foreach ($this->heldBills as $held)
-                        <div class="py-2 flex items-center justify-between">
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
+                    @forelse ($this->heldBills as $held)
+                        <div class="py-2.5 flex items-center justify-between gap-3">
                             <div>
-                                <div class="font-bold text-sm">{{ $held->bill_no }}</div>
-                                <div class="text-xs text-slate-500">{{ $held->customer?->display_name ?? $held->walk_in_name ?? __('m15.walk_in_customer') }} — Rs {{ money($held->total) }}</div>
+                                <div class="font-bold text-sm text-slate-900 dark:text-slate-100">{{ $held->bill_no }}</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">{{ $held->customer?->display_name ?? $held->walk_in_name ?? __('m15.walk_in_customer') }} — Rs {{ money($held->total) }}</div>
                             </div>
-                            <button type="button" wire:click="recallHeld({{ $held->id }})" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">Recall</button>
+                            <button type="button" wire:click="recallHeld({{ $held->id }})" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Recall</button>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                            No held bills right now.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>

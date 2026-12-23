@@ -70,6 +70,7 @@ return [
     'insufficient_retail_stock' => ':item का दुकान स्टॉक कम है।',
     'sale_saved' => 'POS बिल सेव हुआ: :bill_no',
     'bill_held' => 'बिल होल्ड किया गया: :bill_no',
+    'bill_recalled' => 'होल्ड बिल लोड किया गया: :bill_no',
     'purchase_saved' => 'रिटेल खरीद सेव हुई: :bill_no',
     'wastage_saved' => 'वेस्टेज दर्ज किया गया और स्टॉक घटाया गया।',
     'rates_saved' => 'दैनिक भाव अपडेट किए गए।',
