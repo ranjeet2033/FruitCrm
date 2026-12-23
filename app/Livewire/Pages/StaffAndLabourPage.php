@@ -8,15 +8,19 @@ use App\Models\LabourWorkLog;
 use App\Models\PayrollRun;
 use App\Services\PayrollAndLabourService;
 use App\Support\TenantContext;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class StaffAndLabourPage extends Component
 {
+    use WithPagination;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
-        protected string $view = 'livewire.pages.staff-and-labour';
+    protected string $view = 'livewire.pages.staff-and-labour';
 
     public string $activeTab = 'payroll';
 
@@ -73,8 +77,18 @@ class StaffAndLabourPage extends Component
     {
         return auth()->user()?->can('staff.view')
             || auth()->user()?->can('staff.manage')
-            || auth()->user()?->hasRole('Owner')
+            || auth()->user()?->hasAnyRole(['Owner', 'Super Admin'])
             ?? false;
+    }
+
+    public function updatedYear(): void
+    {
+        $this->resetPage('payrollPage');
+    }
+
+    public function updatedMonth(): void
+    {
+        $this->resetPage('payrollPage');
     }
 
     public function mount(): void
@@ -88,79 +102,180 @@ class StaffAndLabourPage extends Component
 
     public function createEmployee(): void
     {
-        if (trim($this->empName) === '') {
-            return;
-        }
-        Employee::query()->create([
-            'company_id' => TenantContext::companyId(),
-            'branch_id' => TenantContext::branchId(),
-            'emp_code' => $this->empCode ?: ('EMP-' . random_int(100, 999)),
-            'name' => $this->empName,
-            'salary_type' => $this->empSalaryType,
-            'basic_salary' => $this->empBasicSalary,
-            'daily_rate' => $this->empSalaryType === 'daily' ? $this->empBasicSalary : 0,
-            'is_active' => true,
+        $this->resetErrorBag();
+        $this->validate([
+            'empCode' => ['nullable', 'string', 'max:30'],
+            'empName' => ['required', 'string', 'max:120'],
+            'empSalaryType' => ['required', 'in:monthly,daily'],
+            'empBasicSalary' => ['required', 'numeric', 'min:0'],
         ]);
-        $this->empCode = '';
-        $this->empName = '';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Employee created.');
+
+        try {
+            Employee::query()->create([
+                'company_id' => TenantContext::companyId(),
+                'branch_id' => TenantContext::branchId(),
+                'emp_code' => trim($this->empCode) !== '' ? trim($this->empCode) : ('EMP-' . random_int(100, 999)),
+                'name' => trim($this->empName),
+                'salary_type' => $this->empSalaryType,
+                'basic_salary' => $this->empBasicSalary,
+                'daily_rate' => $this->empSalaryType === 'daily' ? $this->empBasicSalary : 0,
+                'is_active' => true,
+            ]);
+            $this->empCode = '';
+            $this->empName = '';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Employee created.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('empName', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function markAllPresent(): void
     {
-        $cnt = app(PayrollAndLabourService::class)->markAllPresent($this->attendanceDate);
-        $this->dispatch('mandi-toast', type: 'success', message: "Marked {$cnt} employees present.");
+        $this->resetErrorBag();
+        $this->validate([
+            'attendanceDate' => ['required', 'date'],
+        ]);
+
+        try {
+            $cnt = app(PayrollAndLabourService::class)->markAllPresent($this->attendanceDate);
+            $this->dispatch('mandi-toast', type: 'success', message: "Marked {$cnt} employees present.");
+        } catch (\Throwable $e) {
+            $this->addError('attendanceDate', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function giveAdvance(): void
     {
-        if (! $this->advEmpId || (float) $this->advAmount <= 0) {
-            return;
+        $this->resetErrorBag();
+        $this->validate([
+            'advEmpId' => ['required', 'integer', 'exists:employees,id'],
+            'advAmount' => ['required', 'numeric', 'gt:0'],
+        ]);
+
+        try {
+            app(PayrollAndLabourService::class)->giveEmployeeAdvance($this->advEmpId, $this->advAmount);
+            $this->advAmount = '0.00';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Staff advance recorded.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('advAmount', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-        app(PayrollAndLabourService::class)->giveEmployeeAdvance($this->advEmpId, $this->advAmount);
-        $this->advAmount = '0.00';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Staff advance recorded.');
     }
 
     public function generatePayroll(): void
     {
-        app(PayrollAndLabourService::class)->generateMonthlyPayroll($this->year, $this->month);
-        $this->dispatch('mandi-toast', type: 'success', message: "Generated payroll for {$this->month}/{$this->year}.");
+        $this->resetErrorBag();
+        $this->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        try {
+            app(PayrollAndLabourService::class)->generateMonthlyPayroll($this->year, $this->month);
+            $this->resetPage('payrollPage');
+            $this->dispatch('mandi-toast', type: 'success', message: "Generated payroll for {$this->month}/{$this->year}.");
+        } catch (\Throwable $e) {
+            $this->addError('year', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function payPayroll(int $runId): void
     {
-        app(PayrollAndLabourService::class)->payPayroll(PayrollRun::query()->findOrFail($runId));
-        $this->dispatch('mandi-toast', type: 'success', message: 'Salary paid & posted.');
+        $this->resetErrorBag();
+
+        try {
+            $run = PayrollRun::query()
+                ->where('company_id', TenantContext::companyId())
+                ->findOrFail($runId);
+            app(PayrollAndLabourService::class)->payPayroll($run);
+            $this->dispatch('mandi-toast', type: 'success', message: 'Salary paid & posted.');
+        } catch (\Throwable $e) {
+            $this->addError('payroll', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function addLabourWork(): void
     {
-        if (! $this->labourId || (float) $this->labourCrates <= 0) {
-            return;
+        $this->resetErrorBag();
+        $this->validate([
+            'labourId' => ['required', 'integer', 'exists:labours,id'],
+            'labourCrates' => ['required', 'numeric', 'gt:0'],
+            'attendanceDate' => ['required', 'date'],
+        ]);
+
+        try {
+            app(PayrollAndLabourService::class)->recordLabourWork($this->labourId, $this->labourCrates, $this->attendanceDate);
+            $this->labourCrates = '0';
+            $this->resetPage('labourPage');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Labour work logged.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('labourCrates', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-        app(PayrollAndLabourService::class)->recordLabourWork($this->labourId, $this->labourCrates, $this->attendanceDate);
-        $this->labourCrates = '0';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Labour work logged.');
     }
 
     public function settleLabour(): void
     {
-        if (! $this->labourId) {
-            return;
+        $this->resetErrorBag();
+        $this->validate([
+            'labourId' => ['required', 'integer', 'exists:labours,id'],
+            'labourFrom' => ['required', 'date'],
+            'labourTo' => ['required', 'date', 'after_or_equal:labourFrom'],
+        ]);
+
+        try {
+            $res = app(PayrollAndLabourService::class)->settleLabourWeek($this->labourId, $this->labourFrom, $this->labourTo);
+            $this->resetPage('labourPage');
+            $this->dispatch('mandi-toast', type: 'success', message: "Settled Rs. {$res['total_amount']} for {$res['total_crates']} crates.");
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('labourFrom', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-        $res = app(PayrollAndLabourService::class)->settleLabourWeek($this->labourId, $this->labourFrom, $this->labourTo);
-        $this->dispatch('mandi-toast', type: 'success', message: "Settled Rs. {$res['total_amount']} for {$res['total_crates']} crates.");
     }
 
     protected function getViewData(): array
     {
+        $companyId = TenantContext::companyId();
+
         return [
-            'employees' => Employee::query()->where('is_active', true)->orderBy('emp_code')->get(),
-            'runs' => PayrollRun::query()->with('employee')->where('year', $this->year)->where('month', $this->month)->get(),
-            'labours' => Labour::query()->where('is_active', true)->orderBy('name')->get(),
-            'labourLogs' => LabourWorkLog::query()->with('labour')->orderByDesc('date')->limit(50)->get(),
-            'incentives' => $this->activeTab === 'incentives' ? app(PayrollAndLabourService::class)->monthlyIncentiveStatement($this->year, $this->month) : collect(),
+            'employees' => Employee::query()
+                ->where('company_id', $companyId)
+                ->where('is_active', true)
+                ->orderBy('emp_code')
+                ->get(),
+            'runs' => PayrollRun::query()
+                ->with('employee')
+                ->where('company_id', $companyId)
+                ->where('year', $this->year)
+                ->where('month', $this->month)
+                ->orderBy('id')
+                ->paginate(20, ['*'], 'payrollPage'),
+            'labours' => Labour::query()
+                ->where('company_id', $companyId)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
+            'labourLogs' => LabourWorkLog::query()
+                ->with('labour')
+                ->where('company_id', $companyId)
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->paginate(15, ['*'], 'labourPage'),
+            'incentives' => $this->activeTab === 'incentives'
+                ? app(PayrollAndLabourService::class)->monthlyIncentiveStatement($this->year, $this->month)
+                : collect(),
         ];
     }
 
