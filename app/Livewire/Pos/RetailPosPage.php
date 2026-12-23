@@ -190,7 +190,9 @@ class RetailPosPage extends Component
             return;
         }
 
-        $shift = PosShift::withoutGlobalScope('company')->find($this->shiftId);
+        $shift = PosShift::withoutGlobalScope('company')
+            ->where('company_id', TenantContext::companyId())
+            ->find($this->shiftId);
         if ($shift) {
             $this->shiftReport = app(RetailPosService::class)->getShiftReport($shift);
             $this->closingCashCounted = $this->shiftReport['expected_cash_in_drawer'];
@@ -207,7 +209,9 @@ class RetailPosPage extends Component
         }
 
         try {
-            $shift = PosShift::withoutGlobalScope('company')->findOrFail($this->shiftId);
+            $shift = PosShift::withoutGlobalScope('company')
+                ->where('company_id', TenantContext::companyId())
+                ->findOrFail($this->shiftId);
             $closed = app(RetailPosService::class)->closeShift($shift, $this->closingCashCounted, $this->cashHandoverTo ?: null);
             $this->shiftReport = app(RetailPosService::class)->getShiftReport($closed);
             $this->shiftId = null;
@@ -315,7 +319,9 @@ class RetailPosPage extends Component
 
     public function addItem(int $itemId): void
     {
-        $item = Item::withoutGlobalScope('company')->find($itemId);
+        $item = Item::withoutGlobalScope('company')
+            ->where('company_id', TenantContext::companyId())
+            ->find($itemId);
         if (! $item) {
             return;
         }
@@ -483,7 +489,9 @@ class RetailPosPage extends Component
     {
         $this->authorizeWrite();
 
-        $counter = $this->counterId ? PosCounter::withoutGlobalScope('company')->find($this->counterId) : null;
+        $counter = $this->counterId
+            ? PosCounter::withoutGlobalScope('company')->where('company_id', TenantContext::companyId())->find($this->counterId)
+            : null;
 
         try {
             $sale = app(RetailPosService::class)->recordSale([
@@ -533,7 +541,10 @@ class RetailPosPage extends Component
 
     public function recallHeld(int $saleId): void
     {
-        $sale = RetailSale::withoutGlobalScope('company')->with('lines.item')->find($saleId);
+        $sale = RetailSale::withoutGlobalScope('company')
+            ->where('company_id', TenantContext::companyId())
+            ->with('lines.item')
+            ->find($saleId);
         if (! $sale || $sale->status !== 'held') {
             return;
         }

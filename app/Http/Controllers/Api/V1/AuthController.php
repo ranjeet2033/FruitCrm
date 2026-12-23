@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\DeviceToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -16,21 +17,47 @@ class AuthController extends Controller
         $data = $request->validate([
             'mobile' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'company_code' => ['nullable', 'string', 'max:40'],
             'device_name' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $user = User::where('mobile', $data['mobile'])
-            ->orWhere('email', $data['mobile'])
-            ->first();
+        $query = User::query()->where(function ($q) use ($data): void {
+            $q->where('mobile', $data['mobile'])
+                ->orWhere('email', $data['mobile']);
+        });
 
-        if (! $user || ! $user->is_active) {
+        if (! empty($data['company_code'])) {
+            $companyId = Company::where('code', trim((string) $data['company_code']))->value('id');
+            if (! $companyId) {
+                return response()->json(['status' => 'error', 'message' => 'Invalid company code or credentials.'], 401);
+            }
+            $query->where('company_id', $companyId);
+        }
+
+        $candidates = $query->get();
+        if ($candidates->isEmpty()) {
             return response()->json(['status' => 'error', 'message' => 'Invalid credentials or inactive account.'], 401);
         }
 
-        if (! Hash::check($data['password'], $user->password)) {
-            return response()->json(['status' => 'error', 'message' => 'Invalid credentials.'], 401);
+        $matched = $candidates->filter(fn (User $u) => $u->is_active && Hash::check($data['password'], $u->password))->values();
+        if ($matched->isEmpty()) {
+            $hasInactive = $candidates->contains(fn (User $u) => ! $u->is_active);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $hasInactive ? 'Invalid credentials or inactive account.' : 'Invalid credentials.',
+            ], 401);
         }
+
+        if ($matched->count() > 1) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Multiple accounts match this mobile number. Please provide company_code or email.',
+            ], 422);
+        }
+
+        $user = $matched->first();
 
         $abilities = $this->abilitiesForUser($user);
         $deviceName = $data['device_name'] ?? 'Mandi PWA';

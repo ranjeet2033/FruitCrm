@@ -50,6 +50,12 @@ class ContextService extends BaseService
             ]);
         }
 
+        if ($user && $user->branch_id && ! $user->hasAnyRole(['Super Admin', 'Owner']) && (int) $branch->id !== (int) $user->branch_id) {
+            throw ValidationException::withMessages([
+                'branch_id' => __('messages.unauthorized_module'),
+            ]);
+        }
+
         TenantContext::setCompanyId($branch->company_id);
         TenantContext::setBranchId($branch->id);
 

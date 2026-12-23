@@ -374,7 +374,9 @@ class RetailManagementPage extends Component
         $this->authorizeWrite();
 
         try {
-            $sale = RetailSale::withoutGlobalScope('company')->findOrFail($saleId);
+            $sale = RetailSale::withoutGlobalScope('company')
+                ->where('company_id', TenantContext::companyId())
+                ->findOrFail($saleId);
             $service->updateDeliveryStatus($sale, $status);
             $this->dispatch('mandi-toast', type: 'success', message: "Delivery {$sale->bill_no} marked {$status}.");
         } catch (\Throwable $e) {
