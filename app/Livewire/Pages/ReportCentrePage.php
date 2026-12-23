@@ -109,6 +109,47 @@ class ReportCentrePage extends Component
         $pref->update(['is_favourite' => ! $pref->is_favourite]);
     }
 
+    public function updatedFromDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedToDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPartyId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedItemId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedAreaId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSalesmanId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->fromDate = now()->startOfMonth()->toDateString();
+        $this->toDate = now()->toDateString();
+        $this->partyId = null;
+        $this->itemId = null;
+        $this->areaId = null;
+        $this->salesmanId = null;
+        $this->resetPage();
+    }
+
     public function saveCurrentFilters(): void
     {
         ReportPreference::withoutGlobalScope('company')->updateOrCreate(
@@ -175,10 +216,10 @@ class ReportCentrePage extends Component
             'paginator' => $paginator,
             'totals' => $totals,
             'filters' => $filters,
-            'parties' => Party::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->limit(100)->get(),
-            'items' => Item::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->limit(100)->get(),
-            'areas' => Area::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(),
-            'salesmen' => Salesman::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(),
+            'parties' => Party::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name', 'code']),
+            'items' => Item::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name', 'code']),
+            'areas' => Area::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name']),
+            'salesmen' => Salesman::withoutGlobalScope('company')->where('company_id', $cid)->orderBy('name')->get(['id', 'name']),
         ];
     }
 
