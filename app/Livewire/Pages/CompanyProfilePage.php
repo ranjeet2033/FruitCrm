@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Services\CompanyService;
 use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -136,18 +137,54 @@ class CompanyProfilePage extends Component
         ]);
 
         unset($validated['logoUpload'], $validated['signatureUpload']);
+        $validated['mandi_licence_expiry'] = filled($this->mandi_licence_expiry) ? $this->mandi_licence_expiry : null;
 
-        if ($this->logoUpload) {
-            $validated['logo'] = $this->logoUpload->store('company/logos', 'public');
-            $this->existingLogo = $validated['logo'];
+        try {
+            if ($this->logoUpload) {
+                $validated['logo'] = $this->logoUpload->store('company/logos', 'public');
+                $this->existingLogo = $validated['logo'];
+            }
+            if ($this->signatureUpload) {
+                $validated['signature'] = $this->signatureUpload->store('company/signatures', 'public');
+                $this->existingSignature = $validated['signature'];
+            }
+
+            $companyService->updateProfile($company, $validated);
+            $this->logoUpload = null;
+            $this->signatureUpload = null;
+            $this->dispatch('mandi-toast', type: 'success', message: __('m01.company_profile_saved'));
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('save', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-        if ($this->signatureUpload) {
-            $validated['signature'] = $this->signatureUpload->store('company/signatures', 'public');
-            $this->existingSignature = $validated['signature'];
+    }
+
+    public function removeLogo(CompanyService $companyService): void
+    {
+        $company = $this->resolveCompany();
+        if (! $company) {
+            return;
         }
 
-        $companyService->updateProfile($company, $validated);
-        $this->dispatch('mandi-toast', type: 'success', message: __('m01.company_profile_saved'));
+        $companyService->updateProfile($company, ['logo' => null]);
+        $this->existingLogo = null;
+        $this->logoUpload = null;
+        $this->dispatch('mandi-toast', type: 'success', message: 'Company logo removed.');
+    }
+
+    public function removeSignature(CompanyService $companyService): void
+    {
+        $company = $this->resolveCompany();
+        if (! $company) {
+            return;
+        }
+
+        $companyService->updateProfile($company, ['signature' => null]);
+        $this->existingSignature = null;
+        $this->signatureUpload = null;
+        $this->dispatch('mandi-toast', type: 'success', message: 'Company signature removed.');
     }
 
     public function render(): View
