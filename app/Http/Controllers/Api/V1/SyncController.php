@@ -21,6 +21,7 @@ use App\Services\SaleService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SyncController extends Controller
 {
@@ -142,11 +143,15 @@ class SyncController extends Controller
     public function createChallan(Request $request, ChallanService $challanService): JsonResponse
     {
         $this->authorizeApi($request, 'challans:create', 'inward.create');
+        $cid = TenantContext::companyId();
         $data = $request->validate([
             'date' => ['required', 'date'],
-            'vehicle_id' => ['nullable', 'integer'],
+            'vehicle_id' => ['nullable', 'integer', Rule::exists('vehicles', 'id')->where('company_id', $cid)],
             'driver_name' => ['nullable', 'string'],
             'lines' => ['required', 'array', 'min:1'],
+            'lines.*.supplier_id' => ['required', 'integer', Rule::exists('parties', 'id')->where('company_id', $cid)],
+            'lines.*.item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('company_id', $cid)],
+            'lines.*.store_id' => ['required', 'integer', Rule::exists('stores', 'id')->where('company_id', $cid)],
         ]);
 
         $challan = $challanService->saveChallan([
@@ -155,7 +160,7 @@ class SyncController extends Controller
             'date' => $data['date'],
             'vehicle_id' => $data['vehicle_id'] ?? null,
             'driver_name' => $data['driver_name'] ?? null,
-        ], $data['lines']);
+        ], $request->input('lines', []));
 
         return response()->json(['status' => 'ok', 'data' => ['id' => $challan->id, 'challan_no' => $challan->challan_no]], 201);
     }
@@ -163,9 +168,10 @@ class SyncController extends Controller
     public function createSale(Request $request, SaleService $saleService): JsonResponse
     {
         $this->authorizeApi($request, 'sales:create', 'sales.create');
+        $cid = TenantContext::companyId();
         $data = $request->validate([
             'date' => ['required', 'date'],
-            'customer_id' => ['nullable', 'integer'],
+            'customer_id' => ['nullable', 'integer', Rule::exists('parties', 'id')->where('company_id', $cid)],
             'payment_mode' => ['nullable', 'string'],
             'lines' => ['required', 'array', 'min:1'],
         ]);
@@ -182,9 +188,10 @@ class SyncController extends Controller
     public function createReceipt(Request $request, CollectionService $collectionService): JsonResponse
     {
         $this->authorizeApi($request, 'receipts:create', 'collection.create');
+        $cid = TenantContext::companyId();
         $data = $request->validate([
             'date' => ['required', 'date'],
-            'party_id' => ['required', 'integer'],
+            'party_id' => ['required', 'integer', Rule::exists('parties', 'id')->where('company_id', $cid)],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'mode' => ['nullable', 'string'],
             'gps_lat' => ['nullable', 'numeric'],
@@ -216,16 +223,20 @@ class SyncController extends Controller
                 'version' => '1.0.0',
             ],
             'paths' => [
-                '/api/v1/auth/login' => ['post' => ['summary' => 'Login with mobile + password/OTP']],
-                '/api/v1/masters/{type}' => ['get' => ['summary' => 'Incremental master sync (?updated_since=)']],
+                '/api/v1/openapi.json' => ['get' => ['summary' => 'OpenAPI 3.0.3 specification']],
+                '/api/v1/auth/login' => ['post' => ['summary' => 'Login with mobile/email + password']],
+                '/api/v1/auth/logout' => ['post' => ['summary' => 'Logout and revoke current Sanctum token']],
+                '/api/v1/devices' => ['get' => ['summary' => 'List registered devices for authenticated user']],
+                '/api/v1/devices/{id}' => ['delete' => ['summary' => 'Revoke a device and its Sanctum token']],
+                '/api/v1/push/register' => ['post' => ['summary' => 'Register FCM/WebPush token']],
+                '/api/v1/masters/{type}' => ['get' => ['summary' => 'Incremental master sync (items, parties, areas, vehicles) (?updated_since=)']],
+                '/api/v1/dashboard/summary' => ['get' => ['summary' => 'Owner dashboard KPIs']],
+                '/api/v1/stock/lots' => ['get' => ['summary' => 'Open lots stock']],
+                '/api/v1/customers/{party}/ledger' => ['get' => ['summary' => 'Customer ledger & crate balance']],
+                '/api/v1/pattis/{patti}' => ['get' => ['summary' => 'Patti details']],
                 '/api/v1/challans' => ['post' => ['summary' => 'Create challan (Idempotent)']],
                 '/api/v1/sales' => ['post' => ['summary' => 'Create sale (Idempotent)']],
                 '/api/v1/receipts' => ['post' => ['summary' => 'Create receipt (Idempotent)']],
-                '/api/v1/customers/{party}/ledger' => ['get' => ['summary' => 'Customer ledger & crate balance']],
-                '/api/v1/dashboard/summary' => ['get' => ['summary' => 'Owner dashboard KPIs']],
-                '/api/v1/stock/lots' => ['get' => ['summary' => 'Open lots stock']],
-                '/api/v1/pattis/{patti}' => ['get' => ['summary' => 'Patti details']],
-                '/api/v1/push/register' => ['post' => ['summary' => 'Register FCM/WebPush token']],
             ],
         ]);
     }

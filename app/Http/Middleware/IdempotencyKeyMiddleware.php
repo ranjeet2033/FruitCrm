@@ -18,11 +18,19 @@ class IdempotencyKeyMiddleware
         }
 
         $cid = TenantContext::companyId() ?? (int) ($request->user()?->company_id ?? 0);
+        $endpoint = $request->path();
         $existing = ApiIdempotencyKey::where('company_id', $cid)
             ->where('idempotency_key', $key)
             ->first();
 
         if ($existing) {
+            if ($existing->endpoint !== $endpoint) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Idempotency key already used for a different endpoint.',
+                ], 409);
+            }
+
             return response()->json($existing->response_body ?? [], $existing->response_status);
         }
 
@@ -30,14 +38,18 @@ class IdempotencyKeyMiddleware
 
         if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
             $decoded = json_decode((string) $response->getContent(), true);
-            ApiIdempotencyKey::create([
-                'company_id' => $cid,
-                'user_id' => $request->user()?->id,
-                'idempotency_key' => $key,
-                'endpoint' => $request->path(),
-                'response_status' => $response->getStatusCode(),
-                'response_body' => is_array($decoded) ? $decoded : ['raw' => $response->getContent()],
-            ]);
+            ApiIdempotencyKey::firstOrCreate(
+                [
+                    'company_id' => $cid,
+                    'idempotency_key' => $key,
+                ],
+                [
+                    'user_id' => $request->user()?->id,
+                    'endpoint' => $endpoint,
+                    'response_status' => $response->getStatusCode(),
+                    'response_body' => is_array($decoded) ? $decoded : ['raw' => $response->getContent()],
+                ]
+            );
         }
 
         return $response;
