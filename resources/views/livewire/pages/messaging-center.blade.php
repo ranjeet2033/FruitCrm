@@ -49,7 +49,8 @@
                 <button type="button" wire:click="saveTemplate" class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold">Save Template</button>
             </div>
             <textarea wire:model="tplBody" rows="2" placeholder="नमस्ते {party_name}, आपका बकाया Rs {amount} है।" class="w-full rounded-lg border-gray-300 text-sm"></textarea>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Name</th><th class="p-2 text-left">Code</th><th class="p-2 text-left">Lang</th><th class="p-2 text-left">Body</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($templates as $t)
@@ -57,6 +58,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @elseif ($activeTab === 'logs')
         <div class="bg-white p-4 rounded-xl border space-y-3">
@@ -66,7 +68,8 @@
                 <option value="sent">Sent</option>
                 <option value="failed">Failed</option>
             </select>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Party</th><th class="p-2 text-left">Channel</th><th class="p-2 text-left">Recipient</th><th class="p-2 text-left">Status</th><th class="p-2 text-right">Action</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($logs as $l)
@@ -84,6 +87,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @else
         <div class="bg-white p-4 rounded-xl border space-y-4">
@@ -93,7 +97,8 @@
                 <input type="text" wire:model="optoutReason" placeholder="Reason" class="rounded-lg border-gray-300 text-sm" />
                 <button type="button" wire:click="addOptout" class="px-3 py-2 rounded-lg bg-rose-600 text-white text-sm font-bold">{{ __('m23.add_optout') }}</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Party</th><th class="p-2 text-left">Channel</th><th class="p-2 text-left">Reason</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($optouts as $o)
@@ -101,6 +106,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @endif
 </div>

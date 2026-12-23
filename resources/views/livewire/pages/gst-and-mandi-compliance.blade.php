@@ -37,7 +37,8 @@
 
             <div class="bg-white p-4 rounded-xl border">
                 <h3 class="font-bold mb-2">HSN Summary</h3>
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto">
+<table class="w-full text-sm">
                     <thead class="bg-gray-50"><tr><th class="p-2 text-left">HSN</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right">Taxable</th><th class="p-2 text-right">CGST</th><th class="p-2 text-right">SGST</th><th class="p-2 text-right">IGST</th></tr></thead>
                     <tbody class="divide-y">
                         @foreach ($gstr1['hsn'] as $h)
@@ -45,11 +46,13 @@
                         @endforeach
                     </tbody>
                 </table>
+</div>
             </div>
         </div>
     @elseif ($activeTab === 'einvoice')
         <div class="bg-white p-4 rounded-xl border">
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Type</th><th class="p-2 text-left">Doc No</th><th class="p-2 text-left">Status</th><th class="p-2 text-left">IRN / EWB</th><th class="p-2 text-right">Action</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($gspLogs as $log)
@@ -67,6 +70,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @elseif ($activeTab === 'tds')
         <div class="bg-white p-4 rounded-xl border space-y-4">
@@ -83,7 +87,8 @@
                 <input type="number" step="0.01" wire:model="tdsGrossAmount" placeholder="Gross Amount" class="rounded-lg border-gray-300 text-sm" />
                 <button type="button" wire:click="saveTdsDeduction" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">Deduct TDS</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Date</th><th class="p-2 text-left">Party</th><th class="p-2 text-left">Section</th><th class="p-2 text-right">Gross</th><th class="p-2 text-right">TDS</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($tdsDeductions as $d)
@@ -91,6 +96,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @elseif ($activeTab === 'mandi')
         <div class="bg-white p-4 rounded-xl border space-y-3">
@@ -98,7 +104,8 @@
                 <div class="font-bold">{{ $mandiReturn['template'] }} ({{ $mandiReturn['state'] }}) — Total Fee: Rs {{ money($mandiReturn['total_fee']) }}</div>
                 <a href="{{ route('tax.export.enam-csv', ['from' => $fromDate, 'to' => $toDate]) }}" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">{{ __('m19_m20.download_enam_csv') }}</a>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>@foreach ($mandiReturn['columns'] as $col) <th class="p-2 text-left">{{ $col }}</th> @endforeach</tr></thead>
                 <tbody class="divide-y">
                     @foreach ($mandiReturn['rows'] as $row)
@@ -106,6 +113,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @else
         <div class="bg-white p-4 rounded-xl border space-y-4">
@@ -121,7 +129,8 @@
                 <input type="number" wire:model="licenceReminderDays" class="rounded-lg border-gray-300 text-sm" />
                 <button type="button" wire:click="saveLicence" class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold">Save Licence</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Type</th><th class="p-2 text-left">No</th><th class="p-2 text-left">Expiry</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($licences as $lic)
@@ -129,6 +138,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @endif
 </div>

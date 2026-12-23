@@ -42,7 +42,8 @@
                 <div class="text-sm text-gray-700">{{ __('m26_m28.restore_guide') }}</div>
                 <button type="button" wire:click="runManualBackup" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">{{ __('m26_m28.run_backup_now') }}</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">File</th><th class="p-2 text-left">Disk</th><th class="p-2 text-left">Status</th><th class="p-2 text-right">Size (bytes)</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($backupLogs as $b)
@@ -50,6 +51,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @elseif ($activeTab === 'branch')
         <div class="bg-white p-4 rounded-xl border space-y-4">
@@ -61,7 +63,8 @@
                 <input type="number" step="0.01" wire:model="transferAmount" placeholder="Settlement Rs" class="rounded-lg border-gray-300 text-sm" />
                 <button type="button" wire:click="saveInterBranchTransfer" class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold">Transfer &amp; Settle</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">No</th><th class="p-2 text-left">From</th><th class="p-2 text-left">To</th><th class="p-2 text-left">Item</th><th class="p-2 text-right">Settlement</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($transfers as $t)
@@ -69,6 +72,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @elseif ($activeTab === 'ai')
         <div class="bg-white p-4 rounded-xl border space-y-3">
@@ -89,7 +93,8 @@
                 <input type="number" wire:model="maxDevices" placeholder="Max Devices" class="rounded-lg border-gray-300 text-sm" />
                 <button type="button" wire:click="activateLicence" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">Activate</button>
             </div>
-            <table class="w-full text-sm">
+            <div class="overflow-x-auto">
+<table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr><th class="p-2 text-left">Key</th><th class="p-2 text-left">Expiry</th><th class="p-2 text-left">Offline Token</th></tr></thead>
                 <tbody class="divide-y">
                     @foreach ($licences as $lic)
@@ -97,6 +102,7 @@
                     @endforeach
                 </tbody>
             </table>
+</div>
         </div>
     @endif
 </div>

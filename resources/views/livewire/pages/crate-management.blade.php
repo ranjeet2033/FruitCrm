@@ -79,7 +79,8 @@
                     </div>
                 </div>
                 @if($ownStocks->isNotEmpty())
-                    <table class="w-full text-xs">
+                    <div class="overflow-x-auto">
+<table class="w-full text-xs">
                         <thead><tr class="bg-gray-50 dark:bg-gray-800"><th class="p-1.5 text-left">{{ __('m10.crate_type') }}</th><th class="p-1.5 text-right">Total</th><th class="p-1.5 text-right">Godown</th><th class="p-1.5 text-right">Parties</th><th class="p-1.5 text-right">Lost</th></tr></thead>
                         <tbody>
                             @foreach($ownStocks as $os)
@@ -87,6 +88,7 @@
                             @endforeach
                         </tbody>
                     </table>
+</div>
                 @endif
             </div>
 

@@ -98,7 +98,7 @@
     }
 
     :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
         select:not(.fi-select-input),
         textarea
     ):hover {
@@ -106,7 +106,7 @@
     }
 
     :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
         select:not(.fi-select-input),
         textarea
     ):focus {
@@ -116,7 +116,7 @@
     }
 
     :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
         select:not(.fi-select-input),
         textarea
     ):disabled {
@@ -126,7 +126,7 @@
     }
 
     .dark :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
         select:not(.fi-select-input),
         textarea
     ) {
@@ -136,7 +136,7 @@
     }
 
     .dark :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not(.fi-input),
+        input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not(.fi-input),
         select:not(.fi-select-input),
         textarea
     ):focus {
@@ -150,6 +150,32 @@
         accent-color: #059669;
         border-radius: 0.3rem;
         cursor: pointer;
+    }
+
+    /* Unified School-Management / Business ERP Table & Card Polish across all pages */
+    main button,
+    main [type='button'],
+    main [type='submit'] {
+        cursor: pointer;
+    }
+
+    main table thead th {
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    main table tbody tr {
+        transition: background-color 120ms ease;
+    }
+
+    main table tbody tr:hover {
+        background-color: rgba(16, 185, 129, 0.04);
+    }
+
+    .dark main table tbody tr:hover {
+        background-color: rgba(30, 41, 59, 0.6);
     }
 }
 
