@@ -61,14 +61,22 @@ class SalesmenPage extends Component
         $this->showForm = true;
     }
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function save(): void
     {
+        $perm = $this->editingId ? 'masters.update' : 'masters.create';
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
         $data = $this->validate([
             'type' => ['required', 'in:salesman,broker'],
             'name' => ['required', 'string', 'max:120'],
             'mobile' => ['nullable', 'regex:/^[0-9+\-\s().]{10,20}$/'],
             'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'user_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where(fn ($q) => \App\Support\TenantContext::companyId() ? $q->where('company_id', \App\Support\TenantContext::companyId()) : $q)],
             'is_active' => ['boolean'],
         ], [
             'mobile.regex' => 'Enter a valid 10 to 15 digit mobile number.',
@@ -89,6 +97,8 @@ class SalesmenPage extends Component
 
     public function toggleActive(int $id): void
     {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
         $s = Salesman::query()->findOrFail($id);
         $s->update(['is_active' => ! (bool) $s->is_active]);
         $this->dispatch('mandi-toast', type: 'success', message: 'Status updated.');
@@ -102,9 +112,15 @@ class SalesmenPage extends Component
             $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('mobile', 'like', $term));
         }
 
+        $cid = \App\Support\TenantContext::companyId();
+
         return view('livewire.masters.salesmen-page', [
             'salesmen' => $query->latest('id')->paginate(15),
-            'users' => User::query()->where('is_active', true)->orderBy('name')->get(),
+            'users' => User::query()
+                ->when($cid, fn ($q) => $q->where('company_id', $cid))
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 }

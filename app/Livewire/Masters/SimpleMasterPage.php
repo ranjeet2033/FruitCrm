@@ -101,6 +101,8 @@ class SimpleMasterPage extends Component
 
     public function save(): void
     {
+        $this->authorizeWrite($this->editingId ? 'update' : 'create');
+
         $config = $this->currentConfig();
         /** @var class-string<Model> $modelClass */
         $modelClass = $config['model'];
@@ -159,6 +161,8 @@ class SimpleMasterPage extends Component
 
     public function toggleActive(int $id): void
     {
+        $this->authorizeWrite('update');
+
         $config = $this->currentConfig();
         /** @var class-string<Model> $modelClass */
         $modelClass = $config['model'];
@@ -184,6 +188,8 @@ class SimpleMasterPage extends Component
 
     public function createQuickRoute(): void
     {
+        $this->authorizeWrite('create');
+
         $data = $this->validate([
             'newRouteName' => ['required', 'string', 'max:120'],
         ]);
@@ -197,6 +203,22 @@ class SimpleMasterPage extends Component
         $this->newRouteName = '';
         $this->showQuickRoute = false;
         $this->dispatch('mandi-toast', type: 'success', message: "Route '{$route->name}' added.");
+    }
+
+    protected function authorizeWrite(string $action): void
+    {
+        $user = auth()->user();
+        $isAccounts = in_array($this->type, ['accounts', 'account-groups'], true);
+        $prefix = $isAccounts ? 'accounts' : 'masters';
+
+        abort_unless(
+            $user && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can("{$prefix}.manage")
+                || $user->can("{$prefix}.{$action}")
+            ),
+            403
+        );
     }
 
     protected function resetForm(): void
