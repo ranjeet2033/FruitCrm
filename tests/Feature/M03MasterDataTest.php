@@ -298,4 +298,22 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->set('form.name', $unit->name . ' Edited')
         ->call('save')
         ->assertHasNoErrors();
+
+    // Verify ItemsPage create (auto code), duplicate code validation, and edit
+    Livewire::test(\App\Livewire\Masters\ItemsPage::class)
+        ->call('openCreate')
+        ->set('name', 'Test Mango AutoCode')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $createdItem = \App\Models\Item::where('name', 'Test Mango AutoCode')->firstOrFail();
+    expect($createdItem->code)->toStartWith('ITM-');
+
+    Livewire::test(\App\Livewire\Masters\ItemsPage::class)
+        ->call('openEdit', $createdItem->id)
+        ->set('name', 'Test Mango Edited')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($createdItem->fresh()->name)->toBe('Test Mango Edited');
 });

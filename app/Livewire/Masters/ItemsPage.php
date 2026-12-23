@@ -7,7 +7,9 @@ namespace App\Livewire\Masters;
 use App\Models\Item;
 use App\Models\ItemGroup;
 use App\Models\Unit;
+use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -59,7 +61,7 @@ class ItemsPage extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('masters.view'), 403);
+        abort_unless(auth()->user()?->can('masters.view') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
     }
 
     public function updatingSearch(): void
@@ -72,22 +74,16 @@ class ItemsPage extends Component
         $this->resetPage();
     }
 
+    public function updatingStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function openCreate(): void
     {
-        $this->reset([
-            'editingId', 'name', 'name_hindi', 'code', 'group_id', 'base_unit_id',
-            'hsn_code',
-        ]);
-        $this->gst_percent = '0';
-        $this->taxability = 'exempt';
-        $this->default_commission_percent = '0';
-        $this->default_commission_per_crate = '0';
-        $this->default_pack_kg = '20';
-        $this->default_tare_kg = '1.5';
-        $this->mandi_fee_applicable = true;
-        $this->is_fruit = false;
-        $this->is_active = true;
+        $this->resetForm();
         $this->showForm = true;
+        $this->dispatch('scroll-to-item-form');
     }
 
     public function openEdit(int $id): void
@@ -112,14 +108,27 @@ class ItemsPage extends Component
         $this->is_fruit = (bool) $item->is_fruit;
         $this->is_active = (bool) $item->is_active;
         $this->showForm = true;
+        $this->dispatch('scroll-to-item-form');
     }
 
-    public function save(): void
+    public function save(bool $saveAndNew = false): void
     {
+        $perm = $this->editingId ? 'masters.update' : 'masters.create';
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        $companyId = TenantContext::companyId();
+        $this->code = strtoupper(trim($this->code));
+
+        $uniqueCodeRule = Rule::unique('items', 'code')
+            ->where(fn ($q) => $companyId ? $q->where('company_id', $companyId) : $q);
+        if ($this->editingId) {
+            $uniqueCodeRule->ignore($this->editingId);
+        }
+
         $data = $this->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'name_hindi' => ['nullable', 'string', 'max:120'],
-            'code' => ['nullable', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:150'],
+            'name_hindi' => ['nullable', 'string', 'max:150'],
+            'code' => ['nullable', 'string', 'max:30', $uniqueCodeRule],
             'group_id' => ['nullable', 'integer', 'exists:item_groups,id'],
             'base_unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'hsn_code' => ['nullable', 'string', 'max:20'],
@@ -134,6 +143,16 @@ class ItemsPage extends Component
             'is_active' => ['boolean'],
         ]);
 
+        $data['name'] = trim($data['name']);
+        $data['name_hindi'] = trim((string) ($data['name_hindi'] ?? '')) ?: null;
+        $data['hsn_code'] = trim((string) ($data['hsn_code'] ?? '')) ?: null;
+        $data['group_id'] = $data['group_id'] ?: null;
+        $data['base_unit_id'] = $data['base_unit_id'] ?: null;
+
+        if (empty($data['code'])) {
+            $data['code'] = $this->generateUniqueCode($companyId);
+        }
+
         if ($this->editingId) {
             Item::query()->findOrFail($this->editingId)->update($data);
             $msg = 'Item updated successfully.';
@@ -142,16 +161,53 @@ class ItemsPage extends Component
             $msg = 'Item created successfully.';
         }
 
-        $this->showForm = false;
-        $this->editingId = null;
+        $this->resetForm();
+        $this->showForm = $saveAndNew;
         $this->dispatch('mandi-toast', type: 'success', message: $msg);
     }
 
     public function toggleActive(int $id): void
     {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
         $item = Item::query()->findOrFail($id);
         $item->update(['is_active' => ! (bool) $item->is_active]);
         $this->dispatch('mandi-toast', type: 'success', message: 'Item status updated.');
+    }
+
+    protected function resetForm(): void
+    {
+        $this->reset([
+            'editingId', 'name', 'name_hindi', 'code', 'group_id', 'base_unit_id',
+            'hsn_code',
+        ]);
+        $this->gst_percent = '0';
+        $this->taxability = 'exempt';
+        $this->default_commission_percent = '0';
+        $this->default_commission_per_crate = '0';
+        $this->default_pack_kg = '20';
+        $this->default_tare_kg = '1.5';
+        $this->mandi_fee_applicable = true;
+        $this->is_fruit = false;
+        $this->is_active = true;
+    }
+
+    protected function generateUniqueCode(?int $companyId): string
+    {
+        $next = (int) Item::withTrashed()
+            ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->count() + 1;
+
+        do {
+            $candidate = 'ITM-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $exists = Item::withTrashed()
+                ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
+                ->where('code', $candidate)
+                ->exists();
+            $next++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     public function render(): View
