@@ -77,4 +77,8 @@ return [
     'held_success' => 'Bill :no put on hold.',
     'cancelled_success' => 'Bill :no cancelled.',
     'no_sales_found' => 'No sales found for the selected filters.',
+    'invalid_line_values' => 'Line #:line has invalid negative quantity/weight or rate (rate must be > 0).',
+    'negative_amounts_not_allowed' => 'Negative discounts, charges, payments, or crate quantities are not allowed.',
+    'cannot_edit_cancelled_sale' => 'Cancelled bill :no cannot be edited.',
+    'duplicate_bill_no' => 'Bill number :no already exists.',
 ];

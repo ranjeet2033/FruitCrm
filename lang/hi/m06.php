@@ -77,4 +77,8 @@ return [
     'held_success' => 'बिल :no होल्ड पर रखा गया।',
     'cancelled_success' => 'बिल :no रद्द हो गया।',
     'no_sales_found' => 'कोई बिक्री बिल नहीं मिला।',
+    'invalid_line_values' => 'पंक्ति #:line में मात्रा, वजन या दर गलत है (दर 0 से अधिक होनी चाहिए)।',
+    'negative_amounts_not_allowed' => 'नकारात्मक छूट, खर्च, भुगतान या क्रेट संख्या की अनुमति नहीं है।',
+    'cannot_edit_cancelled_sale' => 'रद्द बिल :no में बदलाव नहीं किया जा सकता।',
+    'duplicate_bill_no' => 'बिल नंबर :no पहले से मौजूद है।',
 ];

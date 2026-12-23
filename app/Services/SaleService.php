@@ -58,6 +58,42 @@ class SaleService extends BaseService
             throw ValidationException::withMessages(['lines' => __('m06.at_least_one_line')]);
         }
 
+        if ((float) ($header['discount'] ?? 0) < 0 || (float) ($header['paid_amount'] ?? 0) < 0) {
+            throw ValidationException::withMessages(['discount' => __('m06.negative_amounts_not_allowed')]);
+        }
+
+        foreach ($lines as $idx => $l) {
+            if (empty($l['item_id'])) {
+                continue;
+            }
+            $q = (float) ($l['qty'] ?? 0);
+            $w = (float) ($l['weight'] ?? 0);
+            $r = (float) ($l['rate'] ?? 0);
+            if ($q < 0 || $w < 0 || $r < 0 || (! $hold && $r <= 0)) {
+                throw ValidationException::withMessages([
+                    "lines.{$idx}.rate" => __('m06.invalid_line_values', ['line' => $idx + 1]),
+                ]);
+            }
+        }
+
+        foreach ($charges as $cIdx => $ch) {
+            if (! empty($ch['charge_id']) && (float) ($ch['amount'] ?? 0) < 0) {
+                throw ValidationException::withMessages(["charges.{$cIdx}.amount" => __('m06.negative_amounts_not_allowed')]);
+            }
+        }
+
+        foreach ($payments as $pIdx => $pmt) {
+            if ((float) ($pmt['amount'] ?? 0) < 0) {
+                throw ValidationException::withMessages(["payments.{$pIdx}.amount" => __('m06.negative_amounts_not_allowed')]);
+            }
+        }
+
+        foreach ($crateIssues as $ciIdx => $ci) {
+            if (! empty($ci['crate_type_id']) && (float) ($ci['qty'] ?? 0) < 0) {
+                throw ValidationException::withMessages(["crateIssues.{$ciIdx}.qty" => __('m06.negative_amounts_not_allowed')]);
+            }
+        }
+
         return $this->transaction(function () use (
             $header,
             $validLines,
@@ -137,6 +173,12 @@ class SaleService extends BaseService
                     ->with('lines')
                     ->lockForUpdate()
                     ->findOrFail($existing->id);
+
+                if ($existing->status === SaleStatus::CANCELLED) {
+                    throw ValidationException::withMessages([
+                        'sale' => __('m06.cannot_edit_cancelled_sale', ['no' => $existing->bill_no]),
+                    ]);
+                }
 
                 $this->assertPeriodOpen($existing->date, $companyId, $branchId);
 
@@ -243,6 +285,15 @@ class SaleService extends BaseService
                 ?? (! empty($header['bill_no'])
                     ? (string) $header['bill_no']
                     : NumberSeries::next(DocumentType::SALE, $companyId, $branchId, $fy->id));
+
+            if (! $existing && Sale::withoutGlobalScope('company')
+                ->where('company_id', $companyId)
+                ->where('bill_no', $billNo)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'bill_no' => __('m06.duplicate_bill_no', ['no' => $billNo]),
+                ]);
+            }
 
             $status = $hold ? SaleStatus::HELD : SaleStatus::ACTIVE;
 
@@ -407,6 +458,7 @@ class SaleService extends BaseService
     protected function reverseSaleStockAndVouchers(Sale $sale, string $reason): void
     {
         app(PostingService::class)->cancelSourceVouchers($sale, $reason);
+        app(CrateService::class)->reverseSaleCrates($sale);
 
         $lineIds = $sale->lines->pluck('id')->all();
         if ($lineIds !== []) {

@@ -93,10 +93,7 @@ class CrateService extends BaseService
     public function issueToCustomer(Sale $sale, iterable $crateIssues = []): void
     {
         $this->transaction(function () use ($sale, $crateIssues): void {
-            CrateTransaction::withoutGlobalScope('company')
-                ->where('ref_type', Sale::class)
-                ->where('ref_id', $sale->id)
-                ->delete();
+            $this->reverseSaleCrates($sale);
 
             foreach ($crateIssues as $issue) {
                 if ((float) $issue->qty <= 0) {
@@ -116,6 +113,41 @@ class CrateService extends BaseService
                     'ref_id' => $sale->id,
                     'remarks' => "Sale Bill {$sale->bill_no}",
                 ]);
+            }
+        });
+    }
+
+    /**
+     * Reverse crate transactions and own crate stock balances linked to a sale bill.
+     */
+    public function reverseSaleCrates(Sale $sale): void
+    {
+        $this->transaction(function () use ($sale): void {
+            $existingTx = CrateTransaction::withoutGlobalScope('company')
+                ->where('ref_type', Sale::class)
+                ->where('ref_id', $sale->id)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($existingTx as $tx) {
+                $crateType = CrateType::withoutGlobalScope('company')->find($tx->crate_type_id);
+                if ($crateType && $crateType->is_own && $tx->transaction_type === CrateTransactionType::ISSUE) {
+                    $stock = CrateStock::withoutGlobalScope('company')
+                        ->where('company_id', $tx->company_id)
+                        ->where('crate_type_id', $tx->crate_type_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($stock) {
+                        $issued = number_format((float) $tx->issued, 3, '.', '');
+                        $stock->update([
+                            'in_godown_qty' => bcadd((string) $stock->in_godown_qty, $issued, 3),
+                            'with_parties_qty' => bcsub((string) $stock->with_parties_qty, $issued, 3),
+                        ]);
+                    }
+                }
+
+                $tx->delete();
             }
         });
     }
