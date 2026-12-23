@@ -12,8 +12,23 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ComplianceExportController extends Controller
 {
+    protected function authorizeExport(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('gst_compliance.export')
+                || $user->can('gst_compliance.view')
+                || $user->can('accounts.view')
+            ),
+            403
+        );
+    }
+
     public function gstr1Json(Request $request, TaxExportService $exportService)
     {
+        $this->authorizeExport();
         $from = $request->query('from', now()->startOfMonth()->toDateString());
         $to = $request->query('to', now()->toDateString());
         $data = $exportService->generateGstr1Data($from, $to);
@@ -25,6 +40,7 @@ class ComplianceExportController extends Controller
 
     public function gstr3bJson(Request $request, TaxExportService $exportService)
     {
+        $this->authorizeExport();
         $from = $request->query('from', now()->startOfMonth()->toDateString());
         $to = $request->query('to', now()->toDateString());
         $data = $exportService->generateGstr3bData($from, $to);
@@ -36,6 +52,7 @@ class ComplianceExportController extends Controller
 
     public function enamCsv(Request $request, TaxExportService $exportService)
     {
+        $this->authorizeExport();
         $from = $request->query('from', now()->startOfMonth()->toDateString());
         $to = $request->query('to', now()->toDateString());
         $csv = $exportService->generateEnamCsv($from, $to);
@@ -48,6 +65,7 @@ class ComplianceExportController extends Controller
 
     public function tallyXml(Request $request, TaxExportService $exportService)
     {
+        $this->authorizeExport();
         $from = $request->query('from', now()->startOfMonth()->toDateString());
         $to = $request->query('to', now()->toDateString());
         $xml = $exportService->generateTallyXml($from, $to);
@@ -60,6 +78,7 @@ class ComplianceExportController extends Controller
 
     public function caExcelPack(Request $request, TaxExportService $exportService)
     {
+        $this->authorizeExport();
         $from = $request->query('from', now()->startOfMonth()->toDateString());
         $to = $request->query('to', now()->toDateString());
         $pack = $exportService->getCaPackData($from, $to);

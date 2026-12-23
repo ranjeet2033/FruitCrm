@@ -12,8 +12,25 @@ use Illuminate\Http\Request;
 
 class RetailPosPrintController extends Controller
 {
+    protected function authorizePrint(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('retail_pos.print')
+                || $user->can('retail_pos.view')
+                || $user->can('sales.print')
+                || $user->can('sales.view')
+            ),
+            403
+        );
+    }
+
     public function receipt(RetailSale $sale, string $format = '80mm', PrintService $printService)
     {
+        $this->authorizePrint();
+        abort_unless((int) $sale->company_id === (int) TenantContext::companyId(), 403);
         $sale->load(['lines.item', 'customer', 'counter', 'shift.cashier']);
         $company = Company::find($sale->company_id);
 
@@ -31,6 +48,7 @@ class RetailPosPrintController extends Controller
 
     public function rateBoard(Request $request)
     {
+        $this->authorizePrint();
         $date = $request->query('date', now()->toDateString());
         $cid = TenantContext::companyId();
         $company = Company::find($cid);

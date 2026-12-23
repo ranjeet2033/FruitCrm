@@ -10,6 +10,7 @@ use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -52,7 +53,7 @@ class UsersPage extends Component
     public function mount(): void
     {
         $user = auth()->user();
-        abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('users.view') || $user->can('settings.view')), 403);
+        abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('users.view') || $user->can('staff.view')), 403);
     }
 
     public function updatedSearch(): void
@@ -104,12 +105,17 @@ class UsersPage extends Component
 
     public function save(): void
     {
+        $actor = auth()->user();
+        $perm = $this->editingId ? 'users.update' : 'users.create';
+        abort_unless($actor && ($actor->hasAnyRole(['Super Admin', 'Owner']) || $actor->can($perm) || $actor->can('staff.manage')), 403);
+
         $this->resetErrorBag();
+        $cid = TenantContext::companyId();
         $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email' . ($this->editingId ? ',' . $this->editingId : '')],
             'mobile' => ['nullable', 'string', 'max:20'],
-            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where(fn ($q) => $cid ? $q->where('company_id', $cid) : $q)],
             'role' => ['required', 'string', 'exists:roles,name'],
             'language' => ['required', 'in:en,hi'],
             'is_active' => ['boolean'],
@@ -118,7 +124,10 @@ class UsersPage extends Component
         ];
 
         $data = $this->validate($rules);
-        $cid = TenantContext::companyId();
+
+        if ($data['role'] === 'Super Admin' && ! $actor->hasRole('Super Admin')) {
+            abort(403, 'Only Super Admin can assign the Super Admin role.');
+        }
 
         $payload = [
             'company_id' => $cid,
@@ -164,6 +173,9 @@ class UsersPage extends Component
 
     public function toggleActive(int $id): void
     {
+        $actor = auth()->user();
+        abort_unless($actor && ($actor->hasAnyRole(['Super Admin', 'Owner']) || $actor->can('users.update') || $actor->can('staff.manage')), 403);
+
         try {
             $cid = TenantContext::companyId();
             $u = User::query()
