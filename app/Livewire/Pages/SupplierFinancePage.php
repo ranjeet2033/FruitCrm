@@ -10,18 +10,24 @@ use App\Models\Patti;
 use App\Models\SupplierAdvance;
 use App\Models\SupplierLoan;
 use App\Services\SupplierFinanceService;
+use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('layouts.app')]
 class SupplierFinancePage extends Component
 {
+    use WithPagination;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-currency-rupee';
 
-        protected string $view = 'livewire.pages.supplier-finance';
+    protected string $view = 'livewire.pages.supplier-finance';
 
     public string $activeTab = 'payments';
+
+    public string $search = '';
 
     public ?int $supplierId = null;
 
@@ -148,13 +154,76 @@ class SupplierFinancePage extends Component
         }
     }
 
+    public function updatedActiveTab(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSupplierId(): void
+    {
+        $this->resetPage();
+    }
+
     protected function getViewData(): array
     {
+        $cid = TenantContext::companyId();
+        $search = trim($this->search);
+
+        $unpaidPattis = $this->activeTab === 'payments'
+            ? Patti::query()
+                ->where('company_id', $cid)
+                ->with('supplier')
+                ->where('status', PattiStatus::FINAL)
+                ->whereColumn('net_payable', '>', 'paid_amount')
+                ->when($this->supplierId, fn ($q) => $q->where('supplier_id', $this->supplierId))
+                ->when($search !== '', function ($q) use ($search): void {
+                    $s = '%' . $search . '%';
+                    $q->where(fn ($sub) => $sub->where('patti_no', 'like', $s)
+                        ->orWhereHas('supplier', fn ($pq) => $pq->where('name', 'like', $s)->orWhere('code', 'like', $s)));
+                })
+                ->orderByDesc('patti_date')
+                ->paginate(15, ['*'], 'paymentsPage')
+            : collect();
+
+        $advances = $this->activeTab === 'advances'
+            ? SupplierAdvance::query()
+                ->where('company_id', $cid)
+                ->with('supplier')
+                ->when($this->supplierId, fn ($q) => $q->where('supplier_id', $this->supplierId))
+                ->when($search !== '', function ($q) use ($search): void {
+                    $s = '%' . $search . '%';
+                    $q->where(fn ($sub) => $sub->where('advance_no', 'like', $s)
+                        ->orWhereHas('supplier', fn ($pq) => $pq->where('name', 'like', $s)->orWhere('code', 'like', $s)));
+                })
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->paginate(15, ['*'], 'advancesPage')
+            : collect();
+
+        $loans = $this->activeTab === 'loans'
+            ? SupplierLoan::query()
+                ->where('company_id', $cid)
+                ->with('supplier')
+                ->when($this->supplierId, fn ($q) => $q->where('supplier_id', $this->supplierId))
+                ->when($search !== '', function ($q) use ($search): void {
+                    $s = '%' . $search . '%';
+                    $q->where(fn ($sub) => $sub->where('loan_no', 'like', $s)
+                        ->orWhereHas('supplier', fn ($pq) => $pq->where('name', 'like', $s)->orWhere('code', 'like', $s)));
+                })
+                ->orderByDesc('id')
+                ->paginate(15, ['*'], 'loansPage')
+            : collect();
+
         return [
-            'suppliers' => Party::query()->whereIn('type', [PartyType::SUPPLIER->value, PartyType::BOTH->value])->orderBy('name')->get(),
-            'unpaidPattis' => Patti::query()->with('supplier')->where('status', PattiStatus::FINAL)->whereColumn('net_payable', '>', 'paid_amount')->get(),
-            'advances' => SupplierAdvance::query()->with('supplier')->orderByDesc('date')->limit(50)->get(),
-            'loans' => SupplierLoan::query()->with('supplier')->orderByDesc('id')->limit(50)->get(),
+            'suppliers' => Party::query()->where('company_id', $cid)->whereIn('type', [PartyType::SUPPLIER->value, PartyType::BOTH->value])->orderBy('name')->get(),
+            'unpaidPattis' => $unpaidPattis,
+            'advances' => $advances,
+            'loans' => $loans,
             'paymentModes' => PaymentMode::cases(),
         ];
     }
