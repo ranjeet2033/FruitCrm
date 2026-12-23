@@ -12,7 +12,9 @@ class RolePermissionMatrixPage extends Component
 {
     protected string $view = 'livewire.pages.role-permission-matrix';
 
-            public ?int $selectedRoleId = null;
+    public ?int $selectedRoleId = null;
+
+    public string $screenSearch = '';
 
     /**
      * @var list<string>
@@ -70,8 +72,28 @@ class RolePermissionMatrixPage extends Component
 
     public function syncRegistry(RolePermissionService $service): void
     {
-        $service->syncRegistryPermissions();
-        $this->dispatch('mandi-toast', type: 'success', message: __('m02.registry_synced'));
+        try {
+            $service->syncRegistryPermissions();
+            $this->dispatch('mandi-toast', type: 'success', message: __('m02.registry_synced'));
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function selectAllPermissions(): void
+    {
+        $all = [];
+        foreach (PermissionRegistry::matrix() as $row) {
+            foreach ($row['permissions'] ?? [] as $perm) {
+                $all[] = $perm;
+            }
+        }
+        $this->selectedPermissions = array_values(array_unique($all));
+    }
+
+    public function clearAllPermissions(): void
+    {
+        $this->selectedPermissions = [];
     }
 
     public function toggleRow(string $screenKey): void
@@ -95,14 +117,18 @@ class RolePermissionMatrixPage extends Component
         $user = auth()->user();
         abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('roles.update') || $user->can('staff.manage')), 403);
 
-        $role = $this->selectedRoleId ? Role::query()->findOrFail($this->selectedRoleId) : null;
-        if (! $role) {
-            return;
+        try {
+            $role = $this->selectedRoleId ? Role::query()->findOrFail($this->selectedRoleId) : null;
+            if (! $role) {
+                return;
+            }
+
+            $service->updateRolePermissions($role, $this->selectedPermissions);
+
+            $this->dispatch('mandi-toast', type: 'success', message: __('m02.permissions_saved', ['role' => $role->name]));
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-
-        $service->updateRolePermissions($role, $this->selectedPermissions);
-
-        $this->dispatch('mandi-toast', type: 'success', message: __('m02.permissions_saved', ['role' => $role->name]));
     }
 
     public function getRolesProperty()
@@ -112,7 +138,15 @@ class RolePermissionMatrixPage extends Component
 
     public function getMatrixProperty(): array
     {
-        return PermissionRegistry::matrix();
+        $matrix = PermissionRegistry::matrix();
+        $q = mb_strtolower(trim($this->screenSearch));
+        if ($q === '') {
+            return $matrix;
+        }
+
+        return array_filter($matrix, function (array $row, string $key) use ($q): bool {
+            return str_contains(mb_strtolower($key . ' ' . ($row['label'] ?? '')), $q);
+        }, ARRAY_FILTER_USE_BOTH);
     }
 
     public function getActionsProperty(): array
