@@ -81,6 +81,13 @@ class CustomerBillingPrintController extends Controller
 
     public function chequePrint(Request $request, ChequeLayout $layout): View
     {
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('sales.print') || $user->can('accounts.view')),
+            403
+        );
+        abort_unless((int) $layout->company_id === (int) \App\Support\TenantContext::companyId(), 403);
+
         $payee = (string) $request->query('payee', 'Sample Supplier / किसान');
         $amount = (float) $request->query('amount', 12500);
         $date = (string) $request->query('date', now()->format('d-m-Y'));

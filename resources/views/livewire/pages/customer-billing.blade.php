@@ -51,6 +51,9 @@
                 <a href="{{ route('billing.statement', ['customer' => $customerId, 'format' => 'pdf', 'from' => $fromDate, 'to' => $toDate]) }}" target="_blank" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
                     📄 Statement PDF
                 </a>
+                <button type="button" wire:click="exportStatementCsv" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer">
+                    ⬇ Export CSV
+                </button>
                 @if($stmtData)
                     <a href="{{ $stmtData['whatsapp_url'] }}" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition">
                         💬 WhatsApp
@@ -66,7 +69,7 @@
             $rep = $stmtData['report'];
             $openDrCr = is_object($rep['opening_dr_cr']) ? $rep['opening_dr_cr']->value : ($rep['opening_dr_cr'] ?? 'dr');
             $closeDrCr = is_object($rep['closing_dr_cr']) ? $rep['closing_dr_cr']->value : ($rep['closing_dr_cr'] ?? 'dr');
-            $crateTotal = collect($stmtData['crate_balance'] ?? [])->sum(fn ($c) => (int) ($c['balance'] ?? 0));
+            $crateTotal = number_format((float) ($stmtData['crate_balance'] ?? 0), 0);
         @endphp
         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">

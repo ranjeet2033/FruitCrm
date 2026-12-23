@@ -100,6 +100,18 @@ class CustomerBillingPage extends Component
 
     public function postNote(): void
     {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('sales.add')
+                || $user->can('sales.manage')
+                || $user->can('accounts.manage')
+                || $user->can('vouchers.add')
+            ),
+            403
+        );
+
         $this->validate([
             'customerId' => ['required', 'integer', 'exists:parties,id'],
             'date' => ['required', 'date'],
@@ -109,6 +121,9 @@ class CustomerBillingPage extends Component
 
         try {
             $customer = Party::query()->findOrFail((int) $this->customerId);
+            if (! in_array($customer->type, [PartyType::CUSTOMER, PartyType::BOTH], true)) {
+                throw ValidationException::withMessages(['customerId' => 'Selected party is not a customer.']);
+            }
             $companyId = TenantContext::companyId();
             $debtor = Account::query()
                 ->where('company_id', $companyId)
@@ -157,6 +172,43 @@ class CustomerBillingPage extends Component
             $this->addError('note', $e->getMessage());
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
+    }
+
+    public function exportStatementCsv(): ?\Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        if (! $this->customerId) {
+            return null;
+        }
+
+        $stmtData = app(PrintService::class)->getCustomerStatementData($this->customerId, $this->fromDate, $this->toDate);
+        $rep = $stmtData['report'];
+        $customer = $stmtData['customer'];
+
+        return response()->streamDownload(function () use ($rep): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Date', 'Voucher No', 'Narration', 'Debit (Rs.)', 'Credit (Rs.)', 'Balance', 'Dr/Cr']);
+
+            $openDrCr = is_object($rep['opening_dr_cr']) ? $rep['opening_dr_cr']->value : ($rep['opening_dr_cr'] ?? 'dr');
+            fputcsv($out, [dmy($this->fromDate), '-', 'Opening Balance', '', '', $rep['opening_balance'], strtoupper((string) $openDrCr)]);
+
+            foreach ($rep['entries'] ?? [] as $row) {
+                $rowDrCr = is_object($row['dr_cr'] ?? null) ? $row['dr_cr']->value : ($row['dr_cr'] ?? 'dr');
+                fputcsv($out, [
+                    dmy($row['date']),
+                    $row['voucher_no'] ?? '-',
+                    $row['narration'] ?? '-',
+                    $row['debit'] ?? '0.00',
+                    $row['credit'] ?? '0.00',
+                    $row['balance'] ?? '0.00',
+                    strtoupper((string) $rowDrCr),
+                ]);
+            }
+
+            $closeDrCr = is_object($rep['closing_dr_cr']) ? $rep['closing_dr_cr']->value : ($rep['closing_dr_cr'] ?? 'dr');
+            fputcsv($out, [dmy($this->toDate), '-', 'Closing Balance', '', '', $rep['closing_balance'], strtoupper((string) $closeDrCr)]);
+            fclose($out);
+        }, 'customer-statement-' . ($customer->code ?? $this->customerId) . '.csv');
     }
 
     protected function getViewData(): array
