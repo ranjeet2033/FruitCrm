@@ -2,23 +2,34 @@
 
 namespace App\Livewire\Pages;
 
+use App\Enums\VoucherStatus;
 use App\Enums\VoucherType;
 use App\Models\Account;
 use App\Models\Party;
+use App\Models\Voucher;
 use App\Services\PostingService;
+use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 use Illuminate\Validation\ValidationException;
+
 #[Layout('layouts.app')]
 class VoucherEntryPage extends Component
 {
+    use WithPagination;
+
     protected string $view = 'livewire.pages.voucher-entry';
 
-            public string $type = 'receipt';
+    public string $type = 'receipt';
 
     public string $date = '';
 
     public string $narration = '';
+
+    public string $voucherSearch = '';
+
+    public string $voucherTypeFilter = '';
 
     /**
      * @var list<array<string, mixed>>
@@ -99,8 +110,23 @@ class VoucherEntryPage extends Component
         return $sum;
     }
 
+    public function updatedVoucherSearch(): void
+    {
+        $this->resetPage('vouchersPage');
+    }
+
+    public function updatedVoucherTypeFilter(): void
+    {
+        $this->resetPage('vouchersPage');
+    }
+
     public function saveVoucher(PostingService $postingService): void
     {
+        $this->validate([
+            'type' => ['required', 'string'],
+            'date' => ['required', 'date'],
+        ]);
+
         try {
             $payloadLines = [];
             foreach ($this->lines as $line) {
@@ -128,7 +154,25 @@ class VoucherEntryPage extends Component
 
             $this->narration = '';
             $this->resetLines();
-        } catch (ValidationException|\Throwable $e) {
+            $this->resetErrorBag('voucher');
+            $this->resetPage('vouchersPage');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('voucher', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('voucher', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function cancelVoucher(int $voucherId, PostingService $postingService): void
+    {
+        try {
+            $voucher = Voucher::query()->where('company_id', TenantContext::companyId())->findOrFail($voucherId);
+            $reversal = $postingService->cancel($voucher, 'Cancelled from Voucher Entry');
+            $this->dispatch('mandi-toast', type: 'success', message: "Voucher {$voucher->voucher_no} cancelled (Reversal: {$reversal->voucher_no}).");
+        } catch (\Throwable $e) {
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
@@ -150,6 +194,19 @@ class VoucherEntryPage extends Component
 
     public function render(): \Illuminate\Contracts\View\View
     {
-        return view('livewire.pages.voucher-entry');
+        $recentVouchers = Voucher::query()
+            ->where('company_id', TenantContext::companyId())
+            ->when($this->voucherTypeFilter !== '', fn ($q) => $q->where('type', $this->voucherTypeFilter))
+            ->when(trim($this->voucherSearch) !== '', function ($q): void {
+                $s = '%' . trim($this->voucherSearch) . '%';
+                $q->where(fn ($sub) => $sub->where('voucher_no', 'like', $s)->orWhere('narration', 'like', $s));
+            })
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'vouchersPage');
+
+        return view('livewire.pages.voucher-entry', [
+            'recentVouchers' => $recentVouchers,
+        ]);
     }
 }
