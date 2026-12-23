@@ -43,6 +43,10 @@ class SimpleMasterPage extends Component
     /** @var array<string, mixed> */
     public array $form = [];
 
+    public bool $showQuickRoute = false;
+
+    public string $newRouteName = '';
+
     public function mount(string $type): void
     {
         $config = $this->registry()[$type] ?? null;
@@ -151,7 +155,26 @@ class SimpleMasterPage extends Component
     {
         $this->showForm = false;
         $this->editingId = null;
+        $this->showQuickRoute = false;
+        $this->newRouteName = '';
         $this->resetForm();
+    }
+
+    public function createQuickRoute(): void
+    {
+        $data = $this->validate([
+            'newRouteName' => ['required', 'string', 'max:120'],
+        ]);
+
+        $route = MandiRoute::query()->create([
+            'name' => trim($data['newRouteName']),
+            'is_active' => true,
+        ]);
+
+        $this->form['route_id'] = $route->id;
+        $this->newRouteName = '';
+        $this->showQuickRoute = false;
+        $this->dispatch('mandi-toast', type: 'success', message: "Route '{$route->name}' added.");
     }
 
     protected function resetForm(): void

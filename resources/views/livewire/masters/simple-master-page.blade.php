@@ -32,13 +32,27 @@
                                 <span>{{ $field['label'] }}</span>
                             </label>
                         @elseif ($ftype === 'select')
-                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">{{ $field['label'] }}</label>
+                                @if ($type === 'areas' && $key === 'route_id')
+                                    <button type="button" wire:click="$toggle('showQuickRoute')" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+                                        {{ $showQuickRoute ? 'Cancel' : '+ Add Route' }}
+                                    </button>
+                                @endif
+                            </div>
                             <select wire:model="form.{{ $key }}" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                                 <option value="">-- Select --</option>
                                 @foreach (($field['options'] ?? ($selectOptions[$key] ?? [])) as $optVal => $optLabel)
                                     <option value="{{ $optVal }}">{{ $optLabel }}</option>
                                 @endforeach
                             </select>
+                            @if ($type === 'areas' && $key === 'route_id' && $showQuickRoute)
+                                <div class="mt-2 flex gap-1.5">
+                                    <input type="text" maxlength="120" wire:model="newRouteName" placeholder="New route name..." class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs" />
+                                    <button type="button" wire:click="createQuickRoute" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">Add</button>
+                                </div>
+                                @error('newRouteName') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                            @endif
                         @elseif ($ftype === 'number')
                             <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
                             <input type="number" step="{{ $field['step'] ?? '0.01' }}" wire:model="form.{{ $key }}" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
