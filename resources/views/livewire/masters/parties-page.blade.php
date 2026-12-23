@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-5" x-data @scroll-to-party-form.window="window.scrollTo({ top: 0, behavior: 'smooth' })">
     <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ __('m03.parties') }}</h1>

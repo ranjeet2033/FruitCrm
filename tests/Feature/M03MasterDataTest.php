@@ -290,4 +290,12 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->assertHasNoErrors();
 
     expect($createdParty->fresh()->name)->toBe('Test Submenu Party Updated');
+
+    // Verify SimpleMasterPage Edit works cleanly on BackedEnum fields (e.g. Unit::$type)
+    $unit = \App\Models\Unit::query()->firstOrFail();
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'units'])
+        ->call('openEdit', $unit->id)
+        ->set('form.name', $unit->name . ' Edited')
+        ->call('save')
+        ->assertHasNoErrors();
 });

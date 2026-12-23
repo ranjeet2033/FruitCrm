@@ -82,6 +82,9 @@ class SimpleMasterPage extends Component
 
         foreach ($config['fields'] as $key => $field) {
             $value = $record->{$key};
+            if ($value instanceof \BackedEnum) {
+                $value = $value->value;
+            }
             if (($field['type'] ?? 'text') === 'checkbox') {
                 $this->form[$key] = (bool) $value;
             } else {

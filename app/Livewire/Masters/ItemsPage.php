@@ -101,7 +101,9 @@ class ItemsPage extends Component
         $this->base_unit_id = $item->base_unit_id;
         $this->hsn_code = (string) ($item->hsn_code ?? '');
         $this->gst_percent = (string) ($item->gst_percent ?? 0);
-        $this->taxability = (string) ($item->taxability ?? 'exempt');
+        $this->taxability = $item->taxability instanceof \BackedEnum
+            ? (string) $item->taxability->value
+            : (string) ($item->taxability ?? 'exempt');
         $this->default_commission_percent = (string) ($item->default_commission_percent ?? 0);
         $this->default_commission_per_crate = (string) ($item->default_commission_per_crate ?? 0);
         $this->default_pack_kg = (string) ($item->default_pack_kg ?? 20);

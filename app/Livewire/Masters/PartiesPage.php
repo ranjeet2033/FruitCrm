@@ -125,6 +125,7 @@ class PartiesPage extends Component
     {
         $this->resetForm();
         $this->showCreate = true;
+        $this->dispatch('scroll-to-party-form');
     }
 
     public function openEdit(int $partyId): void
@@ -147,11 +148,13 @@ class PartiesPage extends Component
         $this->defaultCommissionPercent = number_format((float) ($party->default_commission_percent ?? 0), 2, '.', '');
         $this->duplicateWarning = null;
         $this->showCreate = true;
+        $this->dispatch('scroll-to-party-form');
     }
 
     public function saveParty(PartyService $partyService, bool $saveAndNew = false): void
     {
-        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.create') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+        $perm = $this->editingId ? 'masters.update' : 'masters.create';
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
 
         $this->validate([
             'type' => ['required', 'in:supplier,customer,both'],
