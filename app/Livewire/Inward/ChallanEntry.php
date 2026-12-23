@@ -404,11 +404,13 @@ class ChallanEntry extends Component
 
     public function createVehicle(): void
     {
+        $this->authorize('create', Challan::class);
+
         $validated = $this->validate([
             'newVehicleNumber' => ['required', 'string', 'max:40'],
             'newVehicleType' => ['nullable', 'string', 'max:40'],
             'newVehicleDriver' => ['nullable', 'string', 'max:120'],
-            'newVehicleMobile' => ['nullable', 'string', 'max:20'],
+            'newVehicleMobile' => ['nullable', 'string', 'regex:/^[0-9+\-\s]{7,20}$/'],
             'newVehicleTransporterId' => ['nullable', 'integer'],
             'newVehicleFreight' => ['nullable', 'numeric', 'min:0'],
         ]);

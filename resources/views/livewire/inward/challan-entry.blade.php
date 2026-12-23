@@ -69,7 +69,7 @@
                 <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                     {{ $challanNo }}
                 </span>
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $status === 'confirmed' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800' }}">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $status === 'confirmed' ? 'bg-sky-100 text-sky-800' : ($status === 'cancelled' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
                     {{ __('m04.challan_status_' . $status) }}
                 </span>
             </div>
@@ -404,10 +404,10 @@
             {{ __('app.cancel') }}
         </a>
         <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" wire:click="save(false)" wire:loading.attr="disabled" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold">
+            <button type="button" wire:click="save(false)" wire:loading.attr="disabled" wire:target="save" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 disabled:opacity-60 text-amber-900 text-sm font-bold">
                 {{ __('m04.save_draft') }}
             </button>
-            <button type="button" wire:click="save(true)" wire:loading.attr="disabled" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm">
+            <button type="button" wire:click="save(true)" wire:loading.attr="disabled" wire:target="save" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm">
                 ✓ {{ __('m04.save_confirm') }}
             </button>
         </div>
@@ -446,6 +446,7 @@
                         <div>
                             <label class="block text-xs font-bold mb-1">{{ __('m04.driver_mobile') }}</label>
                             <input type="tel" wire:model="newVehicleMobile" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            @error('newVehicleMobile') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                         </div>
                     </div>
                 </div>

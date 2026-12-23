@@ -102,6 +102,51 @@ class ChallanService extends BaseService
             ]);
         }
 
+        if ((float) ($header['freight_amount'] ?? 0) < 0 || (float) ($header['freight_paid_cash'] ?? 0) < 0) {
+            throw ValidationException::withMessages([
+                'freight_amount' => __('m04.negative_values_not_allowed'),
+            ]);
+        }
+
+        foreach ($validLines as $idx => $line) {
+            $lineNo = $idx + 1;
+            $qty = (float) ($line['qty_units'] ?? 0);
+            $gross = (float) ($line['gross_weight'] ?? 0);
+            $tarePerUnit = (float) ($line['tare_per_unit'] ?? 0);
+            $manualTare = ($line['tare_weight'] ?? null) !== null && $line['tare_weight'] !== ''
+                ? (float) $line['tare_weight']
+                : null;
+            $rate = (float) ($line['rate'] ?? 0);
+            $advance = (float) ($line['advance_given'] ?? 0);
+
+            if ($qty < 0 || $gross < 0 || $tarePerUnit < 0 || ($manualTare !== null && $manualTare < 0) || $rate < 0 || $advance < 0) {
+                throw ValidationException::withMessages([
+                    "lines.{$idx}" => __('m04.negative_values_not_allowed'),
+                ]);
+            }
+
+            if ($qty <= 0 && $gross <= 0) {
+                throw ValidationException::withMessages([
+                    "lines.{$idx}" => __('m04.zero_line_not_allowed', ['line' => $lineNo]),
+                ]);
+            }
+
+            $effectiveTare = $manualTare !== null ? $manualTare : ($qty * $tarePerUnit);
+            if ($gross > 0 && $effectiveTare > $gross) {
+                throw ValidationException::withMessages([
+                    "lines.{$idx}.tare_weight" => __('m04.tare_exceeds_gross', ['line' => $lineNo]),
+                ]);
+            }
+        }
+
+        foreach ($crateEntries as $cIdx => $entry) {
+            if (! empty($entry['crate_type_id']) && (float) ($entry['qty_received'] ?? 0) < 0) {
+                throw ValidationException::withMessages([
+                    "crateEntries.{$cIdx}.qty_received" => __('m04.negative_values_not_allowed'),
+                ]);
+            }
+        }
+
         return $this->transaction(function () use (
             $header,
             $validLines,
@@ -130,6 +175,8 @@ class ChallanService extends BaseService
                     'Challan ' . $existing->challan_no . ' updated'
                 );
 
+                app(CrateService::class)->reverseChallanCrates($existing);
+
                 foreach ($existing->lots as $oldLot) {
                     app(StockService::class)->reverseLotIn($oldLot);
                     $oldLot->delete();
@@ -143,6 +190,15 @@ class ChallanService extends BaseService
                 ?? (! empty($header['challan_no'])
                     ? (string) $header['challan_no']
                     : NumberSeries::next(DocumentType::CHALLAN, $companyId, $branchId, $financialYear->id));
+
+            if (! $existing && Challan::withoutGlobalScope('company')
+                ->where('company_id', $companyId)
+                ->where('challan_no', $challanNo)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'challan_no' => __('m04.duplicate_challan_no', ['no' => $challanNo]),
+                ]);
+            }
 
             $totalCrates = '0.000';
             $totalNetWeight = '0.000';
@@ -322,7 +378,50 @@ class ChallanService extends BaseService
     }
 
     /**
-     * Delete a challan if none of its lots have sales. Reverses linked vouchers & stock.
+     * Cancel an inward challan if none of its lots have sales. Reverses linked vouchers, stock & crates.
+     */
+    public function cancelChallan(Challan $challan, ?string $reason = null): Challan
+    {
+        return $this->transaction(function () use ($challan, $reason): Challan {
+            $locked = Challan::withoutGlobalScope('company')
+                ->with(['lots', 'lines'])
+                ->lockForUpdate()
+                ->findOrFail($challan->id);
+
+            $this->assertPeriodOpen($locked->date, $locked->company_id, $locked->branch_id);
+            $this->assertEditable($locked);
+
+            app(PostingService::class)->cancelSourceVouchers(
+                $locked,
+                $reason ?: ('Challan ' . $locked->challan_no . ' cancelled')
+            );
+
+            app(CrateService::class)->reverseChallanCrates($locked);
+
+            foreach ($locked->lots as $lot) {
+                app(StockService::class)->reverseLotIn($lot);
+                $lot->update([
+                    'balance_qty' => '0.000',
+                    'balance_weight' => '0.000',
+                    'status' => LotStatus::CLOSED,
+                ]);
+            }
+
+            $locked->update([
+                'status' => ChallanStatus::CANCELLED,
+            ]);
+
+            $this->logActivity($locked, 'Cancelled challan ' . $locked->challan_no, [
+                'challan_no' => $locked->challan_no,
+                'reason' => $reason,
+            ], 'cancelled');
+
+            return $locked->fresh();
+        });
+    }
+
+    /**
+     * Delete a challan if none of its lots have sales. Reverses linked vouchers, stock & crates.
      */
     public function deleteChallan(Challan $challan): void
     {
@@ -339,6 +438,8 @@ class ChallanService extends BaseService
                 $locked,
                 'Challan ' . $locked->challan_no . ' deleted'
             );
+
+            app(CrateService::class)->reverseChallanCrates($locked);
 
             foreach ($locked->lots as $lot) {
                 app(StockService::class)->reverseLotIn($lot);
@@ -398,6 +499,12 @@ class ChallanService extends BaseService
 
     public function assertEditable(Challan $challan): void
     {
+        if ($challan->status === ChallanStatus::CANCELLED) {
+            throw ValidationException::withMessages([
+                'challan' => __('m04.cannot_edit_cancelled', ['no' => $challan->challan_no]),
+            ]);
+        }
+
         $blockers = $this->getBlockingSalesInfo($challan);
         if ($blockers !== []) {
             throw ValidationException::withMessages([

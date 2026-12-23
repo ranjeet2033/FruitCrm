@@ -7,6 +7,7 @@ enum ChallanStatus: string
     case DRAFT = 'draft';
     case CONFIRMED = 'confirmed';
     case CLOSED = 'closed';
+    case CANCELLED = 'cancelled';
 
     public function label(): string
     {
@@ -19,6 +20,7 @@ enum ChallanStatus: string
             self::DRAFT => 'amber',
             self::CONFIRMED => 'emerald',
             self::CLOSED => 'slate',
+            self::CANCELLED => 'rose',
         };
     }
 }

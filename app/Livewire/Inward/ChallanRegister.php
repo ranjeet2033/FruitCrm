@@ -51,6 +51,29 @@ class ChallanRegister extends Component
         }
     }
 
+    public function cancelChallan(int $challanId): void
+    {
+        $this->errorBanner = null;
+
+        try {
+            $challan = Challan::query()->findOrFail($challanId);
+            $this->authorize('delete', $challan);
+            $no = $challan->challan_no;
+
+            app(ChallanService::class)->cancelChallan($challan);
+            $this->dispatch('mandi-toast', type: 'success', message: __('m04.cancelled_success', ['no' => $no]));
+        } catch (ValidationException|PeriodLockedException $e) {
+            $message = $e instanceof ValidationException
+                ? collect($e->errors())->flatten()->implode(' ')
+                : $e->getMessage();
+            $this->errorBanner = $message;
+            $this->dispatch('mandi-toast', type: 'error', message: $message);
+        } catch (\Throwable $e) {
+            $this->errorBanner = $e->getMessage();
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
     public function deleteChallan(int $challanId): void
     {
         $this->errorBanner = null;

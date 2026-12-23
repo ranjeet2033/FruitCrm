@@ -96,7 +96,14 @@
                         <td class="text-right font-bold tabular-nums whitespace-nowrap">{{ number_format((float) $challan->total_crates, 0) }}</td>
                         <td class="text-right font-extrabold tabular-nums whitespace-nowrap">{{ weight($challan->total_net_weight) }} kg</td>
                         <td class="whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase border {{ $challan->status === \App\Enums\ChallanStatus::CONFIRMED ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300' }}">
+                            @php
+                                $badgeClass = match ($challan->status) {
+                                    \App\Enums\ChallanStatus::CONFIRMED => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300',
+                                    \App\Enums\ChallanStatus::CANCELLED => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300',
+                                    default => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300',
+                                };
+                            @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase border {{ $badgeClass }}">
                                 {{ $challan->status?->label() }}
                             </span>
                         </td>
@@ -108,23 +115,35 @@
                             <a href="{{ route('inward.challans.print', ['challan' => $challan, 'format' => '80mm']) }}" target="_blank" title="Print 80mm" class="inline-flex items-center px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50">
                                 80mm
                             </a>
-                            @can('update', $challan)
-                                <a href="{{ route('inward.challans.edit', $challan) }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:border-emerald-500">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                    {{ __('app.edit') }}
-                                </a>
-                            @endcan
-                            @can('delete', $challan)
-                                <button
-                                    type="button"
-                                    wire:click="deleteChallan({{ $challan->id }})"
-                                    wire:confirm="Delete challan {{ $challan->challan_no }}?"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold"
-                                >
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                    {{ __('app.delete') }}
-                                </button>
-                            @endcan
+                            @if($challan->status !== \App\Enums\ChallanStatus::CANCELLED)
+                                @can('update', $challan)
+                                    <a href="{{ route('inward.challans.edit', $challan) }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:border-emerald-500">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                        {{ __('app.edit') }}
+                                    </a>
+                                @endcan
+                                @can('delete', $challan)
+                                    @if($challan->status === \App\Enums\ChallanStatus::CONFIRMED)
+                                        <button
+                                            type="button"
+                                            wire:click="cancelChallan({{ $challan->id }})"
+                                            wire:confirm="Cancel challan {{ $challan->challan_no }}? This will reverse stock, crates & vouchers."
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-bold"
+                                        >
+                                            {{ __('m04.cancel_challan') }}
+                                        </button>
+                                    @endif
+                                    <button
+                                        type="button"
+                                        wire:click="deleteChallan({{ $challan->id }})"
+                                        wire:confirm="Delete challan {{ $challan->challan_no }}?"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        {{ __('app.delete') }}
+                                    </button>
+                                @endcan
+                            @endif
                         </td>
                     </tr>
                 @empty

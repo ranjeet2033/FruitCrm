@@ -25,10 +25,7 @@ class CrateService extends BaseService
     public function receiveFromSupplier(Challan $challan, iterable $crateEntries = []): void
     {
         $this->transaction(function () use ($challan, $crateEntries): void {
-            CrateTransaction::withoutGlobalScope('company')
-                ->where('ref_type', Challan::class)
-                ->where('ref_id', $challan->id)
-                ->delete();
+            $this->reverseChallanCrates($challan);
 
             foreach ($crateEntries as $entry) {
                 if ((float) $entry->qty_received <= 0) {
@@ -49,6 +46,41 @@ class CrateService extends BaseService
                     'ref_id' => $challan->id,
                     'remarks' => "Inward Challan {$challan->challan_no}",
                 ]);
+            }
+        });
+    }
+
+    /**
+     * Reverse crate transactions and own crate stock balances linked to an inward challan.
+     */
+    public function reverseChallanCrates(Challan $challan): void
+    {
+        $this->transaction(function () use ($challan): void {
+            $existingTx = CrateTransaction::withoutGlobalScope('company')
+                ->where('ref_type', Challan::class)
+                ->where('ref_id', $challan->id)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($existingTx as $tx) {
+                $crateType = CrateType::withoutGlobalScope('company')->find($tx->crate_type_id);
+                if ($crateType && $crateType->is_own && $tx->transaction_type === CrateTransactionType::RECEIVE) {
+                    $stock = CrateStock::withoutGlobalScope('company')
+                        ->where('company_id', $tx->company_id)
+                        ->where('crate_type_id', $tx->crate_type_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($stock) {
+                        $received = number_format((float) $tx->received, 3, '.', '');
+                        $stock->update([
+                            'in_godown_qty' => bcsub((string) $stock->in_godown_qty, $received, 3),
+                            'with_parties_qty' => bcadd((string) $stock->with_parties_qty, $received, 3),
+                        ]);
+                    }
+                }
+
+                $tx->delete();
             }
         });
     }
