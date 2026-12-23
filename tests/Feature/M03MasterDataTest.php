@@ -237,11 +237,47 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         '/modules/masters',
         '/masters/parties',
         '/masters/items',
+        '/masters/item-groups',
+        '/masters/units',
         '/masters/areas',
+        '/masters/routes',
+        '/masters/salesmen',
+        '/masters/agencies',
+        '/masters/vehicles',
+        '/masters/transporters',
+        '/masters/labours',
+        '/masters/banks',
+        '/masters/cash-accounts',
+        '/masters/stores',
         '/masters/charge-masters',
+        '/masters/rate-lists',
         '/masters/crate-types',
+        '/masters/expense-heads',
+        '/masters/income-heads',
         '/masters/import',
     ] as $url) {
         $this->get($url)->assertOk();
     }
+
+    // Verify PartiesPage create, duplicate warning, edit, and status toggle
+    Livewire::test(\App\Livewire\Masters\PartiesPage::class)
+        ->call('openCreate')
+        ->set('type', 'customer')
+        ->set('name', 'Test Submenu Party')
+        ->set('mobile', '9988776600')
+        ->call('saveParty')
+        ->assertHasNoErrors();
+
+    $createdParty = \App\Models\Party::where('mobile', '9988776600')->firstOrFail();
+
+    Livewire::test(\App\Livewire\Masters\PartiesPage::class)
+        ->call('openCreate')
+        ->set('mobile', '9988776600')
+        ->assertSee('already exists')
+        ->call('openEdit', $createdParty->id)
+        ->set('name', 'Test Submenu Party Updated')
+        ->call('saveParty')
+        ->assertHasNoErrors();
+
+    expect($createdParty->fresh()->name)->toBe('Test Submenu Party Updated');
 });

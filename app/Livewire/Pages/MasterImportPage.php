@@ -29,7 +29,7 @@ class MasterImportPage extends Component
      */
     public ?array $commitResult = null;
 
-    public static function getNavigationGroup(): string | UnitEnum | null
+    public static function getNavigationGroup(): ?string
     {
         return __('menu.groups.masters');
     }

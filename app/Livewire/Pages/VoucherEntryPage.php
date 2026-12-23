@@ -25,7 +25,7 @@ class VoucherEntryPage extends Component
      */
     public array $lines = [];
 
-    public static function getNavigationGroup(): string | UnitEnum | null
+    public static function getNavigationGroup(): ?string
     {
         return __('menu.groups.finance');
     }

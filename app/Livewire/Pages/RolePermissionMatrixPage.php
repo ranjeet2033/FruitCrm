@@ -19,7 +19,7 @@ class RolePermissionMatrixPage extends Component
      */
     public array $selectedPermissions = [];
 
-    public static function getNavigationGroup(): string | UnitEnum | null
+    public static function getNavigationGroup(): ?string
     {
         return __('menu.groups.administration');
     }

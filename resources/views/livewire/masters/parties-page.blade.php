@@ -4,21 +4,32 @@
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ __('m03.parties') }}</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('m03.masters_directory_desc') }}</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('modules.show', ['module' => 'masters']) }}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">
                 ← {{ __('menu.masters') }}
             </a>
-            <button type="button" wire:click="$toggle('showCreate')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs">
+            <button type="button" wire:click="{{ $showCreate ? '$set(\'showCreate\', false)' : 'openCreate' }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs">
                 {{ $showCreate ? '✕ Close' : '+ Add Party' }}
             </button>
         </div>
     </div>
 
     @if ($showCreate)
-        <form wire:submit.prevent="saveParty" class="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+        <form wire:submit.prevent="saveParty(false)" class="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ $editingId ? 'Edit Party' : 'New Party' }}</h2>
+                <button type="button" wire:click="$set('showCreate', false)" class="text-xs font-semibold text-slate-500">✕ Close</button>
+            </div>
+
+            @if ($duplicateWarning)
+                <div class="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+                    ⚠️ {{ $duplicateWarning }}
+                </div>
+            @endif
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                    <label class="block text-xs font-bold mb-1">Type</label>
+                    <label class="block text-xs font-bold mb-1">Type *</label>
                     <select wire:model="type" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="customer">Customer (ग्राहक)</option>
                         <option value="supplier">Supplier (किसान)</option>
@@ -31,13 +42,21 @@
                     @error('name') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Hindi Name</label>
+                    <label class="block text-xs font-bold mb-1">Hindi Name (हिंदी)</label>
                     <input type="text" wire:model="nameHindi" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                 </div>
                 <div>
+                    <label class="block text-xs font-bold mb-1">Shop / Firm Name</label>
+                    <input type="text" wire:model="shopName" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
                     <label class="block text-xs font-bold mb-1">Mobile *</label>
-                    <input type="text" wire:model="mobile" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <input type="text" wire:model.live.debounce.300ms="mobile" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                     @error('mobile') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">WhatsApp No</label>
+                    <input type="text" wire:model="whatsappNo" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">City / Village</label>
@@ -63,13 +82,28 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Credit Limit</label>
+                    <label class="block text-xs font-bold mb-1">Credit Limit (Rs)</label>
                     <input type="number" step="0.01" wire:model="creditLimit" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                 </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Credit Days</label>
+                    <input type="number" wire:model="creditDays" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">GSTIN / Supplier Comm %</label>
+                    <div class="flex gap-1">
+                        <input type="text" wire:model="gstin" placeholder="GSTIN" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                        <input type="number" step="0.01" wire:model="defaultCommissionPercent" title="Supplier Commission %" class="w-24 rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    </div>
+                </div>
             </div>
-            <div class="flex justify-end gap-2">
-                <button type="button" wire:click="$set('showCreate', false)" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Cancel</button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Party</button>
+
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" wire:click="$set('showCreate', false)" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">Cancel</button>
+                @if (! $editingId)
+                    <button type="button" wire:click="saveParty(true)" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Save &amp; New</button>
+                @endif
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">{{ $editingId ? 'Update Party' : 'Save Party' }}</button>
             </div>
         </form>
     @endif
@@ -85,7 +119,7 @@
             </select>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
                     <tr>
@@ -94,18 +128,26 @@
                         <th class="p-3 text-left">Type</th>
                         <th class="p-3 text-left">Mobile</th>
                         <th class="p-3 text-left">Area</th>
-                        <th class="p-3 text-right">Status</th>
+                        <th class="p-3 text-right">Status &amp; Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse ($parties as $p)
                         <tr>
                             <td class="p-3 font-mono text-xs font-bold">{{ $p->code }}</td>
-                            <td class="p-3 font-bold">{{ $p->display_name }}</td>
+                            <td class="p-3">
+                                <div class="font-bold">{{ $p->display_name }}</div>
+                                @if ($p->shop_name)
+                                    <div class="text-xs text-slate-400">{{ $p->shop_name }}</div>
+                                @endif
+                            </td>
                             <td class="p-3 capitalize">{{ $p->type?->value ?? $p->type }}</td>
                             <td class="p-3">{{ $p->mobile }}</td>
                             <td class="p-3">{{ $p->area?->name ?? '-' }}</td>
-                            <td class="p-3 text-right">
+                            <td class="p-3 text-right space-x-2 whitespace-nowrap">
+                                <button type="button" wire:click="openEdit({{ $p->id }})" class="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+                                    Edit
+                                </button>
                                 <button type="button" wire:click="toggleActive({{ $p->id }})" class="px-2.5 py-1 rounded-full text-xs font-bold {{ $p->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                                     {{ $p->is_active ? 'Active' : 'Inactive' }}
                                 </button>

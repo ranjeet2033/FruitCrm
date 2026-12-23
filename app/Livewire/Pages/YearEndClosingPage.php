@@ -20,7 +20,7 @@ class YearEndClosingPage extends Component
 
     public string $newEndDate = '';
 
-    public static function getNavigationGroup(): string | UnitEnum | null
+    public static function getNavigationGroup(): ?string
     {
         return __('menu.groups.finance');
     }

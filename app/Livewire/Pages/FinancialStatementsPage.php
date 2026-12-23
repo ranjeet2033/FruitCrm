@@ -21,7 +21,7 @@ class FinancialStatementsPage extends Component
 
     public ?int $groupId = null;
 
-    public static function getNavigationGroup(): string | UnitEnum | null
+    public static function getNavigationGroup(): ?string
     {
         return __('menu.groups.finance');
     }
