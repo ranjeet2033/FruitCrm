@@ -1,0 +1,158 @@
+{
+  "project": {
+    "name": "FruitCRM / Mandi ERP",
+    "package": "mandi-erp/mandi-erp",
+    "php_version": "8.2.12",
+    "laravel_version": "12.77.0",
+    "total_routes": 121,
+    "api_routes": 14,
+    "database": "mandi_erp",
+    "total_tables": 124,
+    "total_roles": 9,
+    "total_permissions": 678,
+    "tests": {
+      "passed": 96,
+      "failed": 1,
+      "skipped": 1,
+      "assertions": 1079,
+      "failing_test": "tests/Feature/M07AndM08PattiTest.php:297"
+    }
+  },
+  "modules": [
+    {
+      "name": "Auth & Onboarding",
+      "submodules": ["Staff Login", "First-Run Setup", "Force Password Change", "Public Register (Disabled)", "Party OTP Portal"],
+      "screens": ["/login", "/setup", "/password/force-change", "/portal/login"],
+      "apis": ["POST /api/v1/auth/login", "POST /api/v1/auth/logout", "GET /api/v1/devices", "DELETE /api/v1/devices/{id}", "POST /api/v1/push/register"],
+      "permissions": ["guest", "auth"],
+      "status": "Implemented",
+      "issues": ["API login has unguarded '123456' OTP stub", "/register commented out"]
+    },
+    {
+      "name": "Dashboard",
+      "submodules": ["KPI Cards", "7-Day Trend", "Onboarding Checklist"],
+      "screens": ["/dashboard"],
+      "apis": ["GET /api/v1/dashboard/summary"],
+      "permissions": ["dashboard.view"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Masters",
+      "submodules": ["Parties", "Items", "Vehicles", "Salesmen", "Charge Masters", "Rate Lists", "Simple Masters (15)", "Excel Import"],
+      "screens": ["/masters/parties", "/masters/items", "/masters/vehicles", "/masters/salesmen", "/masters/charge-masters", "/masters/rate-lists", "/masters/import", "/masters/{type}"],
+      "apis": ["GET /api/v1/masters/{type}"],
+      "permissions": ["masters.view", "masters.create", "masters.update", "masters.delete", "masters.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Inward / Challan",
+      "submodules": ["Challan Entry", "Challan Register", "Gate Pass Print"],
+      "screens": ["/inward/challans/create", "/inward/challans/{challan}/edit", "/inward/challans", "/inward/challans/{challan}/print/{format?}"],
+      "apis": ["POST /api/v1/challans"],
+      "permissions": ["inward.view", "inward.create", "inward.update", "inward.print", "inward.manage"],
+      "status": "Implemented",
+      "issues": ["WebSerial scale requires physical hardware & MANDI_WEBSERIAL_ENABLED=true"]
+    },
+    {
+      "name": "Sales & Retail POS",
+      "submodules": ["Quick Sale (Boli) POS", "Day Sale Register", "Retail POS", "Retail Shop & Rates", "Customer Billing"],
+      "screens": ["/sales/pos", "/sales", "/pos", "/retail/manage", "/billing"],
+      "apis": ["POST /api/v1/sales", "GET /api/v1/customers/{party}/ledger"],
+      "permissions": ["sales.view", "sales.create", "sales.update", "sales.delete", "sales.print", "sales.manage", "retail_pos.view"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Supplier Patti",
+      "submodules": ["Patti Manager", "Adjustment Rules", "Vehicle Profit Report"],
+      "screens": ["/patti", "/patti/adjustments", "/patti/vehicle-profit"],
+      "apis": ["GET /api/v1/pattis/{patti}"],
+      "permissions": ["patti.view", "patti.create", "patti.update", "patti.print", "patti.manage"],
+      "status": "Broken",
+      "issues": ["M07AndM08PattiTest:297 fails: Accountant gets 200 instead of 403 on /patti/adjustments and /patti/vehicle-profit"]
+    },
+    {
+      "name": "Collection (Ugrahi)",
+      "submodules": ["Fast Receipt", "Ugrahi Dashboard", "Collection Agent Mobile"],
+      "screens": ["/collection/receipt", "/collection/dashboard", "/collection/agent"],
+      "apis": ["POST /api/v1/receipts"],
+      "permissions": ["collection.view", "collection.create", "collection.update", "collection.approve", "collection.print", "collection.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Stock & Lots",
+      "submodules": ["Lot Management", "Stock Transfers", "Stock Adjustments", "Stock Reports"],
+      "screens": ["/stock/lots", "/stock/transfers", "/stock/adjustments", "/stock/reports"],
+      "apis": ["GET /api/v1/stock/lots"],
+      "permissions": ["stock.view", "stock.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Crate Management",
+      "submodules": ["Crate Manager", "Crate Reports", "Crate Statement PDF"],
+      "screens": ["/crates", "/crates/reports", "/crates/statement/{party}/pdf"],
+      "apis": [],
+      "permissions": ["crates.view", "crates.create", "crates.update", "crates.print", "crates.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Accounts & Finance",
+      "submodules": ["Voucher Entry", "Chart of Accounts", "Party Ledger", "Day/Cash/Bank Book", "Financial Statements", "Cheques & Bank", "Supplier Finance", "Day Close", "Year-End Closing"],
+      "screens": ["/accounts/vouchers", "/accounts/accounts", "/accounts/account-groups", "/accounts/ledger", "/accounts/day-book", "/accounts/statements", "/accounts/cheques-bank", "/accounts/supplier-finance", "/accounts/day-close", "/accounts/year-end"],
+      "apis": [],
+      "permissions": ["accounts.view", "accounts.create", "accounts.update", "accounts.delete", "accounts.manage", "period.lock"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Expenses",
+      "submodules": ["Expense Manager", "Recurring Expenses"],
+      "screens": ["/expenses"],
+      "apis": [],
+      "permissions": ["expenses.view", "expenses.create", "expenses.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Staff & Labour",
+      "submodules": ["Attendance", "Payroll Runs & Payslip PDF", "Employees & Advances", "Hamal/Labour Work", "Incentives"],
+      "screens": ["/staff", "/payroll/{payroll}/payslip/pdf"],
+      "apis": [],
+      "permissions": ["staff.view", "staff.manage"],
+      "status": "Implemented",
+      "issues": []
+    },
+    {
+      "name": "Reports, Compliance & Messaging",
+      "submodules": ["Reports Centre", "GST/TDS/Mandi Fee/e-NAM", "E-Invoice/E-Way Bill (Mock)", "Messaging Centre"],
+      "screens": ["/reports", "/compliance", "/messaging"],
+      "apis": [],
+      "permissions": ["reports.view", "report_centre.view", "gst_compliance.view", "messaging.view"],
+      "status": "Partially Implemented",
+      "issues": ["FakeGspClient is mock/sandbox", "WhatsApp/SMS default to log driver until configured"]
+    },
+    {
+      "name": "Settings & Administration",
+      "submodules": ["Settings Centre", "Company Profile", "Branches", "Financial Years", "Date Locks", "Number Series", "Users", "Roles Matrix", "Print Designer", "Audit Logs", "Login Histories"],
+      "screens": ["/settings", "/settings/company", "/settings/branches", "/settings/financial-years", "/settings/date-locks", "/settings/number-series", "/settings/users", "/settings/roles", "/settings/print-designer", "/settings/audit-logs", "/settings/login-histories"],
+      "apis": [],
+      "permissions": ["settings.view", "settings.manage", "settings_centre.view", "users.view", "roles.view", "audit_logs.view", "login_histories.view"],
+      "status": "Implemented",
+      "issues": ["AuditLogsPage queries global activity_log without company_id", "Legacy /admin link in top-bar.blade.php returns 404"]
+    },
+    {
+      "name": "Mobile PWA & API",
+      "submodules": ["PWA Shell", "Sanctum Sync API"],
+      "screens": ["/pwa"],
+      "apis": ["/api/v1/openapi.json", "/api/v1/*"],
+      "permissions": ["auth:sanctum", "api.tenant"],
+      "status": "Partially Implemented",
+      "issues": ["SyncController lacks per-endpoint tokenCan/permission checks", "Push notifications store token only"]
+    }
+  ]
+}
