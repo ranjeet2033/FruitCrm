@@ -15,6 +15,7 @@ use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 #[Layout('layouts.app')]
 class AdjustmentRulesPage extends Component
@@ -99,28 +100,63 @@ class AdjustmentRulesPage extends Component
 
     public function createRule(): void
     {
-        AdjustmentRule::query()->create([
-            'company_id' => TenantContext::companyId(),
-            'branch_id' => TenantContext::branchId(),
-            'supplier_id' => $this->supplierId ?: null,
-            'item_id' => $this->itemId ?: null,
-            'type' => AdjustmentType::from($this->type),
-            'mode' => AdjustmentMode::from($this->mode),
-            'value' => $this->value,
-            'from_date' => $this->fromDate ?: null,
-            'to_date' => $this->toDate ?: null,
-            'priority' => $this->priority,
-            'is_active' => true,
+        $this->validate([
+            'type' => ['required', 'string'],
+            'mode' => ['required', 'string'],
+            'value' => ['required', 'numeric'],
+            'priority' => ['required', 'integer', 'min:0', 'max:9999'],
+            'fromDate' => ['nullable', 'date'],
+            'toDate' => ['nullable', 'date', 'after_or_equal:fromDate'],
         ]);
 
-        $this->value = '0';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Adjustment rule saved.');
+        try {
+            AdjustmentRule::query()->create([
+                'company_id' => TenantContext::companyId(),
+                'branch_id' => TenantContext::branchId(),
+                'supplier_id' => $this->supplierId ?: null,
+                'item_id' => $this->itemId ?: null,
+                'type' => AdjustmentType::from($this->type),
+                'mode' => AdjustmentMode::from($this->mode),
+                'value' => $this->value,
+                'from_date' => $this->fromDate ?: null,
+                'to_date' => $this->toDate ?: null,
+                'priority' => $this->priority,
+                'is_active' => true,
+            ]);
+
+            $this->value = '0';
+            $this->resetErrorBag('rule');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Adjustment rule saved.');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('rule', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('rule', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function toggleRule(int $ruleId): void
     {
-        $rule = AdjustmentRule::query()->findOrFail($ruleId);
-        $rule->update(['is_active' => ! $rule->is_active]);
+        try {
+            $rule = AdjustmentRule::query()->findOrFail($ruleId);
+            $rule->update(['is_active' => ! $rule->is_active]);
+            $this->dispatch('mandi-toast', type: 'info', message: $rule->is_active ? 'Rule activated.' : 'Rule deactivated.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function deleteRule(int $ruleId): void
+    {
+        try {
+            $rule = AdjustmentRule::query()->findOrFail($ruleId);
+            $rule->delete();
+            $this->dispatch('mandi-toast', type: 'success', message: 'Adjustment rule deleted.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function openOverride(int $viewId): void
@@ -129,6 +165,7 @@ class AdjustmentRulesPage extends Component
         $this->overrideViewId = $view->id;
         $this->overrideWeight = (string) $view->supplier_weight;
         $this->overrideRate = (string) $view->supplier_rate;
+        $this->resetErrorBag('override');
     }
 
     public function saveOverride(): void
@@ -136,10 +173,26 @@ class AdjustmentRulesPage extends Component
         if (! $this->overrideViewId) {
             return;
         }
-        $view = SaleLineSupplierView::query()->findOrFail($this->overrideViewId);
-        app(AdjustmentService::class)->manualOverride($view, $this->overrideWeight, $this->overrideRate);
-        $this->overrideViewId = null;
-        $this->dispatch('mandi-toast', type: 'success', message: 'Supplier view updated.');
+
+        $this->validate([
+            'overrideWeight' => ['required', 'numeric', 'min:0'],
+            'overrideRate' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        try {
+            $view = SaleLineSupplierView::query()->findOrFail($this->overrideViewId);
+            app(AdjustmentService::class)->manualOverride($view, $this->overrideWeight, $this->overrideRate);
+            $this->overrideViewId = null;
+            $this->resetErrorBag('override');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Supplier view updated.');
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('override', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('override', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     protected function getViewData(): array
