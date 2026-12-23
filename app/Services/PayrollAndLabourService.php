@@ -17,6 +17,7 @@ use App\Models\Sale;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class PayrollAndLabourService extends BaseService
 {
@@ -46,6 +47,10 @@ class PayrollAndLabourService extends BaseService
 
     public function giveEmployeeAdvance(int $employeeId, float|int|string $amount, ?string $date = null, ?string $remarks = null): EmployeeAdvance
     {
+        if ((float) $amount <= 0) {
+            throw ValidationException::withMessages(['amount' => 'Advance amount must be greater than zero.']);
+        }
+
         return $this->transaction(function () use ($employeeId, $amount, $date, $remarks): EmployeeAdvance {
             $emp = Employee::query()->findOrFail($employeeId);
             $txDate = $date ?? now()->toDateString();
@@ -139,8 +144,27 @@ class PayrollAndLabourService extends BaseService
                     $gross = bcmul((string) $emp->daily_rate, number_format($presentDays, 2, '.', ''), 2);
                 }
 
-                $bonus = number_format((float) ($bonuses[$emp->id] ?? 0), 2, '.', '');
-                $ded = number_format((float) ($deductions[$emp->id] ?? 0), 2, '.', '');
+                $rawBonus = (float) ($bonuses[$emp->id] ?? 0);
+                $rawDed = (float) ($deductions[$emp->id] ?? 0);
+                if ($rawBonus < 0 || $rawDed < 0) {
+                    throw ValidationException::withMessages(['payroll' => 'Bonuses and deductions cannot be negative.']);
+                }
+
+                $existingPaid = PayrollRun::withoutGlobalScope('company')
+                    ->where('company_id', $companyId)
+                    ->where('employee_id', $emp->id)
+                    ->where('year', $year)
+                    ->where('month', $month)
+                    ->where('status', 'paid')
+                    ->first();
+
+                if ($existingPaid) {
+                    $runs->push($existingPaid);
+                    continue;
+                }
+
+                $bonus = number_format($rawBonus, 2, '.', '');
+                $ded = number_format($rawDed, 2, '.', '');
                 $beforeAdv = bcsub(bcadd($gross, $bonus, 2), $ded, 2);
 
                 $unrecoveredAdv = EmployeeAdvance::query()
@@ -180,7 +204,7 @@ class PayrollAndLabourService extends BaseService
         return $this->transaction(function () use ($run, $date, $mode): PayrollRun {
             $locked = PayrollRun::withoutGlobalScope('company')->with('employee')->lockForUpdate()->findOrFail($run->id);
             if ($locked->status === 'paid') {
-                return $locked;
+                throw ValidationException::withMessages(['payroll' => 'Payroll for this employee and month is already paid.']);
             }
 
             $payDate = $date ?? now()->toDateString();
@@ -245,6 +269,10 @@ class PayrollAndLabourService extends BaseService
 
     public function recordLabourWork(int $labourId, float|int|string $cratesCount, ?string $date = null, ?int $challanId = null, ?int $saleId = null): LabourWorkLog
     {
+        if ((float) $cratesCount <= 0) {
+            throw ValidationException::withMessages(['crates_count' => 'Crates count must be greater than zero.']);
+        }
+
         $labour = Labour::query()->findOrFail($labourId);
         $txDate = $date ?? now()->toDateString();
         $fy = $this->assertPeriodOpen($txDate, $labour->company_id, $labour->branch_id);

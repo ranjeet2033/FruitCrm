@@ -100,8 +100,18 @@ class StaffAndLabourPage extends Component
         $this->labourTo = now()->endOfWeek()->toDateString();
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('staff.manage') || $user->can('staff.create')),
+            403
+        );
+    }
+
     public function createEmployee(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'empCode' => ['nullable', 'string', 'max:30'],
@@ -134,6 +144,7 @@ class StaffAndLabourPage extends Component
 
     public function markAllPresent(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'attendanceDate' => ['required', 'date'],
@@ -150,6 +161,7 @@ class StaffAndLabourPage extends Component
 
     public function giveAdvance(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'advEmpId' => ['required', 'integer', 'exists:employees,id'],
@@ -170,6 +182,7 @@ class StaffAndLabourPage extends Component
 
     public function generatePayroll(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
@@ -188,6 +201,7 @@ class StaffAndLabourPage extends Component
 
     public function payPayroll(int $runId): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
 
         try {
@@ -204,6 +218,7 @@ class StaffAndLabourPage extends Component
 
     public function addLabourWork(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'labourId' => ['required', 'integer', 'exists:labours,id'],
@@ -226,6 +241,7 @@ class StaffAndLabourPage extends Component
 
     public function settleLabour(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'labourId' => ['required', 'integer', 'exists:labours,id'],
