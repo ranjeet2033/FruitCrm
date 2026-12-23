@@ -187,7 +187,11 @@ class RetailManagementPage extends Component
     public function loadDailyRates(): void
     {
         $cid = TenantContext::companyId();
-        $items = Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(100)->get();
+        $items = Item::withoutGlobalScope('company')
+            ->where('company_id', $cid)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id']);
         $existing = RetailDailyRate::withoutGlobalScope('company')
             ->where('company_id', $cid)
             ->whereDate('date', $this->rateDate)
@@ -229,15 +233,30 @@ class RetailManagementPage extends Component
 
     public function saveDailyRates(RetailPosService $service): void
     {
-        foreach ($this->rateInputs as $itemId => $vals) {
-            $kg = (float) ($vals['rate_per_kg'] ?? 0);
-            $unit = (float) ($vals['rate_per_unit'] ?? 0);
-            if ($kg > 0 || $unit > 0) {
-                $service->setDailyRate((int) $itemId, $this->rateDate, $kg, $unit);
-            }
-        }
+        $this->validate([
+            'rateDate' => ['required', 'date'],
+        ]);
 
-        $this->dispatch('mandi-toast', type: 'success', message: __('m15.rates_saved'));
+        try {
+            $updated = 0;
+            foreach ($this->rateInputs as $itemId => $vals) {
+                $kg = (float) ($vals['rate_per_kg'] ?? 0);
+                $unit = (float) ($vals['rate_per_unit'] ?? 0);
+                if ($kg > 0 || $unit > 0) {
+                    $service->setDailyRate((int) $itemId, $this->rateDate, $kg, $unit);
+                    $updated++;
+                }
+            }
+
+            $this->dispatch('mandi-toast', type: 'success', message: __('m15.rates_saved') . " ({$updated})");
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('rates', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('rates', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function savePurchase(RetailPosService $service): void
@@ -247,27 +266,48 @@ class RetailManagementPage extends Component
             'supplierId' => ['required', 'integer', 'exists:parties,id'],
             'shopStoreId' => ['required', 'integer', 'exists:stores,id'],
             'purchaseItemId' => ['required', 'integer', 'exists:items,id'],
+            'purchaseQty' => ['nullable', 'numeric', 'min:0'],
+            'purchaseWeight' => ['nullable', 'numeric', 'min:0'],
             'purchaseRate' => ['required', 'numeric', 'min:0.01'],
+            'purchaseGstPercent' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
-        $purchase = $service->recordPurchase([
-            'date' => $this->purchaseDate,
-            'supplier_id' => (int) $this->supplierId,
-            'store_id' => (int) $this->shopStoreId,
-        ], [[
-            'item_id' => (int) $this->purchaseItemId,
-            'qty' => $this->purchaseQty ?: 0,
-            'weight' => $this->purchaseWeight ?: 0,
-            'rate' => $this->purchaseRate,
-            'gst_percent' => $this->purchaseGstPercent ?: 0,
-        ]]);
+        if ((float) $this->purchaseQty <= 0 && (float) $this->purchaseWeight <= 0) {
+            $msg = 'Enter Qty or Weight greater than 0.';
+            $this->addError('purchase', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
 
-        $this->purchaseQty = '1.000';
-        $this->purchaseWeight = '0.000';
-        $this->purchaseRate = '0.00';
-        $this->purchaseGstPercent = '0.00';
+            return;
+        }
 
-        $this->dispatch('mandi-toast', type: 'success', message: __('m15.purchase_saved', ['bill_no' => $purchase->bill_no]));
+        try {
+            $purchase = $service->recordPurchase([
+                'date' => $this->purchaseDate,
+                'supplier_id' => (int) $this->supplierId,
+                'store_id' => (int) $this->shopStoreId,
+            ], [[
+                'item_id' => (int) $this->purchaseItemId,
+                'qty' => $this->purchaseQty ?: 0,
+                'weight' => $this->purchaseWeight ?: 0,
+                'rate' => $this->purchaseRate,
+                'gst_percent' => $this->purchaseGstPercent ?: 0,
+            ]]);
+
+            $this->purchaseQty = '1.000';
+            $this->purchaseWeight = '0.000';
+            $this->purchaseRate = '0.00';
+            $this->purchaseGstPercent = '0.00';
+            $this->resetErrorBag('purchase');
+
+            $this->dispatch('mandi-toast', type: 'success', message: __('m15.purchase_saved', ['bill_no' => $purchase->bill_no]));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('purchase', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('purchase', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function saveWastage(RetailPosService $service): void
@@ -276,31 +316,47 @@ class RetailManagementPage extends Component
             'wastageDate' => ['required', 'date'],
             'wastageStoreId' => ['required', 'integer', 'exists:stores,id'],
             'wastageItemId' => ['required', 'integer', 'exists:items,id'],
+            'wastageQty' => ['nullable', 'numeric', 'min:0'],
             'wastageWeight' => ['required', 'numeric', 'min:0.001'],
+            'wastageReasonType' => ['required', 'in:rotten,trimmed'],
         ]);
 
-        $service->recordWastage([
-            'date' => $this->wastageDate,
-            'store_id' => (int) $this->wastageStoreId,
-            'item_id' => (int) $this->wastageItemId,
-            'qty' => $this->wastageQty ?: 0,
-            'weight' => $this->wastageWeight,
-            'reason_type' => $this->wastageReasonType,
-            'remarks' => $this->wastageRemarks ?: null,
-        ]);
+        try {
+            $service->recordWastage([
+                'date' => $this->wastageDate,
+                'store_id' => (int) $this->wastageStoreId,
+                'item_id' => (int) $this->wastageItemId,
+                'qty' => $this->wastageQty ?: 0,
+                'weight' => $this->wastageWeight,
+                'reason_type' => $this->wastageReasonType,
+                'remarks' => $this->wastageRemarks ?: null,
+            ]);
 
-        $this->wastageQty = '0.000';
-        $this->wastageWeight = '0.000';
-        $this->wastageRemarks = '';
+            $this->wastageQty = '0.000';
+            $this->wastageWeight = '0.000';
+            $this->wastageRemarks = '';
+            $this->resetErrorBag('wastage');
 
-        $this->dispatch('mandi-toast', type: 'success', message: __('m15.wastage_saved'));
+            $this->dispatch('mandi-toast', type: 'success', message: __('m15.wastage_saved'));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->first() ?? 'Validation error';
+            $this->addError('wastage', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('wastage', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function markDelivery(int $saleId, string $status, RetailPosService $service): void
     {
-        $sale = RetailSale::withoutGlobalScope('company')->findOrFail($saleId);
-        $service->updateDeliveryStatus($sale, $status);
-        $this->dispatch('mandi-toast', type: 'success', message: 'Updated');
+        try {
+            $sale = RetailSale::withoutGlobalScope('company')->findOrFail($saleId);
+            $service->updateDeliveryStatus($sale, $status);
+            $this->dispatch('mandi-toast', type: 'success', message: "Delivery {$sale->bill_no} marked {$status}.");
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function getViewData(): array
@@ -368,7 +424,7 @@ class RetailManagementPage extends Component
 
         return [
             'items' => $itemsQuery,
-            'allItems' => Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->limit(100)->get(),
+            'allItems' => Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->orderBy('name')->get(),
             'suppliers' => Party::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('type', [PartyType::SUPPLIER->value, PartyType::BOTH->value])->orderBy('name')->get(),
             'shopStores' => Store::withoutGlobalScope('company')->where('company_id', $cid)->where('type', StoreType::SHOP)->get(),
             'stocks' => $stocks,
