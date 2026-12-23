@@ -80,6 +80,8 @@ class StockAdjustmentPage extends Component
 
     public function submitAdjustment(): void
     {
+        Gate::authorize('create', StockAdjustment::class);
+
         try {
             $lot = Lot::query()->findOrFail((int) $this->lotId);
             $adj = app(StockService::class)->adjust(
@@ -121,6 +123,8 @@ class StockAdjustmentPage extends Component
 
     public function submitVerification(): void
     {
+        Gate::authorize('create', StockAdjustment::class);
+
         try {
             $lot = Lot::query()->findOrFail((int) $this->verifyLotId);
             $adj = app(StockReportService::class)->postPhysicalVerification($lot, $this->countedQty, $this->countedWeight);

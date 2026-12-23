@@ -29,7 +29,7 @@ class StockReportService extends BaseService
         return Lot::query()
             ->leftJoin('stores', 'stores.id', '=', 'lots.store_id')
             ->where('lots.status', LotStatus::OPEN->value)
-            ->selectRaw('lots.store_id, COALESCE(stores.name, "Unassigned") as store_name, COUNT(lots.id) as lot_count, SUM(lots.balance_qty) as total_qty, SUM(lots.balance_weight) as total_weight')
+            ->selectRaw("lots.store_id, COALESCE(stores.name, 'Unassigned') as store_name, COUNT(lots.id) as lot_count, SUM(lots.balance_qty) as total_qty, SUM(lots.balance_weight) as total_weight")
             ->groupBy('lots.store_id', 'stores.name')
             ->orderBy('store_name')
             ->get();
@@ -43,6 +43,17 @@ class StockReportService extends BaseService
             ->selectRaw('lots.item_id, items.name as item_name, items.name_hindi as item_name_hindi, COUNT(lots.id) as lot_count, SUM(lots.balance_qty) as total_qty, SUM(lots.balance_weight) as total_weight')
             ->groupBy('lots.item_id', 'items.name', 'items.name_hindi')
             ->orderBy('items.name')
+            ->get();
+    }
+
+    public function supplierWiseStock(): Collection
+    {
+        return Lot::query()
+            ->join('parties', 'parties.id', '=', 'lots.supplier_id')
+            ->where('lots.status', LotStatus::OPEN->value)
+            ->selectRaw('lots.supplier_id, parties.name as supplier_name, parties.code as supplier_code, COUNT(lots.id) as lot_count, SUM(lots.balance_qty) as total_qty, SUM(lots.balance_weight) as total_weight')
+            ->groupBy('lots.supplier_id', 'parties.name', 'parties.code')
+            ->orderBy('parties.name')
             ->get();
     }
 

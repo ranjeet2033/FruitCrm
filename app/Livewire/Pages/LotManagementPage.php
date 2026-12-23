@@ -103,6 +103,7 @@ class LotManagementPage extends Component
 
         try {
             $lot = Lot::query()->findOrFail($this->editingLotId);
+            Gate::authorize('update', $lot);
             app(LotManagementService::class)->updateFruitDetails($lot, [
                 'grade_label' => $this->editGradeLabel ?: null,
                 'box_size' => $this->editBoxSize ?: null,

@@ -65,6 +65,7 @@ return [
     'tab_lot_wise' => 'लॉट-वार स्टॉक',
     'tab_store_wise' => 'गोदाम-वार स्टॉक',
     'tab_item_wise' => 'माल-वार स्टॉक',
+    'tab_supplier_wise' => 'किसान/आपूर्तिकर्ता-वार स्टॉक',
     'tab_ledger' => 'स्टॉक लेजर',
     'tab_ageing' => 'एजिंग (0-1, 2-3, 4-7, 7+)',
     'tab_wastage' => 'सड़न / समायोजन',
@@ -72,6 +73,8 @@ return [
 
     'negative_stock_blocked' => 'लॉट :lot में पर्याप्त स्टॉक नहीं है (उपलब्ध: :bal_qty नग / :bal_weight kg)। नेगेटिव स्टॉक बंद है।',
     'destination_store_required' => 'कृपया गंतव्य गोदाम चुनें।',
+    'same_store_transfer_blocked' => 'स्रोत और गंतव्य गोदाम एक ही नहीं हो सकते।',
+    'invalid_qty_or_weight' => 'मात्रा और वजन ऋणात्मक नहीं हो सकते, और कम से कम एक शून्य से अधिक होना चाहिए।',
     'destination_mandi_required' => 'कृपया गंतव्य मंडी का नाम लिखें।',
     'not_other_mandi_transfer' => 'रकम केवल अन्य मंडी ट्रांसफर के लिए दर्ज की जा सकती है।',
     'proceeds_already_received' => 'इस ट्रांसफर की बिक्री रकम पहले ही दर्ज हो चुकी है।',

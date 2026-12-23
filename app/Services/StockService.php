@@ -159,6 +159,10 @@ class StockService extends BaseService
             $qtyDec = $this->dec($qty, 3);
             $weightDec = $this->dec($weight, 3);
 
+            if (bccomp($qtyDec, '0.000', 3) < 0 || bccomp($weightDec, '0.000', 3) < 0 || (bccomp($qtyDec, '0.000', 3) <= 0 && bccomp($weightDec, '0.000', 3) <= 0)) {
+                throw ValidationException::withMessages(['qty' => __('m05.invalid_qty_or_weight')]);
+            }
+
             $newBalQty = bcsub((string) $lockedLot->balance_qty, $qtyDec, 3);
             $newBalWeight = bcsub((string) $lockedLot->balance_weight, $weightDec, 3);
 
@@ -258,8 +262,26 @@ class StockService extends BaseService
             $qtyDec = $this->dec($qty, 3);
             $weightDec = $this->dec($weight, 3);
 
-            if ($type === StockTransferType::STORE_TO_STORE && ! $toStoreId) {
-                throw ValidationException::withMessages(['to_store_id' => __('m05.destination_store_required')]);
+            if (bccomp($qtyDec, '0.000', 3) < 0 || bccomp($weightDec, '0.000', 3) < 0 || (bccomp($qtyDec, '0.000', 3) <= 0 && bccomp($weightDec, '0.000', 3) <= 0)) {
+                throw ValidationException::withMessages(['qty' => __('m05.invalid_qty_or_weight')]);
+            }
+
+            if ($type === StockTransferType::STORE_TO_STORE) {
+                if (! $toStoreId) {
+                    throw ValidationException::withMessages(['to_store_id' => __('m05.destination_store_required')]);
+                }
+
+                if ((int) $toStoreId === (int) $lockedLot->store_id) {
+                    throw ValidationException::withMessages(['to_store_id' => __('m05.same_store_transfer_blocked')]);
+                }
+
+                $destStoreExists = \App\Models\Store::withoutGlobalScope('company')
+                    ->where('company_id', $lockedLot->company_id)
+                    ->where('id', $toStoreId)
+                    ->exists();
+                if (! $destStoreExists) {
+                    throw ValidationException::withMessages(['to_store_id' => __('m05.destination_store_required')]);
+                }
             }
 
             if ($type === StockTransferType::OTHER_MANDI && empty(trim((string) $destinationMandi))) {
@@ -442,6 +464,11 @@ class StockService extends BaseService
 
             $qtyDec = $this->dec($qty, 3);
             $weightDec = $this->dec($weight, 3);
+
+            if (bccomp($qtyDec, '0.000', 3) < 0 || bccomp($weightDec, '0.000', 3) < 0 || (bccomp($qtyDec, '0.000', 3) <= 0 && bccomp($weightDec, '0.000', 3) <= 0)) {
+                throw ValidationException::withMessages(['qty' => __('m05.invalid_qty_or_weight')]);
+            }
+
             $valueDec = $this->computeValue($lockedLot, $qtyDec, $weightDec);
 
             $approvalLimit = $this->dec(
@@ -564,7 +591,7 @@ class StockService extends BaseService
                     $updates['wastage_weight'] = max('0.000', bcsub((string) $lot->wastage_weight, (string) $locked->weight_out, 3));
                 }
 
-                if (bccomp($newBalQty, '0.000', 3) > 0 && $lot->status === LotStatus::CLOSED) {
+                if ((bccomp($newBalQty, '0.000', 3) > 0 || bccomp($newBalWeight, '0.000', 3) > 0) && $lot->status === LotStatus::CLOSED) {
                     $updates['status'] = LotStatus::OPEN;
                 }
 

@@ -13,6 +13,7 @@ use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 #[Layout('layouts.app')]
@@ -118,6 +119,8 @@ class StockTransferPage extends Component
 
     public function submitTransfer(): void
     {
+        Gate::authorize('create', StockTransfer::class);
+
         $this->validate([
             'date' => ['required', 'date'],
             'transferType' => ['required', 'string'],
@@ -183,6 +186,8 @@ class StockTransferPage extends Component
 
     public function submitProceeds(): void
     {
+        Gate::authorize('create', StockTransfer::class);
+
         if (! $this->proceedsTransferId) {
             return;
         }

@@ -146,6 +146,11 @@ class StockReportsPage extends Component
                 foreach ($this->filterBySearch($svc->itemWiseStock(), fn ($r) => $r->item_name) as $r) {
                     fputcsv($out, [$r->item_name, $r->lot_count, $r->total_qty, $r->total_weight]);
                 }
+            } elseif ($tab === 'supplier_wise') {
+                fputcsv($out, ['Supplier Code', 'Supplier Name', 'Lots', 'Total Qty', 'Total Weight']);
+                foreach ($this->filterBySearch($svc->supplierWiseStock(), fn ($r) => $r->supplier_code . ' ' . $r->supplier_name) as $r) {
+                    fputcsv($out, [$r->supplier_code, $r->supplier_name, $r->lot_count, $r->total_qty, $r->total_weight]);
+                }
             } elseif ($tab === 'ledger') {
                 fputcsv($out, ['Date', 'Lot', 'Type', 'Qty In', 'Weight In', 'Qty Out', 'Weight Out', 'Remarks']);
                 foreach ($this->filterBySearch($svc->stockLedger($this->fromDate, $this->toDate, $this->itemId, $this->storeId), fn ($r) => ($r->lot?->lot_no ?? '') . ' ' . $r->movement_type . ' ' . $r->remarks) as $r) {
@@ -183,6 +188,10 @@ class StockReportsPage extends Component
             ? $this->filterBySearch($svc->itemWiseStock(), fn ($r) => $r->item_name ?? '')
             : collect();
 
+        $supplierWiseRaw = $this->activeTab === 'supplier_wise'
+            ? $this->filterBySearch($svc->supplierWiseStock(), fn ($r) => ($r->supplier_code ?? '') . ' ' . ($r->supplier_name ?? ''))
+            : collect();
+
         $ledgerRaw = $this->activeTab === 'ledger'
             ? $this->filterBySearch($svc->stockLedger($this->fromDate, $this->toDate, $this->itemId, $this->storeId), fn ($r) => ($r->lot?->lot_no ?? '') . ' ' . $r->movement_type . ' ' . ($r->remarks ?? ''))
             : collect();
@@ -204,6 +213,8 @@ class StockReportsPage extends Component
             'storeWiseTotals' => ['lots' => $storeWiseRaw->sum('lot_count'), 'qty' => $storeWiseRaw->sum('total_qty'), 'weight' => $storeWiseRaw->sum('total_weight')],
             'itemWise' => $this->activeTab === 'item_wise' ? $this->paginateCollection($itemWiseRaw) : collect(),
             'itemWiseTotals' => ['lots' => $itemWiseRaw->sum('lot_count'), 'qty' => $itemWiseRaw->sum('total_qty'), 'weight' => $itemWiseRaw->sum('total_weight')],
+            'supplierWise' => $this->activeTab === 'supplier_wise' ? $this->paginateCollection($supplierWiseRaw) : collect(),
+            'supplierWiseTotals' => ['lots' => $supplierWiseRaw->sum('lot_count'), 'qty' => $supplierWiseRaw->sum('total_qty'), 'weight' => $supplierWiseRaw->sum('total_weight')],
             'ledger' => $this->activeTab === 'ledger' ? $this->paginateCollection($ledgerRaw) : collect(),
             'ageing' => $this->activeTab === 'ageing' ? $svc->ageingReport() : [],
             'wastage' => $this->activeTab === 'wastage' ? $this->paginateCollection($wastageRaw) : collect(),

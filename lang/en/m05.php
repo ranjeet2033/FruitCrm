@@ -65,6 +65,7 @@ return [
     'tab_lot_wise' => 'Lot-Wise Stock',
     'tab_store_wise' => 'Store-Wise Stock',
     'tab_item_wise' => 'Item-Wise Stock',
+    'tab_supplier_wise' => 'Supplier-Wise Stock',
     'tab_ledger' => 'Stock Ledger',
     'tab_ageing' => 'Ageing (0-1, 2-3, 4-7, 7+)',
     'tab_wastage' => 'Wastage / Adjustments',
@@ -72,6 +73,8 @@ return [
 
     'negative_stock_blocked' => 'Insufficient stock in lot :lot (Available: :bal_qty qty / :bal_weight kg). Negative stock is blocked.',
     'destination_store_required' => 'Please select a destination store.',
+    'same_store_transfer_blocked' => 'Source and destination stores cannot be the same.',
+    'invalid_qty_or_weight' => 'Quantity and weight must be non-negative, and at least one must be greater than zero.',
     'destination_mandi_required' => 'Please enter destination mandi name.',
     'not_other_mandi_transfer' => 'Proceeds can only be recorded for Other Mandi transfers.',
     'proceeds_already_received' => 'Sale proceeds have already been received for this transfer.',

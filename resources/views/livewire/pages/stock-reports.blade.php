@@ -26,6 +26,7 @@
             'lot_wise' => __('m05.tab_lot_wise'),
             'store_wise' => __('m05.tab_store_wise'),
             'item_wise' => __('m05.tab_item_wise'),
+            'supplier_wise' => __('m05.tab_supplier_wise'),
             'ledger' => __('m05.tab_ledger'),
             'ageing' => __('m05.tab_ageing'),
             'wastage' => __('m05.tab_wastage'),
@@ -148,6 +149,27 @@
                 </table>
             </div>
             <div>{{ $itemWise->links() }}</div>
+        @elseif($activeTab === 'supplier_wise')
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800 text-left text-xs uppercase text-slate-500">
+                        <tr><th class="p-3">Supplier</th><th class="p-3 text-right">Lots</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Weight (kg)</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($supplierWise as $row)
+                            <tr><td class="p-3 font-bold">{{ $row->supplier_code }} - {{ $row->supplier_name }}</td><td class="p-3 text-right tabular-nums">{{ $row->lot_count }}</td><td class="p-3 text-right tabular-nums">{{ number_format((float)$row->total_qty, 0) }}</td><td class="p-3 text-right tabular-nums font-bold">{{ weight($row->total_weight) }}</td></tr>
+                        @empty
+                            <tr><td colspan="4" class="p-6 text-center text-slate-400">No supplier stock found</td></tr>
+                        @endforelse
+                    </tbody>
+                    @if($supplierWise->isNotEmpty())
+                        <tfoot class="bg-slate-50 dark:bg-slate-800 font-extrabold border-t-2 border-slate-200 dark:border-slate-700">
+                            <tr><td class="p-3 text-right text-xs uppercase text-slate-500">Totals</td><td class="p-3 text-right tabular-nums">{{ $supplierWiseTotals['lots'] }}</td><td class="p-3 text-right tabular-nums">{{ number_format((float)$supplierWiseTotals['qty'], 0) }}</td><td class="p-3 text-right tabular-nums">{{ weight($supplierWiseTotals['weight']) }}</td></tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
+            <div>{{ $supplierWise->links() }}</div>
         @elseif($activeTab === 'ageing')
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 @foreach($ageing as $idx => $bucket)
