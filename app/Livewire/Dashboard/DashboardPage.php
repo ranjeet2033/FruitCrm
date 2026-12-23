@@ -14,16 +14,26 @@ use App\Models\Sale;
 use App\Support\Setting;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class DashboardPage extends Component
 {
     public bool $demoMode = false;
 
+    public string $selectedDate = '';
+
     public function mount(): void
     {
         $cid = TenantContext::companyId();
         $this->demoMode = $cid ? (bool) Setting::get('ui.demo_mode', false, $cid) : false;
+        $this->selectedDate = now()->toDateString();
+    }
+
+    #[On('context-switched')]
+    public function refreshContext(): void
+    {
+        // Triggers re-render with updated TenantContext branch/FY
     }
 
     public function toggleDemoMode(): void
@@ -37,26 +47,36 @@ class DashboardPage extends Component
     public function render()
     {
         $cid = TenantContext::companyId();
-        $today = now()->toDateString();
+        $anchorDate = $this->selectedDate !== '' ? \Carbon\Carbon::parse($this->selectedDate) : now();
+        $today = $anchorDate->toDateString();
         $user = auth()->user();
 
-        $todayInwardKg = $cid ? (float) Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('total_net_weight') : 0;
-        $todayChallanCount = $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->count() : 0;
+        $canInward = $user?->can('inward.view') ?? false;
+        $canSales = $user?->can('sales.view') ?? false;
+        $canCollection = $user?->can('collection.view') ?? false;
+        $canCrates = $user?->can('crates.view') ?? false;
+        $canMasters = $user?->can('masters.view') ?? false;
+        $canStock = $user?->can('stock.view') ?? false;
+        $canPatti = $user?->can('patti.view') ?? false;
 
-        $todaySalesRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->sum('total') : 0;
-        $todayBillCount = $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->count() : 0;
-        $todayReceiptsRs = $cid ? (float) Receipt::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('amount') : 0;
+        $todayInwardKg = ($cid && $canInward) ? (float) Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('total_net_weight') : 0;
+        $todayChallanCount = ($cid && $canInward) ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->count() : 0;
 
-        $pendingUgrahiRs = $cid ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->selectRaw('COALESCE(SUM(total - paid_amount), 0) as bal')->value('bal') : 0;
-        $crateBalance = $cid ? (float) CrateTransaction::withoutGlobalScope('company')->where('company_id', $cid)->selectRaw('COALESCE(SUM(issued - received), 0) as bal')->value('bal') : 0;
+        $todaySalesRs = ($cid && $canSales) ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->sum('total') : 0;
+        $todayBillCount = ($cid && $canSales) ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->whereDate('date', $today)->count() : 0;
+        $todayReceiptsRs = ($cid && ($canSales || $canCollection)) ? (float) Receipt::withoutGlobalScope('company')->where('company_id', $cid)->whereDate('date', $today)->sum('amount') : 0;
 
-        // 7-day sales trend
-        $trendRaw = $cid
+        $pendingUgrahiRs = ($cid && $canCollection) ? (float) Sale::withoutGlobalScope('company')->where('company_id', $cid)->where('status', 'active')->selectRaw('COALESCE(SUM(total - paid_amount), 0) as bal')->value('bal') : 0;
+        $crateBalance = ($cid && $canCrates) ? (float) CrateTransaction::withoutGlobalScope('company')->where('company_id', $cid)->selectRaw('COALESCE(SUM(issued - received), 0) as bal')->value('bal') : 0;
+
+        // 7-day sales trend ending on selectedDate
+        $trendRaw = ($cid && $canSales)
             ? DB::table('sales')
                 ->where('company_id', $cid)
                 ->whereNull('deleted_at')
                 ->where('status', 'active')
-                ->whereDate('date', '>=', now()->subDays(6)->toDateString())
+                ->whereDate('date', '>=', $anchorDate->copy()->subDays(6)->toDateString())
+                ->whereDate('date', '<=', $today)
                 ->selectRaw('date, SUM(total) as total')
                 ->groupBy('date')
                 ->pluck('total', 'date')
@@ -65,7 +85,7 @@ class DashboardPage extends Component
         $salesTrend = [];
         $maxTrend = 1.0;
         for ($i = 6; $i >= 0; $i--) {
-            $d = now()->subDays($i);
+            $d = $anchorDate->copy()->subDays($i);
             $key = $d->toDateString();
             $val = (float) ($trendRaw[$key] ?? 0);
             if ($val > $maxTrend) {
@@ -83,15 +103,15 @@ class DashboardPage extends Component
         unset($point);
 
         // Alerts
-        $ageingLotsCount = $cid
+        $ageingLotsCount = ($cid && $canStock)
             ? Lot::withoutGlobalScope('company')
                 ->where('company_id', $cid)
                 ->where('balance_weight', '>', 0)
-                ->whereDate('lot_date', '<=', now()->subDays(4)->toDateString())
+                ->whereDate('lot_date', '<=', $anchorDate->copy()->subDays(4)->toDateString())
                 ->count()
             : 0;
 
-        $expiringLicencesCount = $cid
+        $expiringLicencesCount = ($cid && ($user?->can('gst_compliance.view') || $user?->can('settings.view')))
             ? ComplianceLicence::withoutGlobalScope('company')
                 ->where('company_id', $cid)
                 ->where('is_active', true)
@@ -101,7 +121,7 @@ class DashboardPage extends Component
             : 0;
 
         // Recent activity (eager loaded)
-        $recentSales = ($cid && $user?->can('sales.view'))
+        $recentSales = ($cid && $canSales)
             ? Sale::withoutGlobalScope('company')
                 ->where('company_id', $cid)
                 ->where('status', 'active')
@@ -111,7 +131,7 @@ class DashboardPage extends Component
                 ->get()
             : collect();
 
-        $recentChallans = ($cid && $user?->can('inward.view'))
+        $recentChallans = ($cid && $canInward)
             ? Challan::withoutGlobalScope('company')
                 ->where('company_id', $cid)
                 ->with('vehicle:id,number')
@@ -120,20 +140,20 @@ class DashboardPage extends Component
                 ->get()
             : collect();
 
-        // Summary entity counts (School-Management style Admin overview)
-        $totalParties = $cid ? Party::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
-        $totalItems = $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
-        $openLotsCount = $cid ? Lot::withoutGlobalScope('company')->where('company_id', $cid)->where('balance_weight', '>', 0)->count() : 0;
-        $pendingPattisCount = $cid ? \App\Models\Patti::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('status', ['draft', 'approved'])->count() : 0;
+        // Summary entity counts
+        $totalParties = ($cid && $canMasters) ? Party::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
+        $totalItems = ($cid && $canMasters) ? Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->count() : 0;
+        $openLotsCount = ($cid && $canStock) ? Lot::withoutGlobalScope('company')->where('company_id', $cid)->where('balance_weight', '>', 0)->count() : 0;
+        $pendingPattisCount = ($cid && $canPatti) ? \App\Models\Patti::withoutGlobalScope('company')->where('company_id', $cid)->whereIn('status', ['draft', 'approved'])->count() : 0;
 
-        // Onboarding checklist (permission-guarded links)
+        // Onboarding checklist (company-scoped & permission-guarded links)
         $steps = [
-            ['label' => __('ui_polish.step_company'), 'done' => Company::where('is_active', true)->exists(), 'url' => $user?->can('settings.view') ? route('settings.company') : '#'],
-            ['label' => __('ui_polish.step_items'), 'done' => $totalItems > 0, 'url' => $user?->can('masters.view') ? route('masters.items') : '#'],
-            ['label' => __('ui_polish.step_parties'), 'done' => $totalParties > 0, 'url' => $user?->can('masters.view') ? route('masters.parties') : '#'],
-            ['label' => __('ui_polish.step_challan'), 'done' => $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('inward.view') ? route('inward.challans.create') : '#'],
-            ['label' => __('ui_polish.step_sale'), 'done' => $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('sales.view') ? route('sales.pos') : '#'],
-            ['label' => __('ui_polish.step_receipt'), 'done' => $cid ? Receipt::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $user?->can('collection.view') ? route('collection.receipt') : '#'],
+            ['label' => __('ui_polish.step_company'), 'done' => $cid ? Company::where('id', $cid)->where('is_active', true)->exists() : false, 'url' => $user?->can('settings.view') ? route('settings.company') : '#'],
+            ['label' => __('ui_polish.step_items'), 'done' => $cid ? Item::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->exists() : false, 'url' => $canMasters ? route('masters.items') : '#'],
+            ['label' => __('ui_polish.step_parties'), 'done' => $cid ? Party::withoutGlobalScope('company')->where('company_id', $cid)->where('is_active', true)->exists() : false, 'url' => $canMasters ? route('masters.parties') : '#'],
+            ['label' => __('ui_polish.step_challan'), 'done' => $cid ? Challan::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $canInward ? route('inward.challans.create') : '#'],
+            ['label' => __('ui_polish.step_sale'), 'done' => $cid ? Sale::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $canSales ? route('sales.pos') : '#'],
+            ['label' => __('ui_polish.step_receipt'), 'done' => $cid ? Receipt::withoutGlobalScope('company')->where('company_id', $cid)->exists() : false, 'url' => $canCollection ? route('collection.receipt') : '#'],
         ];
         $doneCount = collect($steps)->where('done', true)->count();
 

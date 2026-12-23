@@ -42,6 +42,7 @@ class TopBar extends Component
         }
 
         $branch = $contextService->switchBranch(auth()->user(), (int) $value);
+        $this->dispatch('context-switched');
         $this->dispatch('mandi-toast', type: 'success', message: __('messages.branch_switched', ['branch' => $branch->localizedName()]));
     }
 
@@ -52,6 +53,7 @@ class TopBar extends Component
         }
 
         $fy = $contextService->switchFinancialYear(auth()->user(), (int) $value);
+        $this->dispatch('context-switched');
         $this->dispatch('mandi-toast', type: 'success', message: __('messages.financial_year_switched', ['year' => $fy->name]));
     }
 

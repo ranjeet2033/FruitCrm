@@ -38,6 +38,8 @@
             </div>
 
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 no-print">
+                <input type="date" wire:model.live="selectedDate" aria-label="Dashboard Date"
+                       class="!min-h-[42px] !py-1.5 !px-3 !rounded-xl !bg-white/10 !border-white/20 !text-white text-xs font-bold" />
                 @can('inward.view')
                     <a href="{{ route('inward.challans.create') }}" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition text-center">
                         <span>+ {{ __('m04.challan_entry') }}</span>
@@ -85,7 +87,8 @@
     @endif
 
     {{-- 4 Primary KPI Stat Cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div wire:loading.class="opacity-60 transition" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        @can('inward.view')
         <a href="{{ route('inward.challans.index') }}" class="group rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-emerald-300 transition flex items-center justify-between gap-3">
             <div class="min-w-0">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('app.kpi_today_inward') }}</div>
@@ -100,7 +103,9 @@
                 </svg>
             </div>
         </a>
+        @endcan
 
+        @can('sales.view')
         <a href="{{ route('sales.index') }}" class="group rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-sky-300 transition flex items-center justify-between gap-3">
             <div class="min-w-0">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('app.kpi_today_sales') }}</div>
@@ -115,7 +120,9 @@
                 </svg>
             </div>
         </a>
+        @endcan
 
+        @can('collection.view')
         <a href="{{ route('collection.dashboard') }}" class="group rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center justify-between gap-3">
             <div class="min-w-0">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('app.kpi_pending_ugrahi') }}</div>
@@ -130,7 +137,9 @@
                 </svg>
             </div>
         </a>
+        @endcan
 
+        @can('crates.view')
         <a href="{{ route('crates.manager') }}" class="group rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:border-violet-300 transition flex items-center justify-between gap-3">
             <div class="min-w-0">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{{ __('app.kpi_crates_balance') }}</div>
@@ -145,10 +154,12 @@
                 </svg>
             </div>
         </a>
+        @endcan
     </div>
 
     {{-- Secondary Entity Overview Strip --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        @can('masters.view')
         <a href="{{ route('masters.parties') }}" class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 flex items-center justify-between gap-3 hover:border-emerald-400 transition">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center shrink-0">
@@ -174,7 +185,9 @@
             </div>
             <span class="text-xs font-bold text-slate-400">→</span>
         </a>
+        @endcan
 
+        @can('stock.view')
         <a href="{{ route('stock.lots') }}" class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 flex items-center justify-between gap-3 hover:border-amber-400 transition">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center shrink-0">
@@ -187,7 +200,9 @@
             </div>
             <span class="text-xs font-bold text-slate-400">→</span>
         </a>
+        @endcan
 
+        @can('patti.view')
         <a href="{{ route('patti.manager') }}" class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 flex items-center justify-between gap-3 hover:border-violet-400 transition">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950 text-violet-600 flex items-center justify-center shrink-0">
@@ -200,6 +215,7 @@
             </div>
             <span class="text-xs font-bold text-slate-400">→</span>
         </a>
+        @endcan
     </div>
 
     {{-- Analytics Chart + Onboarding & Alerts --}}
