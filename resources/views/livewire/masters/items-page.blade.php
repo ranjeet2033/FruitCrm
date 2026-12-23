@@ -35,8 +35,8 @@
                     @error('code') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Group</label>
-                    <select wire:model="group_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <label class="block text-xs font-bold mb-1">Group *</label>
+                    <select wire:model="group_id" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="">-- Group --</option>
                         @foreach ($groups as $g)
                             <option value="{{ $g->id }}">{{ $g->name }}</option>
@@ -45,8 +45,8 @@
                     @error('group_id') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Base Unit</label>
-                    <select wire:model="base_unit_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <label class="block text-xs font-bold mb-1">Base Unit *</label>
+                    <select wire:model="base_unit_id" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="">-- Unit --</option>
                         @foreach ($units as $u)
                             <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->short_name }})</option>
@@ -70,21 +70,21 @@
                     @error('default_commission_percent') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Taxability</label>
-                    <select wire:model="taxability" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+                    <label class="block text-xs font-bold mb-1">Taxability *</label>
+                    <select wire:model.live="taxability" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="exempt">Exempt</option>
                         <option value="nil_rated">Nil Rated</option>
                         <option value="taxable">Taxable</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">GST %</label>
-                    <input type="number" step="0.01" min="0" max="28" wire:model="gst_percent" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <label class="block text-xs font-bold mb-1">GST % {{ $taxability === 'taxable' ? '*' : '' }}</label>
+                    <input type="number" step="0.01" min="0" max="28" wire:model="gst_percent" {{ $taxability !== 'taxable' ? 'disabled' : '' }} class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                     @error('gst_percent') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">HSN Code</label>
-                    <input type="text" maxlength="20" wire:model="hsn_code" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+                    <label class="block text-xs font-bold mb-1">HSN Code {{ $taxability === 'taxable' ? '*' : '(4/6/8 digits)' }}</label>
+                    <input type="text" maxlength="8" inputmode="numeric" wire:model="hsn_code" placeholder="e.g. 0702" {{ $taxability === 'taxable' ? 'required' : '' }} class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
                     @error('hsn_code') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div class="flex flex-wrap items-center gap-4 pt-5">

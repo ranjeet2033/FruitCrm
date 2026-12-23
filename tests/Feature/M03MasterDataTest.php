@@ -299,10 +299,25 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->call('save')
         ->assertHasNoErrors();
 
-    // Verify ItemsPage create (auto code), duplicate code validation, and edit
+    // Verify ItemsPage required fields, HSN/GST validation, auto code, and edit
+    $group = \App\Models\ItemGroup::query()->firstOrFail();
+
+    Livewire::test(\App\Livewire\Masters\ItemsPage::class)
+        ->call('openCreate')
+        ->set('name', 'Taxable Item Missing HSN')
+        ->set('taxability', 'taxable')
+        ->set('gst_percent', '0')
+        ->call('save')
+        ->assertHasErrors(['group_id', 'base_unit_id', 'hsn_code', 'gst_percent']);
+
     Livewire::test(\App\Livewire\Masters\ItemsPage::class)
         ->call('openCreate')
         ->set('name', 'Test Mango AutoCode')
+        ->set('group_id', $group->id)
+        ->set('base_unit_id', $unit->id)
+        ->set('taxability', 'taxable')
+        ->set('gst_percent', '5')
+        ->set('hsn_code', '080450')
         ->call('save')
         ->assertHasNoErrors();
 

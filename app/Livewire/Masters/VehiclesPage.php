@@ -74,15 +74,20 @@ class VehiclesPage extends Component
 
     public function save(): void
     {
+        $this->number = strtoupper(trim($this->number));
+
         $data = $this->validate([
-            'number' => ['required', 'string', 'max:40'],
+            'number' => ['required', 'string', 'max:40', 'regex:/^[A-Z0-9\-\s]{4,20}$/'],
             'type' => ['required', 'string', 'max:40'],
             'driver_name' => ['nullable', 'string', 'max:120'],
-            'driver_mobile' => ['nullable', 'string', 'max:20'],
+            'driver_mobile' => ['nullable', 'regex:/^[0-9+\-\s]{10,15}$/'],
             'owner' => ['nullable', 'string', 'max:120'],
             'transporter_id' => ['nullable', 'integer', 'exists:transporters,id'],
             'default_freight' => ['required', 'numeric', 'min:0'],
             'is_active' => ['boolean'],
+        ], [
+            'number.regex' => 'Enter a valid vehicle number (e.g. MP09AB1234).',
+            'driver_mobile.regex' => 'Enter a valid 10 to 15 digit driver mobile number.',
         ]);
 
         if ($this->editingId) {

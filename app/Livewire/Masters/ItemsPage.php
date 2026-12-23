@@ -118,6 +118,11 @@ class ItemsPage extends Component
 
         $companyId = TenantContext::companyId();
         $this->code = strtoupper(trim($this->code));
+        $this->hsn_code = trim($this->hsn_code);
+
+        if ($this->taxability !== 'taxable') {
+            $this->gst_percent = '0';
+        }
 
         $uniqueCodeRule = Rule::unique('items', 'code')
             ->where(fn ($q) => $companyId ? $q->where('company_id', $companyId) : $q);
@@ -129,10 +134,19 @@ class ItemsPage extends Component
             'name' => ['required', 'string', 'max:150'],
             'name_hindi' => ['nullable', 'string', 'max:150'],
             'code' => ['nullable', 'string', 'max:30', $uniqueCodeRule],
-            'group_id' => ['nullable', 'integer', 'exists:item_groups,id'],
-            'base_unit_id' => ['nullable', 'integer', 'exists:units,id'],
-            'hsn_code' => ['nullable', 'string', 'max:20'],
-            'gst_percent' => ['required', 'numeric', 'min:0', 'max:28'],
+            'group_id' => ['required', 'integer', 'exists:item_groups,id'],
+            'base_unit_id' => ['required', 'integer', 'exists:units,id'],
+            'hsn_code' => [
+                'nullable',
+                'required_if:taxability,taxable',
+                'regex:/^\d{4}(\d{2})?(\d{2})?$/',
+            ],
+            'gst_percent' => [
+                'required',
+                'numeric',
+                $this->taxability === 'taxable' ? 'gt:0' : 'min:0',
+                'max:28',
+            ],
             'taxability' => ['required', 'in:exempt,nil_rated,taxable'],
             'default_commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'default_commission_per_crate' => ['required', 'numeric', 'min:0'],
@@ -141,6 +155,12 @@ class ItemsPage extends Component
             'mandi_fee_applicable' => ['boolean'],
             'is_fruit' => ['boolean'],
             'is_active' => ['boolean'],
+        ], [
+            'group_id.required' => 'Please select an Item Group.',
+            'base_unit_id.required' => 'Please select a Base Unit.',
+            'hsn_code.required_if' => 'HSN Code is required for taxable items.',
+            'hsn_code.regex' => 'HSN Code must be 4, 6, or 8 digits (e.g. 0702 or 08081000).',
+            'gst_percent.gt' => 'GST % must be greater than 0 for taxable items.',
         ]);
 
         $data['name'] = trim($data['name']);

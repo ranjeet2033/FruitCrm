@@ -284,7 +284,7 @@ class SimpleMasterPage extends Component
                 ],
                 'fields' => [
                     'name' => ['label' => 'Agency Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|string|max:20'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
                     'address' => ['label' => 'Address', 'type' => 'text', 'rules' => 'nullable|string|max:255'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],
                 ],
@@ -304,7 +304,7 @@ class SimpleMasterPage extends Component
                 ],
                 'fields' => [
                     'name' => ['label' => 'Transporter Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|string|max:20'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],
                 ],
             ],
@@ -326,7 +326,7 @@ class SimpleMasterPage extends Component
                 'fields' => [
                     'name' => ['label' => 'Labour Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
                     'gang_name' => ['label' => 'Gang Name', 'type' => 'text', 'rules' => 'nullable|string|max:120'],
-                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|string|max:20'],
+                    'mobile' => ['label' => 'Mobile', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9+\-\s]{10,15}$/'],
                     'rate_per_crate' => ['label' => 'Rate / Crate (Rs)', 'type' => 'number', 'step' => '0.01', 'default' => 0, 'rules' => 'nullable|numeric|min:0'],
                     'rate_per_kg' => ['label' => 'Rate / KG (Rs)', 'type' => 'number', 'step' => '0.01', 'default' => 0, 'rules' => 'nullable|numeric|min:0'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],
@@ -349,8 +349,8 @@ class SimpleMasterPage extends Component
                 ],
                 'fields' => [
                     'name' => ['label' => 'Bank Name *', 'type' => 'text', 'rules' => 'required|string|max:120'],
-                    'account_no' => ['label' => 'Account No', 'type' => 'text', 'rules' => 'nullable|string|max:50'],
-                    'ifsc' => ['label' => 'IFSC Code', 'type' => 'text', 'rules' => 'nullable|string|max:20'],
+                    'account_no' => ['label' => 'Account No', 'type' => 'text', 'rules' => 'nullable|regex:/^[0-9]{6,25}$/'],
+                    'ifsc' => ['label' => 'IFSC Code', 'type' => 'text', 'rules' => 'nullable|regex:/^[A-Z]{4}0[A-Z0-9]{6}$/i'],
                     'branch' => ['label' => 'Branch', 'type' => 'text', 'rules' => 'nullable|string|max:120'],
                     'opening_balance' => ['label' => 'Opening Balance (Rs)', 'type' => 'number', 'step' => '0.01', 'default' => 0, 'rules' => 'nullable|numeric'],
                     'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'default' => true, 'rules' => 'boolean'],

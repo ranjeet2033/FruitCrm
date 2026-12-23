@@ -66,10 +66,12 @@ class SalesmenPage extends Component
         $data = $this->validate([
             'type' => ['required', 'in:salesman,broker'],
             'name' => ['required', 'string', 'max:120'],
-            'mobile' => ['nullable', 'string', 'max:20'],
+            'mobile' => ['nullable', 'regex:/^[0-9+\-\s]{10,15}$/'],
             'commission_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'is_active' => ['boolean'],
+        ], [
+            'mobile.regex' => 'Enter a valid 10 to 15 digit mobile number.',
         ]);
 
         if ($this->editingId) {

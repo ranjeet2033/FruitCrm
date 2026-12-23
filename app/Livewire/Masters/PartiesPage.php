@@ -156,21 +156,27 @@ class PartiesPage extends Component
         $perm = $this->editingId ? 'masters.update' : 'masters.create';
         abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
 
+        $this->gstin = strtoupper(trim($this->gstin));
+
         $this->validate([
             'type' => ['required', 'in:supplier,customer,both'],
             'name' => ['required', 'string', 'max:160'],
             'nameHindi' => ['nullable', 'string', 'max:160'],
             'shopName' => ['nullable', 'string', 'max:160'],
-            'mobile' => ['required', 'string', 'max:20'],
-            'whatsappNo' => ['nullable', 'string', 'max:20'],
+            'mobile' => ['required', 'regex:/^[0-9+\-\s]{10,15}$/'],
+            'whatsappNo' => ['nullable', 'regex:/^[0-9+\-\s]{10,15}$/'],
             'villageCity' => ['nullable', 'string', 'max:120'],
             'areaId' => ['nullable', 'integer', 'exists:areas,id'],
-            'gstin' => ['nullable', 'string', 'max:20'],
+            'gstin' => ['nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
             'openingBalance' => ['nullable', 'numeric', 'min:0'],
             'drCr' => ['required', 'in:dr,cr'],
             'creditLimit' => ['nullable', 'numeric', 'min:0'],
             'creditDays' => ['nullable', 'integer', 'min:0', 'max:365'],
             'defaultCommissionPercent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ], [
+            'mobile.regex' => 'Enter a valid 10 to 15 digit mobile number.',
+            'whatsappNo.regex' => 'Enter a valid 10 to 15 digit WhatsApp number.',
+            'gstin.regex' => 'Enter a valid 15-character GSTIN (e.g. 23AAAAA0000A1Z5).',
         ]);
 
         $payload = [
