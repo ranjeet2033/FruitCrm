@@ -45,7 +45,7 @@ class RolePermissionMatrixPage extends Component
     {
         $user = auth()->user();
 
-        return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('roles.view') || $user->can('staff.view'));
+        return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('roles.view'));
     }
 
     public function mount(RolePermissionService $service): void
@@ -115,7 +115,7 @@ class RolePermissionMatrixPage extends Component
     public function savePermissions(RolePermissionService $service): void
     {
         $user = auth()->user();
-        abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('roles.update') || $user->can('staff.manage')), 403);
+        abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('roles.update')), 403);
 
         try {
             $role = $this->selectedRoleId ? Role::query()->findOrFail($this->selectedRoleId) : null;

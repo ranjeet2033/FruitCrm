@@ -15,8 +15,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'mobile' => ['required', 'string'],
-            'password' => ['nullable', 'string'],
-            'otp' => ['nullable', 'string'],
+            'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'max:40'],
         ]);
@@ -29,16 +28,15 @@ class AuthController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Invalid credentials or inactive account.'], 401);
         }
 
-        $otpOk = ! empty($data['otp']) && $data['otp'] === '123456'; // OTP stub for local/dev
-        $passOk = ! empty($data['password']) && Hash::check($data['password'], $user->password);
-
-        if (! $otpOk && ! $passOk) {
-            return response()->json(['status' => 'error', 'message' => 'Invalid password or OTP.'], 401);
+        if (! Hash::check($data['password'], $user->password)) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid credentials.'], 401);
         }
 
         $abilities = $this->abilitiesForUser($user);
         $deviceName = $data['device_name'] ?? 'Mandi PWA';
-        $newToken = $user->createToken($deviceName, $abilities);
+        $expMinutes = (int) config('sanctum.expiration', 43200);
+        $expiresAt = $expMinutes > 0 ? now()->addMinutes($expMinutes) : null;
+        $newToken = $user->createToken($deviceName, $abilities, $expiresAt);
 
         DeviceToken::create([
             'company_id' => $user->company_id ?? 1,
@@ -124,21 +122,33 @@ class AuthController extends Controller
      */
     protected function abilitiesForUser(User $user): array
     {
-        if ($user->hasRole('Owner')) {
+        if ($user->hasAnyRole(['Super Admin', 'Owner'])) {
             return ['*'];
         }
 
-        $abilities = ['masters:read', 'dashboard:read'];
-        if ($user->can('sales.create') || $user->hasRole('Sale Operator')) {
+        $abilities = [];
+        if ($user->can('masters.view')) {
+            $abilities[] = 'masters:read';
+        }
+        if ($user->can('dashboard.view')) {
+            $abilities[] = 'dashboard:read';
+        }
+        if ($user->can('stock.view')) {
+            $abilities[] = 'stock:read';
+        }
+        if ($user->can('patti.view')) {
+            $abilities[] = 'patti:read';
+        }
+        if ($user->can('sales.create') || $user->can('sales.manage')) {
             $abilities[] = 'sales:create';
         }
-        if ($user->can('challans.create') || $user->hasRole('Gate Operator')) {
+        if ($user->can('challans.create') || $user->can('inward.create') || $user->can('inward.manage')) {
             $abilities[] = 'challans:create';
         }
-        if ($user->can('receipts.create') || $user->hasRole('Collection Agent')) {
+        if ($user->can('receipts.create') || $user->can('collection.create') || $user->can('collection.manage')) {
             $abilities[] = 'receipts:create';
         }
 
-        return $abilities;
+        return array_values(array_unique($abilities));
     }
 }

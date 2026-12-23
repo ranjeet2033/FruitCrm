@@ -101,7 +101,11 @@ class AuditLogsPage extends Component
 
     protected function buildQuery()
     {
-        $query = Activity::query()->with('causer')->latest('id');
+        $cid = TenantContext::companyId();
+        $query = Activity::query()
+            ->with('causer')
+            ->when($cid, fn ($q) => $q->where('company_id', $cid))
+            ->latest('id');
 
         if (trim($this->search) !== '') {
             $term = '%' . trim($this->search) . '%';

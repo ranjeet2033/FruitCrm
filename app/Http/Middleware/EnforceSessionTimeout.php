@@ -19,6 +19,16 @@ class EnforceSessionTimeout
         }
 
         $user = $request->user();
+        if (! $user->is_active) {
+            Auth::logout();
+            TenantContext::reset();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->withErrors(['email' => __('auth.inactive')]);
+        }
+
         $securityService = app(UserSecurityService::class);
         $timeoutMinutes = $securityService->effectiveSessionTimeoutMinutes($user);
         $lastActivity = $request->session()->get('last_activity_at');

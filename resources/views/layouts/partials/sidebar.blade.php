@@ -39,8 +39,8 @@
         ],
         'patti' => [
             ['label' => __('m07_m08.patti_manager'), 'url' => route('patti.manager')],
-            ['label' => __('m07_m08.adjustment_rules'), 'url' => route('patti.adjustments')],
-            ['label' => __('m07_m08.vehicle_profit_report'), 'url' => route('patti.vehicle-profit')],
+            ['label' => __('m07_m08.adjustment_rules'), 'url' => route('patti.adjustments'), 'roles' => ['Super Admin', 'Owner', 'Munim']],
+            ['label' => __('m07_m08.vehicle_profit_report'), 'url' => route('patti.vehicle-profit'), 'roles' => ['Super Admin', 'Owner', 'Munim']],
         ],
         'collection' => [
             ['label' => __('m11.fast_receipt'), 'url' => route('collection.receipt')],
@@ -146,6 +146,9 @@
                                 $children = array_values(array_filter(
                                     $subMenus[$module->value] ?? [],
                                     function (array $c) use ($user): bool {
+                                        if (isset($c['roles']) && (! $user || ! $user->hasAnyRole((array) $c['roles']))) {
+                                            return false;
+                                        }
                                         if (! isset($c['perm'])) {
                                             return true;
                                         }

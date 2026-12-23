@@ -201,12 +201,12 @@
                         ❓ {{ __('ui_polish.help_title') }}
                     </a>
 
-                    @can('admin.access')
-                        <a href="/admin"
+                    @if(auth()->user()?->hasAnyRole(['Super Admin', 'Owner']) || auth()->user()?->can('settings_centre.view') || auth()->user()?->can('settings.view'))
+                        <a href="{{ route('settings.centre') }}"
                            class="block px-4 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
-                            ⚙️ {{ __('app.admin_panel') }}
+                            ⚙️ {{ __('m26_m28.title') }}
                         </a>
-                    @endcan
+                    @endif
 
                     <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
                         @csrf

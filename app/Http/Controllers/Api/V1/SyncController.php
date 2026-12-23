@@ -24,8 +24,21 @@ use Illuminate\Http\Request;
 
 class SyncController extends Controller
 {
+    protected function authorizeApi(Request $request, string $ability, string $permission): void
+    {
+        $user = $request->user();
+        abort_unless($user && $user->is_active, 401);
+        abort_unless($user->tokenCan($ability), 403, 'Missing required API token ability.');
+        abort_unless(
+            $user->hasAnyRole(['Super Admin', 'Owner']) || $user->can($permission),
+            403,
+            'Forbidden.'
+        );
+    }
+
     public function masters(Request $request, string $type): JsonResponse
     {
+        $this->authorizeApi($request, 'masters:read', 'masters.view');
         $cid = TenantContext::companyId();
         $since = $request->query('updated_since');
 
@@ -66,8 +79,9 @@ class SyncController extends Controller
         };
     }
 
-    public function dashboardSummary(): JsonResponse
+    public function dashboardSummary(Request $request): JsonResponse
     {
+        $this->authorizeApi($request, 'dashboard:read', 'dashboard.view');
         $cid = TenantContext::companyId();
         $today = now()->toDateString();
 
@@ -83,8 +97,9 @@ class SyncController extends Controller
         ]);
     }
 
-    public function stockLots(): JsonResponse
+    public function stockLots(Request $request): JsonResponse
     {
+        $this->authorizeApi($request, 'stock:read', 'stock.view');
         $cid = TenantContext::companyId();
         $lots = Lot::withoutGlobalScope('company')
             ->where('company_id', $cid)
@@ -97,8 +112,9 @@ class SyncController extends Controller
         return response()->json(['status' => 'ok', 'data' => $lots]);
     }
 
-    public function customerLedger(Party $party, SaleService $saleService, CrateService $crateService): JsonResponse
+    public function customerLedger(Request $request, Party $party, SaleService $saleService, CrateService $crateService): JsonResponse
     {
+        $this->authorizeApi($request, 'masters:read', 'masters.view');
         abort_unless((int) $party->company_id === (int) TenantContext::companyId(), 403);
 
         $snapshot = $saleService->getCustomerSnapshot($party->id, $party->company_id);
@@ -114,8 +130,9 @@ class SyncController extends Controller
         ]);
     }
 
-    public function pattiShow(Patti $patti): JsonResponse
+    public function pattiShow(Request $request, Patti $patti): JsonResponse
     {
+        $this->authorizeApi($request, 'patti:read', 'patti.view');
         abort_unless((int) $patti->company_id === (int) TenantContext::companyId(), 403);
         $patti->load(['supplier:id,name', 'lines', 'charges']);
 
@@ -124,6 +141,7 @@ class SyncController extends Controller
 
     public function createChallan(Request $request, ChallanService $challanService): JsonResponse
     {
+        $this->authorizeApi($request, 'challans:create', 'inward.create');
         $data = $request->validate([
             'date' => ['required', 'date'],
             'vehicle_id' => ['nullable', 'integer'],
@@ -144,6 +162,7 @@ class SyncController extends Controller
 
     public function createSale(Request $request, SaleService $saleService): JsonResponse
     {
+        $this->authorizeApi($request, 'sales:create', 'sales.create');
         $data = $request->validate([
             'date' => ['required', 'date'],
             'customer_id' => ['nullable', 'integer'],
@@ -162,6 +181,7 @@ class SyncController extends Controller
 
     public function createReceipt(Request $request, CollectionService $collectionService): JsonResponse
     {
+        $this->authorizeApi($request, 'receipts:create', 'collection.create');
         $data = $request->validate([
             'date' => ['required', 'date'],
             'party_id' => ['required', 'integer'],

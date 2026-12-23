@@ -83,6 +83,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -111,6 +112,24 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('messaging', fn () => Limit::perMinute(120));
         RateLimiter::for('api', fn ($request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('login', function (Request $request) {
+            $id = mb_strtolower(trim((string) ($request->input('email') ?: $request->input('mobile') ?: 'guest')));
+
+            return Limit::perMinute(5)->by($id . '|' . $request->ip());
+        });
+        RateLimiter::for('portal-otp', function (Request $request) {
+            $mobile = mb_strtolower(trim((string) $request->input('mobile', 'guest')));
+
+            return Limit::perMinute(5)->by($mobile . '|' . $request->ip());
+        });
+
+        Activity::creating(function (Activity $activity): void {
+            if (empty($activity->company_id)) {
+                $activity->company_id = TenantContext::companyId()
+                    ?? $activity->causer?->company_id
+                    ?? $activity->subject?->company_id;
+            }
+        });
 
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
             if ($ability === 'delete' && isset($arguments[0]) && is_object($arguments[0])) {

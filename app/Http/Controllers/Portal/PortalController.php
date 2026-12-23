@@ -65,12 +65,18 @@ class PortalController extends Controller
         }
 
         $otp->update(['verified_at' => now()]);
+        PortalOtp::where('party_id', $otp->party_id)
+            ->where('id', '!=', $otp->id)
+            ->whereNull('verified_at')
+            ->update(['verified_at' => now()]);
+
         $party = Party::withoutGlobalScope('company')->findOrFail($otp->party_id);
 
         $portalType = ($party->type === PartyType::SUPPLIER || $party->type === PartyType::SUPPLIER->value)
             ? 'supplier'
             : 'customer';
 
+        $request->session()->regenerate();
         session([
             'portal_party_id' => $party->id,
             'portal_company_id' => $party->company_id,
@@ -85,9 +91,11 @@ class PortalController extends Controller
     public function supplierDashboard(int $party, Request $request)
     {
         $sessionPartyId = (int) session('portal_party_id');
+        $sessionCompanyId = (int) session('portal_company_id');
         abort_unless($sessionPartyId > 0 && $sessionPartyId === $party, 403);
 
         $supplier = Party::withoutGlobalScope('company')->findOrFail($party);
+        abort_unless($sessionCompanyId > 0 && (int) $supplier->company_id === $sessionCompanyId, 403);
         $pattis = Patti::withoutGlobalScope('company')
             ->where('company_id', $supplier->company_id)
             ->where('supplier_id', $supplier->id)
@@ -108,9 +116,11 @@ class PortalController extends Controller
     public function customerDashboard(int $party, SaleService $saleService, CrateService $crateService)
     {
         $sessionPartyId = (int) session('portal_party_id');
+        $sessionCompanyId = (int) session('portal_company_id');
         abort_unless($sessionPartyId > 0 && $sessionPartyId === $party, 403);
 
         $customer = Party::withoutGlobalScope('company')->findOrFail($party);
+        abort_unless($sessionCompanyId > 0 && (int) $customer->company_id === $sessionCompanyId, 403);
         $snapshot = $saleService->getCustomerSnapshot($customer->id, $customer->company_id);
         $crateBalance = $crateService->getPartyCrateBalance($customer->id, $customer->company_id);
 

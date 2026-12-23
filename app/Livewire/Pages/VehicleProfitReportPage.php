@@ -43,11 +43,7 @@ class VehicleProfitReportPage extends Component
     {
         $user = auth()->user();
 
-        return $user !== null && (
-            $user->hasAnyRole(['Super Admin', 'Owner'])
-            || $user->can('patti.view')
-            || $user->can('reports.view')
-        );
+        return $user !== null && $user->hasAnyRole(['Super Admin', 'Owner', 'Munim']);
     }
 
     public function mount(): void

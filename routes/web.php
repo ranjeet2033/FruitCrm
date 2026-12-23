@@ -71,8 +71,12 @@ Route::view('/pwa', 'pwa.index')->name('pwa.index');
 
 Route::prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/login', [PortalController::class, 'showLogin'])->name('login');
-    Route::post('/otp/request', [PortalController::class, 'requestOtp'])->name('otp.request');
-    Route::post('/otp/verify', [PortalController::class, 'verifyOtp'])->name('otp.verify');
+    Route::post('/otp/request', [PortalController::class, 'requestOtp'])
+        ->middleware('throttle:portal-otp')
+        ->name('otp.request');
+    Route::post('/otp/verify', [PortalController::class, 'verifyOtp'])
+        ->middleware('throttle:portal-otp')
+        ->name('otp.verify');
     Route::post('/logout', [PortalController::class, 'logout'])->name('logout');
     Route::get('/supplier/{party}', [PortalController::class, 'supplierDashboard'])->name('supplier');
     Route::get('/customer/{party}', [PortalController::class, 'customerDashboard'])->name('customer');
@@ -80,7 +84,9 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
+    Route::post('/login', [LoginController::class, 'authenticate'])
+        ->middleware('throttle:login')
+        ->name('login.attempt');
     // Public registration disabled for private/internal ERP use (manage users via /settings/users):
     // Route::get('/register', [RegisterController::class, 'show'])->name('register');
     // Route::post('/register', [RegisterController::class, 'store'])->name('register.store');

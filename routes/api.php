@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware(['throttle:api'])->group(function (): void {
     Route::get('/openapi.json', [SyncController::class, 'openApi'])->name('api.v1.openapi');
-    Route::post('/auth/login', [AuthController::class, 'login'])->name('api.v1.login');
+    Route::post('/auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('api.v1.login');
 
     Route::middleware(['auth:sanctum', 'api.tenant'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
