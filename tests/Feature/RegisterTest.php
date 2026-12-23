@@ -64,4 +64,4 @@ test('guest can view register page and create a new account when company exists'
     expect($user->company_id)->toBe($company->id);
     expect($user->hasRole('Sale Operator'))->toBeTrue();
     $this->assertAuthenticatedAs($user);
-});
+})->skip('Public /register route is commented out for private ERP use.');

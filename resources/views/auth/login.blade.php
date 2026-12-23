@@ -197,10 +197,12 @@
                 @endif
             </div>
 
+            {{-- Public registration disabled for private/internal ERP use
             <div class="text-center text-xs text-slate-400">
                 Don't have an account?
                 <a href="{{ route('register') }}" class="font-semibold text-emerald-700 hover:underline">Create Account</a>
             </div>
+            --}}
         </div>
     </div>
 </body>
