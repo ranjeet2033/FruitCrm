@@ -340,4 +340,25 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->assertHasNoErrors();
 
     expect($createdItem->fresh()->name)->toBe('Test Mango Edited');
+
+    // Verify VehiclesPage create, validation, and edit
+    Livewire::test(\App\Livewire\Masters\VehiclesPage::class)
+        ->call('openCreate')
+        ->set('number', 'MP09XY9988')
+        ->set('driver_mobile', 'bad')
+        ->call('save')
+        ->assertHasErrors(['driver_mobile'])
+        ->set('driver_mobile', '9876543210')
+        ->set('default_freight', '2500')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $vehicle = \App\Models\Vehicle::where('number', 'MP09XY9988')->firstOrFail();
+    Livewire::test(\App\Livewire\Masters\VehiclesPage::class)
+        ->call('openEdit', $vehicle->id)
+        ->set('driver_name', 'Raju Driver')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($vehicle->fresh()->driver_name)->toBe('Raju Driver');
 });
