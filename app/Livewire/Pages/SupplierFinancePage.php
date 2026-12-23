@@ -67,21 +67,31 @@ class SupplierFinancePage extends Component
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('accounts.view')
-            || auth()->user()?->can('patti.manage')
-            || auth()->user()?->hasRole('Owner')
-            ?? false;
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->hasAnyRole(['Super Admin', 'Owner'])
+            || $user->can('accounts.view')
+            || $user->can('patti.manage')
+        );
     }
 
     public function payBulk(): void
     {
         if (! $this->supplierId || (float) $this->payAmount <= 0) {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter amount greater than 0.');
+
             return;
         }
-        app(SupplierFinanceService::class)->paySupplierBulk($this->supplierId, [], $this->payMode, $this->payAmount, null, $this->payRef);
-        $this->payAmount = '0.00';
-        $this->payRef = '';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Supplier bulk payment recorded.');
+
+        try {
+            app(SupplierFinanceService::class)->paySupplierBulk($this->supplierId, [], $this->payMode, $this->payAmount, null, $this->payRef);
+            $this->payAmount = '0.00';
+            $this->payRef = '';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Supplier bulk payment recorded.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function downloadNeft(): StreamedResponse
@@ -96,32 +106,46 @@ class SupplierFinancePage extends Component
     public function giveAdvance(): void
     {
         if (! $this->supplierId || (float) $this->advAmount <= 0) {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter advance amount greater than 0.');
+
             return;
         }
-        app(SupplierFinanceService::class)->giveAdvance([
-            'supplier_id' => $this->supplierId,
-            'amount' => $this->advAmount,
-            'mode' => $this->advMode,
-            'remarks' => $this->advRemarks,
-        ]);
-        $this->advAmount = '0.00';
-        $this->advRemarks = '';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Supplier advance recorded.');
+
+        try {
+            app(SupplierFinanceService::class)->giveAdvance([
+                'supplier_id' => $this->supplierId,
+                'amount' => $this->advAmount,
+                'mode' => $this->advMode,
+                'remarks' => $this->advRemarks,
+            ]);
+            $this->advAmount = '0.00';
+            $this->advRemarks = '';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Supplier advance recorded.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function createLoan(): void
     {
         if (! $this->supplierId || (float) $this->loanPrincipal <= 0) {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Select a supplier and enter principal amount greater than 0.');
+
             return;
         }
-        app(SupplierFinanceService::class)->createLoan([
-            'supplier_id' => $this->supplierId,
-            'principal_amount' => $this->loanPrincipal,
-            'interest_rate_percent' => $this->loanRate,
-            'interest_type' => $this->loanType,
-        ]);
-        $this->loanPrincipal = '0.00';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Supplier loan created.');
+
+        try {
+            app(SupplierFinanceService::class)->createLoan([
+                'supplier_id' => $this->supplierId,
+                'principal_amount' => $this->loanPrincipal,
+                'interest_rate_percent' => $this->loanRate,
+                'interest_type' => $this->loanType,
+            ]);
+            $this->loanPrincipal = '0.00';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Supplier loan created.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     protected function getViewData(): array

@@ -9,7 +9,7 @@
                     {{ !empty($masterLinks) ? $moduleTitle : __('app.module_placeholder_title', ['module' => $moduleTitle]) }}
                 </h1>
                 <p class="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                    {{ !empty($masterLinks) ? __('m03.masters_directory_desc') : __('app.module_placeholder_desc') }}
+                    {{ !empty($masterLinks) ? ($moduleSubtitle ?? __('m03.masters_directory_desc')) : __('app.module_placeholder_desc') }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0 no-print">

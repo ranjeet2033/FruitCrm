@@ -13,8 +13,9 @@ class ModulePlaceholderController extends Controller
         $moduleKey = ModuleKey::tryFrom($module);
         abort_if(! $moduleKey || $moduleKey === ModuleKey::DASHBOARD, 404);
 
+        $user = $request->user();
         abort_unless(
-            $request->user()?->can($moduleKey->permission()),
+            $user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can($moduleKey->permission())),
             403,
             __('messages.unauthorized_module')
         );
@@ -76,9 +77,21 @@ class ModulePlaceholderController extends Controller
             ['label' => __('m12.year_end_closing'), 'url' => route('accounts.year-end')],
         ] : [])))))));
 
+        $subtitles = [
+            ModuleKey::MASTERS->value => __('m03.masters_directory_desc'),
+            ModuleKey::ACCOUNTS->value => 'Voucher Entry, Chart of Accounts, Ledgers, Day/Cash/Bank Book, Financial Statements, Cheques & Year-End',
+            ModuleKey::STOCK->value => 'Lot Management, Stock Transfers, Stock Adjustments & Stock Reports',
+            ModuleKey::CRATES->value => 'Crate In/Out, Supplier Returns, Own Crate Stock & Crate Reports',
+            ModuleKey::PATTI->value => 'Supplier Patti, Adjustment Rules & Vehicle Profit Report',
+            ModuleKey::COLLECTION->value => 'Fast Receipt, Agent Route Collection & Ugrahi Dashboard',
+            ModuleKey::SALES->value => 'Quick Sale (POS), Day Sale Register & Customer Billing',
+            ModuleKey::INWARD->value => 'New Inward Challan & Challan Register',
+        ];
+
         return view('modules.placeholder', [
             'moduleKey' => $moduleKey,
             'moduleTitle' => __($moduleKey->translationKey()),
+            'moduleSubtitle' => $subtitles[$moduleKey->value] ?? null,
             'masterLinks' => $masterLinks,
         ]);
     }

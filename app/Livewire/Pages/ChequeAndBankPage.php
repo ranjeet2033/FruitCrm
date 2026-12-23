@@ -56,9 +56,12 @@ class ChequeAndBankPage extends Component
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('accounts.view')
-            || auth()->user()?->hasRole('Owner')
-            ?? false;
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->hasAnyRole(['Super Admin', 'Owner'])
+            || $user->can('accounts.view')
+        );
     }
 
     public function mount(): void
@@ -70,47 +73,73 @@ class ChequeAndBankPage extends Component
     public function addCheque(): void
     {
         if (trim($this->chequeNo) === '' || (float) $this->amount <= 0) {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Enter cheque number and amount greater than 0.');
+
             return;
         }
-        app(ChequeAndBankService::class)->recordCheque([
-            'direction' => $this->direction,
-            'party_id' => $this->partyId,
-            'bank_id' => $this->bankId,
-            'cheque_no' => $this->chequeNo,
-            'cheque_date' => $this->chequeDate,
-            'amount' => $this->amount,
-        ]);
-        $this->chequeNo = '';
-        $this->amount = '0.00';
-        $this->dispatch('mandi-toast', type: 'success', message: 'Cheque recorded.');
+
+        try {
+            app(ChequeAndBankService::class)->recordCheque([
+                'direction' => $this->direction,
+                'party_id' => $this->partyId,
+                'bank_id' => $this->bankId,
+                'cheque_no' => $this->chequeNo,
+                'cheque_date' => $this->chequeDate,
+                'amount' => $this->amount,
+            ]);
+            $this->chequeNo = '';
+            $this->amount = '0.00';
+            $this->dispatch('mandi-toast', type: 'success', message: 'Cheque recorded.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function clearCheque(int $id): void
     {
-        app(ChequeAndBankService::class)->clearCheque(Cheque::query()->findOrFail($id));
-        $this->dispatch('mandi-toast', type: 'success', message: 'Cheque cleared.');
+        try {
+            app(ChequeAndBankService::class)->clearCheque(Cheque::query()->findOrFail($id));
+            $this->dispatch('mandi-toast', type: 'success', message: 'Cheque cleared.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function bounceCheque(int $id): void
     {
-        app(ChequeAndBankService::class)->bounceCheque(Cheque::query()->findOrFail($id), 250);
-        $this->dispatch('mandi-toast', type: 'warning', message: 'Cheque bounced & customer flagged.');
+        try {
+            app(ChequeAndBankService::class)->bounceCheque(Cheque::query()->findOrFail($id), 250);
+            $this->dispatch('mandi-toast', type: 'warning', message: 'Cheque bounced & customer flagged.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function importCsv(): void
     {
         if (! $this->bankId || trim($this->bankCsv) === '') {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Select a bank and paste CSV lines.');
+
             return;
         }
-        $count = app(ChequeAndBankService::class)->importBankStatementCsv($this->bankId, $this->bankCsv);
-        $this->bankCsv = '';
-        $this->dispatch('mandi-toast', type: 'success', message: "Imported {$count} statement lines.");
+
+        try {
+            $count = app(ChequeAndBankService::class)->importBankStatementCsv($this->bankId, $this->bankCsv);
+            $this->bankCsv = '';
+            $this->dispatch('mandi-toast', type: 'success', message: "Imported {$count} statement lines.");
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function reconcile(int $lineId): void
     {
-        app(ChequeAndBankService::class)->reconcileLine(BankStatementLine::query()->findOrFail($lineId));
-        $this->dispatch('mandi-toast', type: 'success', message: 'Reconciled.');
+        try {
+            app(ChequeAndBankService::class)->reconcileLine(BankStatementLine::query()->findOrFail($lineId));
+            $this->dispatch('mandi-toast', type: 'success', message: 'Reconciled.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     protected function getViewData(): array
