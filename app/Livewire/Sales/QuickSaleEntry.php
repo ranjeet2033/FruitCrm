@@ -497,6 +497,11 @@ class QuickSaleEntry extends Component
         }
     }
 
+    public function openHeldModal(): void
+    {
+        $this->showHeldModal = true;
+    }
+
     public function resumeHeldBill(int $saleId): void
     {
         $sale = Sale::query()->findOrFail($saleId);

@@ -47,7 +47,7 @@
             <button type="button" wire:click="$toggle('auctionMode')" class="px-3.5 py-2 rounded-xl border font-bold text-sm transition {{ $auctionMode ? 'bg-purple-600 text-white border-purple-600' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
                 {{ __('m06.auction_mode') }}
             </button>
-            <button type="button" wire:click="$set('showHeldModal', true)" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">
+            <button type="button" wire:click="openHeldModal" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">
                 {{ __('m06.held_bills') }} ({{ $this->heldBills->count() }})
             </button>
             <a href="{{ route('sales.index') }}" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700 hover:bg-slate-50">← {{ __('m06.sale_register') }}</a>
@@ -282,22 +282,26 @@
 
     {{-- Held Bills Modal --}}
     @if($showHeldModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 space-y-3">
-                <div class="flex justify-between items-center">
-                    <h3 class="font-extrabold">{{ __('m06.held_bills') }}</h3>
-                    <button type="button" wire:click="$set('showHeldModal', false)">✕</button>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" wire:click.self="$set('showHeldModal', false)">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-5 space-y-3 shadow-2xl">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white">{{ __('m06.held_bills') }}</h3>
+                    <button type="button" wire:click="$set('showHeldModal', false)" class="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold">✕</button>
                 </div>
                 <div class="space-y-2 max-h-72 overflow-y-auto">
-                    @foreach($this->heldBills as $hb)
-                        <div class="flex justify-between items-center p-2.5 rounded-xl border">
+                    @forelse($this->heldBills as $hb)
+                        <div class="flex justify-between items-center p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                             <div>
-                                <div class="font-bold">{{ $hb->bill_no }}</div>
+                                <div class="font-bold text-slate-900 dark:text-white">{{ $hb->bill_no }}</div>
                                 <div class="text-xs text-slate-500">{{ $hb->customer?->localizedName() ?? $hb->walk_in_name ?? 'Walk-in' }} • Rs. {{ money($hb->total) }}</div>
                             </div>
-                            <button type="button" wire:click="resumeHeldBill({{ $hb->id }})" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">{{ __('m06.resume_bill') }}</button>
+                            <button type="button" wire:click="resumeHeldBill({{ $hb->id }})" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">{{ __('m06.resume_bill') }}</button>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="py-8 text-center text-sm text-slate-400">
+                            No held bills right now. Use <strong>Hold (F5)</strong> to park a bill and resume it later.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>
