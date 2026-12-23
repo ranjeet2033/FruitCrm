@@ -94,7 +94,7 @@
 
 <aside
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-    class="fixed inset-y-0 left-0 z-50 w-72 shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:static no-print shadow-xl lg:shadow-none"
+    class="fixed inset-y-0 left-0 z-50 w-72 shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 no-print shadow-xl lg:shadow-none"
 >
     {{-- Brand Header --}}
     <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800/90 bg-slate-950/40">
