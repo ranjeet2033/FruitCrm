@@ -35,7 +35,7 @@
             ['label' => __('m06.sale_register'), 'url' => route('sales.index')],
             ['label' => __('m15.title'), 'url' => route('pos.index')],
             ['label' => __('m15.retail_management') ?? 'Retail & Shop', 'url' => route('retail.manage')],
-            ['label' => __('m09.customer_billing'), 'url' => route('billing.manager')],
+            ['label' => __('m09_m25.customer_billing'), 'url' => route('billing.manager')],
         ],
         'patti' => [
             ['label' => __('m07_m08.patti_manager'), 'url' => route('patti.manager')],

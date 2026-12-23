@@ -22,4 +22,10 @@ return [
     'reports' => 'Reports',
     'staff' => 'Staff',
     'settings' => 'Settings',
+    'branches' => 'Branches',
+    'financial_years' => 'Financial Years',
+    'date_locks' => 'Date Locks',
+    'number_series' => 'Number Series',
+    'audit_logs' => 'Audit Logs',
+    'login_history' => 'Login History',
 ];

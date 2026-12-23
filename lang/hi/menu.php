@@ -22,4 +22,10 @@ return [
     'reports' => 'रिपोर्ट्स',
     'staff' => 'स्टाफ',
     'settings' => 'सेटिंग्स',
+    'branches' => 'शाखाएँ',
+    'financial_years' => 'वित्तीय वर्ष',
+    'date_locks' => 'तारीख लॉक',
+    'number_series' => 'नंबर सीरीज़',
+    'audit_logs' => 'ऑडिट लॉग',
+    'login_history' => 'लॉगिन इतिहास',
 ];

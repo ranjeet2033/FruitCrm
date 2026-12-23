@@ -48,4 +48,12 @@ return [
     'back_to_dashboard' => 'डैशबोर्ड पर वापस',
     'open_admin_masters' => 'एडमिन पैनल खोलें',
     'shortcuts_bar' => 'शॉर्टकट: Enter अगला • F2 सेव • F3 नया • F4 पार्टी • Esc रद्द',
+    'status' => 'स्थिति',
+    'actions' => 'कार्य',
+    'edit' => 'संपादित करें',
+    'delete' => 'हटाएँ',
+    'print' => 'प्रिंट',
+    'search' => 'खोजें',
+    'total' => 'कुल',
+    'type' => 'प्रकार',
 ];

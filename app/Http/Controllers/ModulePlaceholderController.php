@@ -46,7 +46,7 @@ class ModulePlaceholderController extends Controller
         ] : ($moduleKey === ModuleKey::SALES ? [
             ['label' => __('m06.quick_sale'), 'url' => route('sales.pos')],
             ['label' => __('m06.sale_register'), 'url' => route('sales.index')],
-            ['label' => __('m09.customer_billing'), 'url' => route('billing.manager')],
+            ['label' => __('m09_m25.customer_billing'), 'url' => route('billing.manager')],
         ] : ($moduleKey === ModuleKey::PATTI ? [
             ['label' => __('m07_m08.patti_manager'), 'url' => route('patti.manager')],
             ['label' => __('m07_m08.adjustment_rules'), 'url' => route('patti.adjustments')],

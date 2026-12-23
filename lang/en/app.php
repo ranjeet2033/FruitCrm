@@ -48,4 +48,12 @@ return [
     'back_to_dashboard' => 'Back to Dashboard',
     'open_admin_masters' => 'Open Admin Panel',
     'shortcuts_bar' => 'Shortcuts: Enter Next • F2 Save • F3 New • F4 Party • Esc Cancel',
+    'status' => 'Status',
+    'actions' => 'Actions',
+    'edit' => 'Edit',
+    'delete' => 'Delete',
+    'print' => 'Print',
+    'search' => 'Search',
+    'total' => 'Total',
+    'type' => 'Type',
 ];

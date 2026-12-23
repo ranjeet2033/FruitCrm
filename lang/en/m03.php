@@ -176,4 +176,6 @@ return [
         'kg_conversion' => '1 unit equals how many kg (e.g. Quintal = 100 kg). 1 इकाई कितने किलो के बराबर है।',
         'charge_basis' => 'Per Kg, Per Crate, % of Gross Amount, or Fixed Rs. शुल्क गणना का आधार।',
     ],
+    'charges' => 'Charge Masters',
+    'salesmen' => 'Salesmen & Brokers',
 ];
