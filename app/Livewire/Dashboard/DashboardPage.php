@@ -153,6 +153,7 @@ class DashboardPage extends Component
             'openLotsCount' => $openLotsCount,
             'pendingPattisCount' => $pendingPattisCount,
             'salesTrend' => $salesTrend,
+            'maxTrend' => $maxTrend > 1.0 ? $maxTrend : 0.0,
             'ageingLotsCount' => $ageingLotsCount,
             'expiringLicencesCount' => $expiringLicencesCount,
             'recentSales' => $recentSales,
