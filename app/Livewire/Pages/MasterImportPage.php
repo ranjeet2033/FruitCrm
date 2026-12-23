@@ -76,11 +76,16 @@ class MasterImportPage extends Component
             'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
         ]);
 
-        $path = $this->importFile->getRealPath();
-        $this->commitResult = null;
-        $this->previewResult = $this->type === 'items'
-            ? $importService->previewItemImport($path)
-            : $importService->previewPartyImport($path);
+        try {
+            $path = $this->importFile->getRealPath() ?: $this->importFile->path();
+            $this->commitResult = null;
+            $this->previewResult = $this->type === 'items'
+                ? $importService->previewItemImport($path)
+                : $importService->previewPartyImport($path);
+        } catch (\Throwable $e) {
+            $this->addError('importFile', 'Could not read Excel/CSV file: ' . $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: 'Failed to parse uploaded file.');
+        }
     }
 
     public function commitImport(MasterImportService $importService): void
@@ -89,15 +94,20 @@ class MasterImportPage extends Component
             'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
         ]);
 
-        $path = $this->importFile->getRealPath();
-        $this->commitResult = $this->type === 'items'
-            ? $importService->commitItemImport($path)
-            : $importService->commitPartyImport($path);
+        try {
+            $path = $this->importFile->getRealPath() ?: $this->importFile->path();
+            $this->commitResult = $this->type === 'items'
+                ? $importService->commitItemImport($path)
+                : $importService->commitPartyImport($path);
 
-        $this->dispatch('mandi-toast', type: 'success', message: __('m03.import_completed', [
+            $this->dispatch('mandi-toast', type: 'success', message: __('m03.import_completed', [
                 'imported' => $this->commitResult['imported_count'],
                 'errors' => $this->commitResult['error_count'],
             ]));
+        } catch (\Throwable $e) {
+            $this->addError('importFile', 'Import failed: ' . $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: 'Import failed. Check file format.');
+        }
     }
 
     public function downloadErrorReport()

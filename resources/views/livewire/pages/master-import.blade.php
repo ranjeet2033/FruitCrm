@@ -30,15 +30,23 @@
                 <label class="block text-sm font-semibold">{{ __('m03.upload_excel_file') }}</label>
                 <input type="file" wire:model="importFile" accept=".xlsx,.xls,.csv"
                        class="block w-full text-sm text-gray-700 dark:text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+                <div wire:loading wire:target="importFile" class="text-xs font-bold text-sky-600">
+                    Uploading file, please wait...
+                </div>
+                @if($importFile && method_exists($importFile, 'getClientOriginalName'))
+                    <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        ✓ Ready: {{ $importFile->getClientOriginalName() }}
+                    </div>
+                @endif
                 @error('importFile')
                     <p class="text-sm text-rose-600 font-semibold">{{ $message }}</p>
                 @enderror
 
                 <div class="flex flex-wrap gap-3 pt-2">
-                    <button type="button" wire:click="previewImport" class="px-4 py-2 rounded-xl text-sm font-bold shadow-xs transition bg-sky-600 hover:bg-sky-700 text-white">{{ __('m03.preview_import') }}</button>
+                    <button type="button" wire:click="previewImport" wire:loading.attr="disabled" wire:target="importFile,previewImport,commitImport" class="px-4 py-2 rounded-xl text-sm font-bold shadow-xs transition bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white">{{ __('m03.preview_import') }}</button>
 
                     @if($previewResult && $previewResult['valid_count'] > 0)
-                        <button type="button" wire:click="commitImport" class="px-4 py-2 rounded-xl text-sm font-bold shadow-xs transition bg-emerald-600 hover:bg-emerald-700 text-white">✓ {{ __('m03.commit_import', ['count' => $previewResult['valid_count']]) }}</button>
+                        <button type="button" wire:click="commitImport" wire:loading.attr="disabled" wire:target="importFile,previewImport,commitImport" class="px-4 py-2 rounded-xl text-sm font-bold shadow-xs transition bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white">✓ {{ __('m03.commit_import', ['count' => $previewResult['valid_count']]) }}</button>
                     @endif
                 </div>
             </div>

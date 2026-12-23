@@ -436,4 +436,11 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->set('form.name', 'Empty Crate Rent')
         ->call('save')
         ->assertHasNoErrors();
+
+    // Verify MasterImportPage downloads template and handles missing file validation cleanly
+    Livewire::test(\App\Livewire\Pages\MasterImportPage::class)
+        ->call('previewImport')
+        ->assertHasErrors(['importFile'])
+        ->call('downloadTemplate')
+        ->assertFileDownloaded('mandi_parties_template.xlsx');
 });
