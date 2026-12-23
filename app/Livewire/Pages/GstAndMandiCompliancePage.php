@@ -11,15 +11,19 @@ use App\Models\TdsSection;
 use App\Services\TaxExportService;
 use App\Services\TaxService;
 use App\Support\TenantContext;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class GstAndMandiCompliancePage extends Component
 {
+    use WithPagination;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-check';
 
-        protected string $view = 'livewire.pages.gst-and-mandi-compliance';
+    protected string $view = 'livewire.pages.gst-and-mandi-compliance';
 
     public string $activeTab = 'gst';
 
@@ -83,55 +87,109 @@ class GstAndMandiCompliancePage extends Component
 
     public function saveTdsSection(): void
     {
-        TdsSection::create([
-            'company_id' => TenantContext::companyId(),
-            'branch_id' => TenantContext::branchId(),
-            'code' => strtoupper(trim($this->tdsCode)),
-            'name' => trim($this->tdsName),
-            'rate_percent' => $this->tdsRate,
-            'threshold_amount' => $this->tdsThreshold,
-            'is_active' => true,
+        $this->validate([
+            'tdsCode' => ['required', 'string', 'max:30'],
+            'tdsName' => ['required', 'string', 'max:150'],
+            'tdsRate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'tdsThreshold' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $this->tdsCode = '';
-        $this->tdsName = '';
-        $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.tds_saved'));
+        try {
+            TdsSection::create([
+                'company_id' => TenantContext::companyId(),
+                'branch_id' => TenantContext::branchId(),
+                'code' => strtoupper(trim($this->tdsCode)),
+                'name' => trim($this->tdsName),
+                'rate_percent' => $this->tdsRate,
+                'threshold_amount' => $this->tdsThreshold,
+                'is_active' => true,
+            ]);
+
+            $this->tdsCode = '';
+            $this->tdsName = '';
+            $this->resetErrorBag('tds');
+            $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.tds_saved'));
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('tds', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('tds', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function saveTdsDeduction(TaxService $taxService): void
     {
-        $taxService->deductTds(
-            (int) $this->tdsSectionId,
-            (int) $this->tdsPartyId,
-            now()->toDateString(),
-            $this->tdsGrossAmount
-        );
+        $this->validate([
+            'tdsSectionId' => ['required', 'integer', 'exists:tds_sections,id'],
+            'tdsPartyId' => ['required', 'integer', 'exists:parties,id'],
+            'tdsGrossAmount' => ['required', 'numeric', 'min:0.01'],
+        ]);
 
-        $this->tdsGrossAmount = '0.00';
-        $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.tds_saved'));
+        try {
+            $taxService->deductTds(
+                (int) $this->tdsSectionId,
+                (int) $this->tdsPartyId,
+                now()->toDateString(),
+                $this->tdsGrossAmount
+            );
+
+            $this->tdsGrossAmount = '0.00';
+            $this->resetErrorBag('tds');
+            $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.tds_saved'));
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('tds', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('tds', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function saveLicence(): void
     {
-        ComplianceLicence::create([
-            'company_id' => TenantContext::companyId(),
-            'branch_id' => TenantContext::branchId(),
-            'licence_type' => $this->licenceType,
-            'licence_no' => trim($this->licenceNo),
-            'expiry_date' => $this->licenceExpiry ?: null,
-            'reminder_days' => $this->licenceReminderDays,
-            'is_active' => true,
+        $this->validate([
+            'licenceType' => ['required', 'string'],
+            'licenceNo' => ['required', 'string', 'max:100'],
+            'licenceExpiry' => ['nullable', 'date'],
+            'licenceReminderDays' => ['required', 'integer', 'min:0', 'max:365'],
         ]);
 
-        $this->licenceNo = '';
-        $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.licence_saved'));
+        try {
+            ComplianceLicence::create([
+                'company_id' => TenantContext::companyId(),
+                'branch_id' => TenantContext::branchId(),
+                'licence_type' => $this->licenceType,
+                'licence_no' => trim($this->licenceNo),
+                'expiry_date' => $this->licenceExpiry ?: null,
+                'reminder_days' => $this->licenceReminderDays,
+                'is_active' => true,
+            ]);
+
+            $this->licenceNo = '';
+            $this->resetErrorBag('licence');
+            $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.licence_saved'));
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('licence', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (\Throwable $e) {
+            $this->addError('licence', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function retryLog(int $logId, TaxService $taxService): void
     {
-        $log = EinvoiceEwayLog::withoutGlobalScope('company')->findOrFail($logId);
-        $taxService->retryEinvoiceEwayLog($log);
-        $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.retried_ok'));
+        try {
+            $log = EinvoiceEwayLog::withoutGlobalScope('company')->findOrFail($logId);
+            $taxService->retryEinvoiceEwayLog($log);
+            $this->dispatch('mandi-toast', type: 'success', message: __('m19_m20.retried_ok'));
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function getViewData(): array
