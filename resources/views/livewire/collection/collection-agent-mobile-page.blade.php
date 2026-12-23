@@ -4,7 +4,7 @@
         <div class="flex flex-wrap justify-between items-start gap-3">
             <div>
                 <h1 class="text-xl font-extrabold">{{ __('m11.agent_view') }}</h1>
-                <p class="text-xs text-emerald-200">{{ $customers->count() }} assigned parties</p>
+                <p class="text-xs text-emerald-200">{{ $totalAssigned }} assigned parties</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('collection.receipt') }}" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs transition">
@@ -35,9 +35,15 @@
         </div>
     </div>
 
-    {{-- Search Bar --}}
-    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-        <input type="search" wire:model.live.debounce.200ms="search" placeholder="Search customer name, code, mobile, or area..." class="w-full">
+    {{-- Search & Area Filter Bar --}}
+    <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input type="search" wire:model.live.debounce.200ms="search" placeholder="Search customer name, code, mobile, or area..." class="sm:col-span-2 w-full">
+        <select wire:model.live="areaFilter" class="w-full">
+            <option value="">All Areas</option>
+            @foreach($areas as $a)
+                <option value="{{ $a->id }}">{{ $a->name }}</option>
+            @endforeach
+        </select>
     </div>
 
     {{-- Assigned Customer List --}}
@@ -65,6 +71,8 @@
             </div>
         @endforelse
     </div>
+
+    <div>{{ $customers->links() }}</div>
 
     {{-- Collect Payment Modal --}}
     @if($collectPartyId)

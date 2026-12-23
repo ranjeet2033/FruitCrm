@@ -9,16 +9,21 @@ use App\Models\Receipt;
 use App\Services\CollectionService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 class CollectionAgentMobilePage extends Component
 {
     use AuthorizesRequests;
+    use WithPagination;
 
     public string $search = '';
+
+    public string $areaFilter = '';
 
     public ?int $collectPartyId = null;
 
@@ -39,6 +44,16 @@ class CollectionAgentMobilePage extends Component
     public function mount(): void
     {
         $this->authorize('viewAny', Receipt::class);
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedAreaFilter(): void
+    {
+        $this->resetPage();
     }
 
     public function openCollect(int $partyId): void
@@ -101,17 +116,39 @@ class CollectionAgentMobilePage extends Component
     public function render()
     {
         $userId = (int) auth()->id();
-        $customers = app(CollectionService::class)->agentCustomers($userId);
+        $allCustomers = app(CollectionService::class)->agentCustomers($userId);
+
+        $areas = $allCustomers
+            ->map(fn ($c) => $c->area)
+            ->filter()
+            ->unique('id')
+            ->sortBy('name')
+            ->values();
+
+        $filtered = $allCustomers;
+        if ($this->areaFilter !== '') {
+            $filtered = $filtered->where('area_id', (int) $this->areaFilter)->values();
+        }
 
         $needle = mb_strtolower(trim($this->search));
         if ($needle !== '') {
-            $customers = $customers->filter(function ($c) use ($needle): bool {
+            $filtered = $filtered->filter(function ($c) use ($needle): bool {
                 return str_contains(mb_strtolower((string) $c->name), $needle)
                     || str_contains(mb_strtolower((string) $c->code), $needle)
                     || str_contains(mb_strtolower((string) $c->mobile), $needle)
                     || str_contains(mb_strtolower((string) ($c->area?->name ?? '')), $needle);
             })->values();
         }
+
+        $perPage = 15;
+        $page = $this->getPage();
+        $customers = new LengthAwarePaginator(
+            $filtered->forPage($page, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $page,
+            ['path' => request()->url(), 'pageName' => 'page']
+        );
 
         $todayReceipts = Receipt::query()
             ->where('company_id', TenantContext::companyId())
@@ -122,6 +159,8 @@ class CollectionAgentMobilePage extends Component
         return view('livewire.collection.collection-agent-mobile-page', [
             'title' => __('m11.agent_view'),
             'customers' => $customers,
+            'totalAssigned' => $filtered->count(),
+            'areas' => $areas,
             'modes' => ReceiptMode::cases(),
             'todayCount' => $todayReceipts->count(),
             'todayAmount' => (string) $todayReceipts->sum('amount'),
