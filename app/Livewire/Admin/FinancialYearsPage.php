@@ -43,6 +43,21 @@ class FinancialYearsPage extends Component
         $this->end_date = now()->addYear()->format('Y-03-31');
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('financial_years.create')
+                || $user->can('financial_years.edit')
+                || $user->can('financial_years.manage')
+                || $user->can('settings.manage')
+            ),
+            403
+        );
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -78,6 +93,7 @@ class FinancialYearsPage extends Component
 
     public function save(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $companyId = TenantContext::companyId();
 
@@ -155,6 +171,8 @@ class FinancialYearsPage extends Component
 
     public function makeCurrent(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             $fy = DB::transaction(function () use ($id): FinancialYear {
                 FinancialYear::query()->update(['is_current' => false]);
@@ -173,6 +191,8 @@ class FinancialYearsPage extends Component
 
     public function toggleLock(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             $fy = FinancialYear::query()->findOrFail($id);
             $fy->update(['is_locked' => ! (bool) $fy->is_locked]);

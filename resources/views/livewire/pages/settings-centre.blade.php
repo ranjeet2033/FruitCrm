@@ -134,6 +134,7 @@
                             <th class="px-4 py-3 font-semibold">Status</th>
                             <th class="px-4 py-3 font-semibold text-right">Size (bytes)</th>
                             <th class="px-4 py-3 font-semibold">Created</th>
+                            <th class="px-4 py-3 font-semibold text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
@@ -148,10 +149,15 @@
                                 </td>
                                 <td class="px-4 py-3 text-right font-mono text-xs">{{ number_format((int) $b->size_bytes) }}</td>
                                 <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{{ $b->created_at?->format('d-m-Y H:i') ?? '-' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    @if ($b->status === 'success')
+                                        <button type="button" wire:click="downloadBackup({{ $b->id }})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">⬇ Download</button>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                                <td colspan="6" class="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                                     No backups recorded yet. Click <strong>{{ __('m26_m28.run_backup_now') }}</strong> to create one.
                                 </td>
                             </tr>

@@ -21,15 +21,19 @@ class BackupAndImportService extends BaseService
         $cid = $companyId ?? TenantContext::companyId();
         $filename = 'mandi_backup_' . now()->format('Ymd_His') . '.zip';
         $relativePath = 'backups/' . $filename;
-        $fullPath = Storage::disk($disk)->path($relativePath);
+        $localPath = Storage::disk('local')->path($relativePath);
 
-        if (! is_dir(dirname($fullPath))) {
-            mkdir(dirname($fullPath), 0775, true);
+        if (! is_dir(dirname($localPath))) {
+            mkdir(dirname($localPath), 0775, true);
         }
 
         try {
+            if ($disk !== 'local' && ! $this->isDiskConfigured($disk)) {
+                throw new \RuntimeException("Backup disk [{$disk}] is not configured (Configuration Required).");
+            }
+
             $zip = new ZipArchive;
-            if ($zip->open($fullPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            if ($zip->open($localPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
                 throw new \RuntimeException('Unable to create backup ZIP archive.');
             }
 
@@ -50,11 +54,15 @@ class BackupAndImportService extends BaseService
             ], JSON_PRETTY_PRINT));
             $zip->close();
 
+            if ($disk !== 'local') {
+                Storage::disk($disk)->put($relativePath, file_get_contents($localPath));
+            }
+
             return BackupLog::create([
                 'company_id' => $cid,
                 'filename' => $relativePath,
                 'disk' => $disk,
-                'size_bytes' => file_exists($fullPath) ? filesize($fullPath) : 0,
+                'size_bytes' => file_exists($localPath) ? filesize($localPath) : 0,
                 'status' => 'success',
                 'created_by' => auth()->id(),
             ]);
@@ -69,6 +77,19 @@ class BackupAndImportService extends BaseService
                 'created_by' => auth()->id(),
             ]);
         }
+    }
+
+    public function isDiskConfigured(string $disk): bool
+    {
+        $cfg = config("filesystems.disks.{$disk}");
+        if (! is_array($cfg) || empty($cfg['driver'])) {
+            return false;
+        }
+        if ($disk === 's3') {
+            return ! empty($cfg['key']) && ! empty($cfg['secret']) && ! empty($cfg['bucket']);
+        }
+
+        return true;
     }
 
     /**

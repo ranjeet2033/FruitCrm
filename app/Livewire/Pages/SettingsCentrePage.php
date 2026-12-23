@@ -13,6 +13,9 @@ use App\Services\LicenceService;
 use App\Services\MultiBranchService;
 use App\Support\Setting;
 use App\Support\TenantContext;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -74,6 +77,20 @@ class SettingsCentrePage extends Component
         return $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('settings_centre.view') || $user->can('settings.view'));
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('settings.edit')
+                || $user->can('settings.manage')
+                || $user->can('settings_centre.manage')
+            ),
+            403
+        );
+    }
+
     public function getTitle(): string
     {
         return __('m26_m28.title');
@@ -83,7 +100,7 @@ class SettingsCentrePage extends Component
     {
         $cid = TenantContext::companyId();
         foreach (self::settingDefinitions() as $def) {
-            $this->settingsValues[$def['key']] = Setting::get($def['key'], $def['default'], $cid);
+            Arr::set($this->settingsValues, $def['key'], Setting::get($def['key'], $def['default'], $cid));
         }
     }
 
@@ -112,12 +129,13 @@ class SettingsCentrePage extends Component
 
     public function saveSettings(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
 
         try {
             $cid = TenantContext::companyId();
             foreach (self::settingDefinitions() as $def) {
-                $val = $this->settingsValues[$def['key']] ?? $def['default'];
+                $val = Arr::get($this->settingsValues, $def['key'], $def['default']);
                 Setting::set($def['key'], $def['type'] === 'bool' ? (bool) $val : $val, strtolower($def['group']), $cid);
             }
 
@@ -130,25 +148,47 @@ class SettingsCentrePage extends Component
 
     public function runManualBackup(BackupAndImportService $backup): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
 
         try {
-            $log = $backup->createBackup(TenantContext::companyId());
+            $cid = TenantContext::companyId();
+            $disk = (string) Setting::get('backup.remote_disk', 'local', $cid);
+            $log = $backup->createBackup($cid, $disk);
             $this->resetPage('backupPage');
-            $this->dispatch('mandi-toast', type: 'success', message: __('m26_m28.backup_done') . " ({$log->status})");
+            $this->dispatch('mandi-toast', type: $log->status === 'success' ? 'success' : 'error', message: __('m26_m28.backup_done') . " ({$log->status})");
         } catch (\Throwable $e) {
             $this->addError('backup', $e->getMessage());
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
+    public function downloadBackup(int $logId)
+    {
+        $this->authorizeWrite();
+
+        $log = BackupLog::withoutGlobalScope('company')
+            ->where('company_id', TenantContext::companyId())
+            ->findOrFail($logId);
+
+        if (! Storage::disk($log->disk)->exists($log->filename)) {
+            $this->dispatch('mandi-toast', type: 'error', message: 'Backup file not found on disk.');
+
+            return null;
+        }
+
+        return Storage::disk($log->disk)->download($log->filename);
+    }
+
     public function saveInterBranchTransfer(MultiBranchService $service): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
+        $cid = TenantContext::companyId();
         $this->validate([
-            'fromBranchId' => ['required', 'integer', 'exists:branches,id'],
-            'toBranchId' => ['required', 'integer', 'exists:branches,id', 'different:fromBranchId'],
-            'transferItemId' => ['required', 'integer', 'exists:items,id'],
+            'fromBranchId' => ['required', 'integer', Rule::exists('branches', 'id')->where('company_id', $cid)],
+            'toBranchId' => ['required', 'integer', Rule::exists('branches', 'id')->where('company_id', $cid), 'different:fromBranchId'],
+            'transferItemId' => ['required', 'integer', Rule::exists('items', 'id')->where('company_id', $cid)],
             'transferWeight' => ['required', 'numeric', 'gt:0'],
             'transferAmount' => ['required', 'numeric', 'min:0'],
         ]);
@@ -193,6 +233,7 @@ class SettingsCentrePage extends Component
 
     public function activateLicence(LicenceService $service): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'licenceKey' => ['required', 'string', 'min:4', 'max:100'],

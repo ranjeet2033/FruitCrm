@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DeviceToken;
 use App\Models\ProductLicence;
 use App\Models\User;
 use App\Support\TenantContext;
@@ -32,6 +33,11 @@ class LicenceService extends BaseService
         $activeUsers = User::where('company_id', $licence->company_id)->where('is_active', true)->count();
         if ($activeUsers > $licence->max_users) {
             return ['valid' => false, 'status' => 'user_limit', 'message' => "Active users ({$activeUsers}) exceed limit ({$licence->max_users})."];
+        }
+
+        $activeDevices = DeviceToken::where('company_id', $licence->company_id)->where('is_active', true)->count();
+        if ($activeDevices > $licence->max_devices) {
+            return ['valid' => false, 'status' => 'device_limit', 'message' => "Active devices ({$activeDevices}) exceed limit ({$licence->max_devices})."];
         }
 
         return ['valid' => true, 'status' => 'active', 'message' => 'Licence active.'];

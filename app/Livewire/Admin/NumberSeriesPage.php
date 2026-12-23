@@ -44,6 +44,21 @@ class NumberSeriesPage extends Component
         abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('number_series.view') || $user->can('settings.view')), 403);
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('number_series.create')
+                || $user->can('number_series.edit')
+                || $user->can('number_series.manage')
+                || $user->can('settings.manage')
+            ),
+            403
+        );
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -81,6 +96,7 @@ class NumberSeriesPage extends Component
 
     public function save(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $companyId = TenantContext::companyId();
         $data = $this->validate([
@@ -121,6 +137,8 @@ class NumberSeriesPage extends Component
 
     public function toggleActive(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             $ns = NumberSeries::query()->findOrFail($id);
             $ns->update(['is_active' => ! (bool) $ns->is_active]);

@@ -47,6 +47,21 @@ class BranchesPage extends Component
         abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('branches.view') || $user->can('settings.view')), 403);
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('branches.create')
+                || $user->can('branches.edit')
+                || $user->can('branches.manage')
+                || $user->can('settings.manage')
+            ),
+            403
+        );
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -83,6 +98,7 @@ class BranchesPage extends Component
 
     public function save(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $companyId = TenantContext::companyId();
 
@@ -138,6 +154,8 @@ class BranchesPage extends Component
 
     public function toggleActive(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             $branch = Branch::query()->findOrFail($id);
             if ($branch->is_default && $branch->is_active) {

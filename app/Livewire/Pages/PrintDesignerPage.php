@@ -94,6 +94,21 @@ class PrintDesignerPage extends Component
         );
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && (
+                $user->hasAnyRole(['Super Admin', 'Owner'])
+                || $user->can('print_formats.create')
+                || $user->can('print_formats.edit')
+                || $user->can('print_formats.manage')
+                || $user->can('settings.manage')
+            ),
+            403
+        );
+    }
+
     public function mount(): void
     {
         $this->loadDefaultFormat();
@@ -168,6 +183,7 @@ class PrintDesignerPage extends Component
 
     public function saveFormat(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         $this->validate([
             'docType' => ['required', 'string'],
@@ -263,6 +279,7 @@ class PrintDesignerPage extends Component
 
     public function saveChequeLayout(): void
     {
+        $this->authorizeWrite();
         $this->resetErrorBag();
         if (! $this->chequeLayoutId) {
             $this->dispatch('mandi-toast', type: 'error', message: 'No cheque layout selected.');
