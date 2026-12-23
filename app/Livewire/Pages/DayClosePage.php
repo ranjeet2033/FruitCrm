@@ -3,15 +3,21 @@
 namespace App\Livewire\Pages;
 
 use App\Models\Account;
+use App\Models\DayClose;
 use App\Services\DayCloseService;
+use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
+
 #[Layout('layouts.app')]
 class DayClosePage extends Component
 {
+    use WithPagination;
+
     protected string $view = 'livewire.pages.day-close';
 
-            public string $closeDate = '';
+    public string $closeDate = '';
 
     public ?int $cashAccountId = null;
 
@@ -80,16 +86,30 @@ class DayClosePage extends Component
 
     public function closeDay(DayCloseService $service): void
     {
+        $this->validate([
+            'closeDate' => ['required', 'date'],
+            'cashAccountId' => ['required', 'integer', 'exists:accounts,id'],
+        ]);
+
         try {
             $record = $service->closeDay($this->closeDate, $this->counts, $this->notes ?: null, $this->cashAccountId);
+            $this->notes = '';
+            $this->resetErrorBag('dayclose');
+            $this->resetPage('closesPage');
             $this->dispatch('mandi-toast', type: 'success', message: __('m12.day_closed_success', ['date' => dmy($record->close_date)]));
         } catch (\Throwable $e) {
+            $this->addError('dayclose', $e->getMessage());
             $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
     public function render(): \Illuminate\Contracts\View\View
     {
-        return view('livewire.pages.day-close');
+        $cid = TenantContext::companyId();
+
+        return view('livewire.pages.day-close', [
+            'cashAccounts' => Account::query()->where('company_id', $cid)->where('is_cash', true)->where('is_active', true)->orderBy('name')->get(),
+            'recentCloses' => DayClose::query()->where('company_id', $cid)->with('cashAccount')->orderByDesc('close_date')->orderByDesc('id')->paginate(10, ['*'], 'closesPage'),
+        ]);
     }
 }
