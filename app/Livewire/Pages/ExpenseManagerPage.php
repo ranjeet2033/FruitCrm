@@ -115,8 +115,28 @@ class ExpenseManagerPage extends Component
         $this->resetPage('expensesPage');
     }
 
+    protected function authorizeWrite(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('expenses.create') || $user->can('expenses.manage')),
+            403
+        );
+    }
+
+    protected function authorizeApprove(): void
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user !== null && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('expenses.approve') || $user->can('expenses.manage')),
+            403
+        );
+    }
+
     public function saveExpense(): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'date' => ['required', 'date'],
             'expenseHeadId' => ['required', 'integer', 'exists:expense_heads,id'],
@@ -151,6 +171,8 @@ class ExpenseManagerPage extends Component
 
     public function approve(int $id): void
     {
+        $this->authorizeApprove();
+
         try {
             app(ExpenseService::class)->approveExpense(Expense::query()->findOrFail($id));
             $this->dispatch('mandi-toast', type: 'success', message: 'Expense approved & posted.');
@@ -159,8 +181,22 @@ class ExpenseManagerPage extends Component
         }
     }
 
+    public function cancelExpense(int $id): void
+    {
+        $this->authorizeApprove();
+
+        try {
+            app(ExpenseService::class)->cancelExpense(Expense::query()->findOrFail($id), 'Cancelled from Expense Manager');
+            $this->dispatch('mandi-toast', type: 'success', message: 'Expense cancelled & voucher reversed.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
+        }
+    }
+
     public function saveRecurring(): void
     {
+        $this->authorizeWrite();
+
         $this->validate([
             'recTitle' => ['required', 'string', 'max:255'],
             'recHeadId' => ['required', 'integer', 'exists:expense_heads,id'],
@@ -195,6 +231,8 @@ class ExpenseManagerPage extends Component
 
     public function payRecurring(int $id): void
     {
+        $this->authorizeWrite();
+
         try {
             app(ExpenseService::class)->payRecurring(RecurringExpense::query()->findOrFail($id));
             $this->dispatch('mandi-toast', type: 'success', message: 'Recurring expense paid.');
