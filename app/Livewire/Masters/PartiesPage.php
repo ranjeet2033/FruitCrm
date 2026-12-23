@@ -57,6 +57,10 @@ class PartiesPage extends Component
 
     public ?string $duplicateWarning = null;
 
+    public bool $showQuickArea = false;
+
+    public string $newAreaName = '';
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('masters.view') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
@@ -94,6 +98,27 @@ class PartiesPage extends Component
         $this->duplicateWarning = $dup
             ? "Warning: Mobile {$m} already exists on {$dup->name} ({$dup->code})."
             : null;
+    }
+
+    public function createQuickArea(): void
+    {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.create') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        $data = $this->validate([
+            'newAreaName' => ['required', 'string', 'max:120'],
+        ]);
+
+        $area = Area::query()->create([
+            'company_id' => TenantContext::companyId(),
+            'branch_id' => TenantContext::branchId(),
+            'name' => trim($data['newAreaName']),
+            'is_active' => true,
+        ]);
+
+        $this->areaId = $area->id;
+        $this->newAreaName = '';
+        $this->showQuickArea = false;
+        $this->dispatch('mandi-toast', type: 'success', message: "Area '{$area->name}' added.");
     }
 
     public function openCreate(): void

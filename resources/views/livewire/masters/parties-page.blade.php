@@ -65,13 +65,25 @@
                     @error('villageCity') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Area</label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-bold">Area</label>
+                        <button type="button" wire:click="$toggle('showQuickArea')" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+                            {{ $showQuickArea ? 'Cancel' : '+ Add Area' }}
+                        </button>
+                    </div>
                     <select wire:model="areaId" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
                         <option value="">-- Area --</option>
                         @foreach ($areas as $area)
                             <option value="{{ $area->id }}">{{ $area->name }}</option>
                         @endforeach
                     </select>
+                    @if ($showQuickArea)
+                        <div class="mt-2 flex gap-1.5">
+                            <input type="text" maxlength="120" wire:model="newAreaName" placeholder="New area name..." class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs" />
+                            <button type="button" wire:click="createQuickArea" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">Add</button>
+                        </div>
+                        @error('newAreaName') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                    @endif
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">Opening Balance</label>
