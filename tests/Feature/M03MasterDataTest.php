@@ -361,4 +361,31 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->assertHasNoErrors();
 
     expect($vehicle->fresh()->driver_name)->toBe('Raju Driver');
+
+    // Verify Stores (Godowns) enum rendering & create/edit
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'stores'])
+        ->call('openCreate')
+        ->set('form.name', 'Cold Godown A')
+        ->set('form.type', 'godown')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $store = \App\Models\Store::where('name', 'Cold Godown A')->firstOrFail();
+    Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'stores'])
+        ->call('openEdit', $store->id)
+        ->set('form.type', 'shop')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    // Verify ChargeMastersPage validation, create, and edit
+    Livewire::test(\App\Livewire\Masters\ChargeMastersPage::class)
+        ->call('openCreate')
+        ->set('name', 'Test Charge')
+        ->set('basis', 'percent_of_amount')
+        ->set('value', '150')
+        ->call('save')
+        ->assertHasErrors(['value'])
+        ->set('value', '5')
+        ->call('save')
+        ->assertHasNoErrors();
 });

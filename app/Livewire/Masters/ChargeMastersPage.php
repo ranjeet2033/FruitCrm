@@ -40,7 +40,12 @@ class ChargeMastersPage extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('masters.view'), 403);
+        abort_unless(auth()->user()?->can('masters.view') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
     }
 
     public function openCreate(): void
@@ -52,6 +57,7 @@ class ChargeMastersPage extends Component
         $this->default_on = true;
         $this->is_active = true;
         $this->showForm = true;
+        $this->dispatch('scroll-to-charge-form');
     }
 
     public function openEdit(int $id): void
@@ -67,20 +73,37 @@ class ChargeMastersPage extends Component
         $this->account_head_id = $c->account_head_id;
         $this->is_active = (bool) $c->is_active;
         $this->showForm = true;
+        $this->dispatch('scroll-to-charge-form');
     }
 
     public function save(): void
     {
+        $perm = $this->editingId ? 'masters.update' : 'masters.create';
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can($perm) || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
+        $this->name = trim($this->name);
+        $this->name_hindi = trim($this->name_hindi);
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:120'],
             'name_hindi' => ['nullable', 'string', 'max:120'],
             'applies_to' => ['required', 'in:supplier,customer,both'],
             'basis' => ['required', 'in:per_kg,per_crate,percent_of_amount,fixed'],
-            'value' => ['required', 'numeric', 'min:0'],
+            'value' => array_filter([
+                'required',
+                'numeric',
+                'min:0',
+                $this->basis === 'percent_of_amount' ? 'max:100' : null,
+            ]),
             'default_on' => ['boolean'],
             'account_head_id' => ['nullable', 'integer', 'exists:accounts,id'],
             'is_active' => ['boolean'],
+        ], [
+            'value.max' => 'Percentage value cannot exceed 100%.',
         ]);
+
+        $data['name_hindi'] = $data['name_hindi'] ?: null;
+        $data['account_head_id'] = $data['account_head_id'] ?: null;
 
         if ($this->editingId) {
             ChargeMaster::query()->findOrFail($this->editingId)->update($data);
@@ -97,6 +120,8 @@ class ChargeMastersPage extends Component
 
     public function toggleActive(int $id): void
     {
+        abort_unless(auth()->user()?->can('masters.manage') || auth()->user()?->can('masters.update') || auth()->user()?->hasAnyRole(['Owner', 'Super Admin']), 403);
+
         $c = ChargeMaster::query()->findOrFail($id);
         $c->update(['is_active' => ! (bool) $c->is_active]);
         $this->dispatch('mandi-toast', type: 'success', message: 'Status updated.');

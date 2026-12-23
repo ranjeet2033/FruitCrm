@@ -109,6 +109,11 @@
                                     @elseif ($ctype === 'money')
                                         <span class="font-semibold tabular-nums">Rs {{ money((float) ($val ?? 0)) }}</span>
                                     @else
+                                        @php
+                                            if ($val instanceof \BackedEnum) {
+                                                $val = method_exists($val, 'label') ? $val->label() : ucfirst(str_replace('_', ' ', (string) $val->value));
+                                            }
+                                        @endphp
                                         <span class="text-slate-800 dark:text-slate-200">{{ $val ?? '-' }}</span>
                                     @endif
                                 </td>
