@@ -137,8 +137,8 @@ if (window.Alpine) {
     function isSearchable(select) {
         if (!select || select.tagName !== 'SELECT' || select.disabled || select.multiple) return false;
         if (select.hasAttribute('data-no-search')) return false;
-        if (!select.closest('main')) return false;
-        return select.options.length >= 6;
+        if (select.closest('header')) return false;
+        return select.options.length >= 2;
     }
 
     function closePopover(restoreFocus = false) {
