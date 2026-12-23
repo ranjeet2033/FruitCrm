@@ -9,16 +9,24 @@ use App\Models\Lot;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Services\StockService;
+use App\Support\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 use Illuminate\Validation\ValidationException;
 
 #[Layout('layouts.app')]
 class StockTransferPage extends Component
 {
+    use WithPagination;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrows-right-left';
 
-        protected string $view = 'livewire.pages.stock-transfer';
+    protected string $view = 'livewire.pages.stock-transfer';
+
+    public string $search = '';
+
+    public string $typeFilter = '';
 
     public string $date = '';
 
@@ -89,6 +97,16 @@ class StockTransferPage extends Component
         $this->proceedsDate = now()->toDateString();
     }
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage('transfersPage');
+    }
+
+    public function updatedTypeFilter(): void
+    {
+        $this->resetPage('transfersPage');
+    }
+
     public function updatedLotId($value): void
     {
         $lot = Lot::query()->find((int) $value);
@@ -100,13 +118,31 @@ class StockTransferPage extends Component
 
     public function submitTransfer(): void
     {
+        $this->validate([
+            'date' => ['required', 'date'],
+            'transferType' => ['required', 'string'],
+            'lotId' => ['required', 'integer', 'exists:lots,id'],
+            'toStoreId' => ['required_if:transferType,store_to_store', 'nullable', 'integer', 'exists:stores,id'],
+            'destinationMandi' => ['required_if:transferType,other_mandi', 'nullable', 'string', 'max:255'],
+            'qty' => ['nullable', 'numeric', 'min:0'],
+            'weight' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        if ((float) $this->qty <= 0 && (float) $this->weight <= 0) {
+            $msg = 'Enter Qty or Weight greater than 0.';
+            $this->addError('transfer', $msg);
+            $this->dispatch('mandi-toast', type: 'error', message: $msg);
+
+            return;
+        }
+
         try {
             $lot = Lot::query()->findOrFail((int) $this->lotId);
             $transfer = app(StockService::class)->transfer(
                 lot: $lot,
                 type: StockTransferType::from($this->transferType),
-                qty: $this->qty,
-                weight: $this->weight,
+                qty: $this->qty ?: '0',
+                weight: $this->weight ?: '0',
                 toStoreId: $this->toStoreId,
                 destinationMandi: $this->destinationMandi,
                 vehicleNo: $this->vehicleNo,
@@ -119,11 +155,17 @@ class StockTransferPage extends Component
             $this->destinationMandi = '';
             $this->vehicleNo = '';
             $this->remarks = '';
+            $this->resetErrorBag('transfer');
+            $this->resetPage('transfersPage');
 
             $this->dispatch('mandi-toast', type: 'success', message: __('m05.transfer_saved', ['no' => $transfer->transfer_no]));
-        } catch (ValidationException|PeriodLockedException $e) {
-            $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('transfer', $msg);
             $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (PeriodLockedException|\Throwable $e) {
+            $this->addError('transfer', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -136,6 +178,7 @@ class StockTransferPage extends Component
         $this->proceedsWeightSold = (string) $tr->weight;
         $this->proceedsGross = '0';
         $this->proceedsExpenses = '0';
+        $this->resetErrorBag('proceeds');
     }
 
     public function submitProceeds(): void
@@ -144,30 +187,61 @@ class StockTransferPage extends Component
             return;
         }
 
+        $this->validate([
+            'proceedsDate' => ['required', 'date'],
+            'proceedsQtySold' => ['nullable', 'numeric', 'min:0'],
+            'proceedsWeightSold' => ['nullable', 'numeric', 'min:0'],
+            'proceedsGross' => ['required', 'numeric', 'min:0'],
+            'proceedsExpenses' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
         try {
             $tr = StockTransfer::query()->findOrFail($this->proceedsTransferId);
             app(StockService::class)->receiveOtherMandiProceeds($tr, [
                 'date' => $this->proceedsDate,
-                'qty_sold' => $this->proceedsQtySold,
-                'weight_sold' => $this->proceedsWeightSold,
+                'qty_sold' => $this->proceedsQtySold ?: '0',
+                'weight_sold' => $this->proceedsWeightSold ?: '0',
                 'gross_amount' => $this->proceedsGross,
-                'expenses' => $this->proceedsExpenses,
+                'expenses' => $this->proceedsExpenses ?: '0',
             ]);
 
             $this->proceedsTransferId = null;
+            $this->resetErrorBag('proceeds');
             $this->dispatch('mandi-toast', type: 'success', message: __('m05.proceeds_saved', ['no' => $tr->transfer_no]));
-        } catch (ValidationException|PeriodLockedException $e) {
-            $msg = $e instanceof ValidationException ? collect($e->errors())->flatten()->implode(' ') : $e->getMessage();
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->implode(' ');
+            $this->addError('proceeds', $msg);
             $this->dispatch('mandi-toast', type: 'error', message: $msg);
+        } catch (PeriodLockedException|\Throwable $e) {
+            $this->addError('proceeds', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
     }
 
     protected function getViewData(): array
     {
+        $cid = TenantContext::companyId();
+
+        $transfers = StockTransfer::query()
+            ->where('company_id', $cid)
+            ->when($this->typeFilter !== '', fn ($q) => $q->where('transfer_type', $this->typeFilter))
+            ->when(trim($this->search) !== '', function ($q): void {
+                $s = '%' . trim($this->search) . '%';
+                $q->where(fn ($sub) => $sub->where('transfer_no', 'like', $s)
+                    ->orWhere('destination_mandi', 'like', $s)
+                    ->orWhere('vehicle_no', 'like', $s)
+                    ->orWhereHas('lot', fn ($lq) => $lq->where('lot_no', 'like', $s))
+                    ->orWhereHas('item', fn ($iq) => $iq->where('name', 'like', $s)));
+            })
+            ->with(['lot', 'item', 'fromStore', 'toStore'])
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'transfersPage');
+
         return [
-            'lots' => Lot::query()->with(['item', 'store'])->where('status', LotStatus::OPEN)->orderByDesc('id')->get(),
-            'stores' => Store::query()->where('is_active', true)->orderBy('name')->get(),
-            'transfers' => StockTransfer::query()->with(['lot', 'item', 'fromStore', 'toStore'])->orderByDesc('date')->orderByDesc('id')->limit(50)->get(),
+            'lots' => Lot::query()->where('company_id', $cid)->with(['item', 'store'])->where('status', LotStatus::OPEN)->orderByDesc('id')->get(),
+            'stores' => Store::query()->where('company_id', $cid)->where('is_active', true)->orderBy('name')->get(),
+            'transfers' => $transfers,
             'transferTypes' => StockTransferType::cases(),
         ];
     }
