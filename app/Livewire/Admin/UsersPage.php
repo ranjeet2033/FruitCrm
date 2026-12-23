@@ -6,8 +6,11 @@ namespace App\Livewire\Admin;
 
 use App\Models\Branch;
 use App\Models\User;
+use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -19,6 +22,10 @@ class UsersPage extends Component
     use WithPagination;
 
     public string $search = '';
+
+    public string $roleFilter = '';
+
+    public string $statusFilter = 'all';
 
     public bool $showForm = false;
 
@@ -44,11 +51,28 @@ class UsersPage extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('users.view'), 403);
+        $user = auth()->user();
+        abort_unless($user && ($user->hasAnyRole(['Super Admin', 'Owner']) || $user->can('users.view') || $user->can('settings.view')), 403);
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedRoleFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
     }
 
     public function openCreate(): void
     {
+        $this->resetErrorBag();
         $this->reset(['editingId', 'name', 'email', 'mobile', 'password', 'branch_id']);
         $this->role = 'Sale Operator';
         $this->language = 'en';
@@ -59,7 +83,12 @@ class UsersPage extends Component
 
     public function openEdit(int $id): void
     {
-        $u = User::query()->with('roles')->findOrFail($id);
+        $this->resetErrorBag();
+        $cid = TenantContext::companyId();
+        $u = User::query()
+            ->with('roles')
+            ->when($cid, fn ($q) => $q->where('company_id', $cid))
+            ->findOrFail($id);
         $this->editingId = $u->id;
         $this->name = (string) $u->name;
         $this->email = (string) $u->email;
@@ -75,6 +104,7 @@ class UsersPage extends Component
 
     public function save(): void
     {
+        $this->resetErrorBag();
         $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email' . ($this->editingId ? ',' . $this->editingId : '')],
@@ -88,9 +118,10 @@ class UsersPage extends Component
         ];
 
         $data = $this->validate($rules);
+        $cid = TenantContext::companyId();
 
         $payload = [
-            'company_id' => current_company_id(),
+            'company_id' => $cid,
             'name' => $data['name'],
             'email' => $data['email'],
             'mobile' => $data['mobile'],
@@ -105,41 +136,71 @@ class UsersPage extends Component
             $payload['password'] = Hash::make($data['password']);
         }
 
-        if ($this->editingId) {
-            $user = User::query()->findOrFail($this->editingId);
-            $user->update($payload);
-            $msg = 'User updated.';
-        } else {
-            $user = User::query()->create($payload);
-            $msg = 'User created.';
+        try {
+            DB::transaction(function () use ($payload, $data, $cid): void {
+                if ($this->editingId) {
+                    $user = User::query()
+                        ->when($cid, fn ($q) => $q->where('company_id', $cid))
+                        ->findOrFail($this->editingId);
+                    $user->update($payload);
+                } else {
+                    $user = User::query()->create($payload);
+                }
+
+                $user->syncRoles([$data['role']]);
+            });
+
+            $msg = $this->editingId ? 'User updated.' : 'User created.';
+            $this->showForm = false;
+            $this->editingId = null;
+            $this->dispatch('mandi-toast', type: 'success', message: $msg);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->addError('save', $e->getMessage());
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-
-        $user->syncRoles([$data['role']]);
-
-        $this->showForm = false;
-        $this->editingId = null;
-        $this->dispatch('mandi-toast', type: 'success', message: $msg);
     }
 
     public function toggleActive(int $id): void
     {
-        $u = User::query()->findOrFail($id);
-        if ($u->id === auth()->id()) {
-            $this->dispatch('mandi-toast', type: 'error', message: 'You cannot deactivate your own account.');
-            return;
+        try {
+            $cid = TenantContext::companyId();
+            $u = User::query()
+                ->when($cid, fn ($q) => $q->where('company_id', $cid))
+                ->findOrFail($id);
+            if ($u->id === auth()->id()) {
+                $this->dispatch('mandi-toast', type: 'error', message: 'You cannot deactivate your own account.');
+
+                return;
+            }
+            $u->update(['is_active' => ! (bool) $u->is_active]);
+            $this->dispatch('mandi-toast', type: 'success', message: 'User status updated.');
+        } catch (\Throwable $e) {
+            $this->dispatch('mandi-toast', type: 'error', message: $e->getMessage());
         }
-        $u->update(['is_active' => ! (bool) $u->is_active]);
-        $this->dispatch('mandi-toast', type: 'success', message: 'User status updated.');
     }
 
     public function render(): View
     {
+        $cid = TenantContext::companyId();
         $query = User::query()->with(['roles', 'branch'])
-            ->when(current_company_id(), fn ($q, $cid) => $q->where('company_id', $cid));
+            ->when($cid, fn ($q) => $q->where('company_id', $cid));
 
-        if ($this->search !== '') {
+        if (trim($this->search) !== '') {
             $term = '%' . trim($this->search) . '%';
             $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('mobile', 'like', $term));
+        }
+
+        if ($this->roleFilter !== '') {
+            $roleName = $this->roleFilter;
+            $query->whereHas('roles', fn ($q) => $q->where('name', $roleName));
+        }
+
+        if ($this->statusFilter === 'active') {
+            $query->where('is_active', true);
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where('is_active', false);
         }
 
         return view('livewire.admin.users-page', [
