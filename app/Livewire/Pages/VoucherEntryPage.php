@@ -9,6 +9,7 @@ use App\Models\Party;
 use App\Models\Voucher;
 use App\Services\PostingService;
 use App\Support\TenantContext;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -122,8 +123,9 @@ class VoucherEntryPage extends Component
 
     public function saveVoucher(PostingService $postingService): void
     {
+        $manualValues = array_map(fn (VoucherType $t): string => $t->value, VoucherType::manualTypes());
         $this->validate([
-            'type' => ['required', 'string'],
+            'type' => ['required', 'string', \Illuminate\Validation\Rule::in($manualValues)],
             'date' => ['required', 'date'],
         ]);
 
@@ -170,6 +172,7 @@ class VoucherEntryPage extends Component
     {
         try {
             $voucher = Voucher::query()->where('company_id', TenantContext::companyId())->findOrFail($voucherId);
+            Gate::authorize('update', $voucher);
             $reversal = $postingService->cancel($voucher, 'Cancelled from Voucher Entry');
             $this->dispatch('mandi-toast', type: 'success', message: "Voucher {$voucher->voucher_no} cancelled (Reversal: {$reversal->voucher_no}).");
         } catch (\Throwable $e) {
