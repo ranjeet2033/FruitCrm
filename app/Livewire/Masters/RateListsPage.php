@@ -7,7 +7,9 @@ namespace App\Livewire\Masters;
 use App\Models\Item;
 use App\Models\RateList;
 use App\Models\RateListItem;
+use App\Support\TenantContext;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -72,10 +74,19 @@ class RateListsPage extends Component
         $this->name = trim($this->name);
         $this->description = trim($this->description);
 
+        $companyId = TenantContext::companyId();
+        $uniqueName = Rule::unique('rate_lists', 'name')
+            ->where(fn ($q) => $companyId ? $q->where('company_id', $companyId) : $q);
+        if ($this->editingId) {
+            $uniqueName->ignore($this->editingId);
+        }
+
         $data = $this->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', $uniqueName],
             'description' => ['nullable', 'string', 'max:255'],
             'is_active' => ['boolean'],
+        ], [
+            'name.unique' => 'A rate list with this name already exists.',
         ]);
 
         $data['description'] = $data['description'] ?: null;
@@ -125,13 +136,32 @@ class RateListsPage extends Component
             'item_rate.required' => 'Please enter a rate.',
         ]);
 
-        RateListItem::query()->updateOrCreate(
-            ['rate_list_id' => $this->selectedListId, 'item_id' => $data['item_id']],
-            ['rate' => $data['item_rate']]
-        );
+        $existing = RateListItem::withTrashed()
+            ->where('rate_list_id', $this->selectedListId)
+            ->where('item_id', $data['item_id'])
+            ->first();
+
+        if ($existing) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+            $existing->update(['rate' => $data['item_rate']]);
+        } else {
+            RateListItem::query()->create([
+                'rate_list_id' => $this->selectedListId,
+                'item_id' => $data['item_id'],
+                'rate' => $data['item_rate'],
+            ]);
+        }
 
         $this->reset(['item_id', 'item_rate']);
         $this->dispatch('mandi-toast', type: 'success', message: 'Item rate saved.');
+    }
+
+    public function editItemRate(int $itemId, string $rate): void
+    {
+        $this->item_id = $itemId;
+        $this->item_rate = $rate;
     }
 
     public function removeItemRate(int $rateListItemId): void

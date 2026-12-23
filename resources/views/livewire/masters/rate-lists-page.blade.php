@@ -114,8 +114,9 @@
                                 <tr>
                                     <td class="font-semibold">{{ $rli->item?->name ?? '-' }}</td>
                                     <td class="text-right font-bold tabular-nums">Rs {{ money((float) $rli->rate) }}</td>
-                                    <td class="text-right">
-                                        <button type="button" wire:click="removeItemRate({{ $rli->id }})" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold">✕</button>
+                                    <td class="text-right space-x-1 whitespace-nowrap">
+                                        <x-mandi.edit-btn title="Edit Rate" wire:click="editItemRate({{ $rli->item_id }}, '{{ number_format((float) $rli->rate, 2, '.', '') }}')" />
+                                        <button type="button" title="Remove" wire:click="removeItemRate({{ $rli->id }})" class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold">✕</button>
                                     </td>
                                 </tr>
                             @empty

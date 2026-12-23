@@ -404,7 +404,18 @@ test('inactive instead of delete, merge duplicate party stub, seeder counts, and
         ->call('saveItemRate')
         ->assertHasNoErrors();
 
-    expect(\App\Models\RateListItem::where('rate_list_id', $rateList->id)->where('item_id', $createdItem->id)->exists())->toBeTrue();
+    $rli = \App\Models\RateListItem::where('rate_list_id', $rateList->id)->where('item_id', $createdItem->id)->firstOrFail();
+
+    // Remove and re-add same item (verifies soft-delete restore without unique constraint collision)
+    Livewire::test(\App\Livewire\Masters\RateListsPage::class)
+        ->call('selectList', $rateList->id)
+        ->call('removeItemRate', $rli->id)
+        ->set('item_id', $createdItem->id)
+        ->set('item_rate', '140')
+        ->call('saveItemRate')
+        ->assertHasNoErrors();
+
+    expect((float) $rli->fresh()->rate)->toBe(140.0);
 
     // Verify CrateTypes, ExpenseHeads, IncomeHeads create with blank numeric defaults
     Livewire::test(\App\Livewire\Masters\SimpleMasterPage::class, ['type' => 'crate-types'])
