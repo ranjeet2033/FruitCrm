@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\Billing\CustomerBillingPrintController;
 use App\Http\Controllers\Crates\CrateStatementPdfController;
@@ -80,7 +81,8 @@ Route::prefix('portal')->name('portal.')->group(function (): void {
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
-    Route::get('/register', fn () => redirect()->route('setup.show'))->name('register');
+    Route::get('/register', [RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 });
 
 Route::middleware(['auth', 'session.timeout', 'password.changed'])->group(function (): void {
