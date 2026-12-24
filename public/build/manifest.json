@@ -1,0 +1,81 @@
+{
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff": {
+    "file": "assets/noto-sans-devanagari-devanagari-400-normal-C3l858Lb.woff",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2": {
+    "file": "assets/noto-sans-devanagari-devanagari-400-normal-yv3M94G_.woff2",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff": {
+    "file": "assets/noto-sans-devanagari-devanagari-500-normal-DRW-tU1m.woff",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2": {
+    "file": "assets/noto-sans-devanagari-devanagari-500-normal-B-jOcx7y.woff2",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff": {
+    "file": "assets/noto-sans-devanagari-devanagari-600-normal-Dtupgvsl.woff",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff2": {
+    "file": "assets/noto-sans-devanagari-devanagari-600-normal-EPezCIjm.woff2",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff": {
+    "file": "assets/noto-sans-devanagari-devanagari-700-normal-22nvNYos.woff",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2": {
+    "file": "assets/noto-sans-devanagari-devanagari-700-normal-3-5MhxeQ.woff2",
+    "src": "node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff": {
+    "file": "assets/noto-sans-latin-400-normal-DPpKfCgK.woff",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2": {
+    "file": "assets/noto-sans-latin-400-normal-BTkUljjl.woff2",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff": {
+    "file": "assets/noto-sans-latin-500-normal-CDPngY5C.woff",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff2": {
+    "file": "assets/noto-sans-latin-500-normal-DCA2Z9Cj.woff2",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff": {
+    "file": "assets/noto-sans-latin-600-normal-DVJMj_t0.woff",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2": {
+    "file": "assets/noto-sans-latin-600-normal-Dkgu5AE5.woff2",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff": {
+    "file": "assets/noto-sans-latin-700-normal-ZyrKABVF.woff",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff"
+  },
+  "node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2": {
+    "file": "assets/noto-sans-latin-700-normal-CrvTEWhy.woff2",
+    "src": "node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-urQlLUkk.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-Conm8MAV.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  }
+}
