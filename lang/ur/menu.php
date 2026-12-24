@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'groups' => [
+        'overview' => 'جائزہ',
+        'masters' => 'ماسٹرز',
+        'trading' => 'منڈی آپریشنز',
+        'inventory' => 'اسٹاک اور کریٹس',
+        'finance' => 'کھاتے اور رپورٹس',
+        'administration' => 'عملہ اور سسٹم',
+    ],
+    'dashboard' => 'ڈیش بورڈ',
+    'masters' => 'ماسٹرز',
+    'inward' => 'آمد / چالان',
+    'sales' => 'فروخت (سیلز)',
+    'patti' => 'سپلائر پٹی',
+    'collection' => 'وصولی (اگراہی)',
+    'stock' => 'اسٹاک',
+    'crates' => 'کریٹس',
+    'accounts' => 'کھاتے (اکاؤنٹس)',
+    'expenses' => 'اخراجات',
+    'reports' => 'رپورٹس',
+    'staff' => 'عملہ (اسٹاف)',
+    'settings' => 'ترتیبات (سیٹنگز)',
+    'branches' => 'برانچز',
+    'financial_years' => 'مالی سال',
+    'date_locks' => 'تاریخ لاک',
+    'number_series' => 'نمبر سیریز',
+    'audit_logs' => 'آڈٹ لاگز',
+    'login_history' => 'لاگ ان ہسٹری',
+];

@@ -44,7 +44,7 @@ class RegisterController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'mobile' => ['nullable', 'string', 'max:20'],
-            'language' => ['required', 'in:en,hi'],
+            'language' => ['required', 'in:en,hi,ur'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 

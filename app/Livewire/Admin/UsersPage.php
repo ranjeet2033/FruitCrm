@@ -117,7 +117,7 @@ class UsersPage extends Component
             'mobile' => ['nullable', 'string', 'max:20'],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where(fn ($q) => $cid ? $q->where('company_id', $cid) : $q)],
             'role' => ['required', 'string', 'exists:roles,name'],
-            'language' => ['required', 'in:en,hi'],
+            'language' => ['required', 'in:en,hi,ur'],
             'is_active' => ['boolean'],
             'must_change_password' => ['boolean'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:6'],

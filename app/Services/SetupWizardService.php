@@ -125,7 +125,7 @@ class SetupWizardService extends BaseService
 
             app(AccountService::class)->seedDefaultChartOfAccounts($company->id);
 
-            $locale = in_array($data['owner_language'] ?? 'en', ['en', 'hi'], true)
+            $locale = in_array($data['owner_language'] ?? 'en', ['en', 'hi', 'ur'], true)
                 ? (string) $data['owner_language']
                 : UserLocale::EN->value;
 

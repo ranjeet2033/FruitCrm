@@ -47,7 +47,7 @@ class SetupWizardRequest extends FormRequest
             'fy_end_date' => ['required', 'string', 'max:20'],
             'owner_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'owner_mobile' => ['nullable', 'string', 'max:20'],
-            'owner_language' => ['required', 'in:en,hi'],
+            'owner_language' => ['required', 'in:en,hi,ur'],
             'owner_password' => ['required', 'string', 'min:6', 'confirmed'],
         ];
     }

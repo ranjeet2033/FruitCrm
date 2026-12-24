@@ -77,6 +77,7 @@
                     <select wire:model="language" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2.5 text-sm">
                         <option value="en">English</option>
                         <option value="hi">Hindi (हिंदी)</option>
+                        <option value="ur">Urdu (اردو)</option>
                     </select>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 pt-6">

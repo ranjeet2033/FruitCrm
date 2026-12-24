@@ -15,7 +15,7 @@ class ContextService extends BaseService
 {
     public function switchLocale(?User $user, string $locale): string
     {
-        $resolved = in_array($locale, [UserLocale::EN->value, UserLocale::HI->value], true)
+        $resolved = in_array($locale, [UserLocale::EN->value, UserLocale::HI->value, UserLocale::UR->value], true)
             ? $locale
             : UserLocale::EN->value;
 

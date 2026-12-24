@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'title' => 'جی ایس ٹی، منڈی فیس اور تعمیل',
+    'gst_registers' => 'جی ایس ٹی رجسٹر اور GSTR',
+    'einvoice_eway' => 'ای-انوائس اور ای-وے بل',
+    'tds_tcs' => 'TDS / TCS',
+    'mandi_fee_enam' => 'منڈی فیس اور e-NAM',
+    'licences' => 'لائسنس اور یاددہانیاں',
+    'tax_invoice' => 'ٹیکس انوائس',
+    'bill_of_supply' => 'بل آف سپلائی',
+    'cgst' => 'CGST',
+    'sgst' => 'SGST',
+    'igst' => 'IGST',
+    'reverse_charge' => 'ریورس چارج',
+    'download_gstr1_json' => 'GSTR-1 JSON ڈاؤن لوڈ کریں',
+    'download_gstr3b_json' => 'GSTR-3B JSON ڈاؤن لوڈ کریں',
+    'download_ca_pack' => 'CA ایکسل پیک ڈاؤن لوڈ کریں',
+    'download_tally_xml' => 'Tally XML ڈاؤن لوڈ کریں',
+    'download_enam_csv' => 'e-NAM ٹریڈ CSV ڈاؤن لوڈ کریں',
+    'retry' => 'دوبارہ کوشش کریں',
+    'mandi_fee_payer' => 'منڈی فیس ادا کنندہ',
+    'expiring_soon' => 'جلد ختم ہونے والا',
+    'licence_saved' => 'تعمیلی لائسنس محفوظ ہو گیا۔',
+    'tds_saved' => 'TDS سیکشن / کٹوتی محفوظ ہو گئی۔',
+    'retried_ok' => 'GSP درخواست دوبارہ چلائی گئی۔',
+];

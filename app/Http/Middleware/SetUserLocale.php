@@ -17,7 +17,7 @@ class SetUserLocale
             $locale = $request->user()->preferredLocale();
         } elseif ($request->hasSession() && $request->session()->has('locale')) {
             $sessionLocale = (string) $request->session()->get('locale');
-            if (in_array($sessionLocale, ['en', 'hi'], true)) {
+            if (in_array($sessionLocale, ['en', 'hi', 'ur'], true)) {
                 $locale = $sessionLocale;
             }
         }

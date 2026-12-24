@@ -125,6 +125,13 @@
                 >
                     हिं
                 </button>
+                <button
+                    type="button"
+                    wire:click="switchLanguage('ur')"
+                    class="px-2.5 text-xs font-bold transition {{ app()->getLocale() === 'ur' ? 'bg-emerald-600 text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700' }}"
+                >
+                    اردو
+                </button>
             </div>
 
             {{-- User Menu --}}

@@ -106,7 +106,7 @@ test('all Livewire page routes, dynamic master screens, and utility pages render
 
     $urls = array_values(array_unique($urls));
 
-    foreach (['en', 'hi'] as $locale) {
+    foreach (['en', 'hi', 'ur'] as $locale) {
         app()->setLocale($locale);
         session(['locale' => $locale]);
 

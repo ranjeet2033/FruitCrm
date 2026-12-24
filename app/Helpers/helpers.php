@@ -99,7 +99,11 @@ if (! function_exists('weight')) {
             return $formatted;
         }
 
-        $unit = app()->getLocale() === 'hi' ? 'किग्रा' : 'kg';
+        $unit = match (app()->getLocale()) {
+            'hi' => 'किग्रा',
+            'ur' => 'کلوگرام',
+            default => 'kg',
+        };
 
         return $formatted . ' ' . $unit;
     }

@@ -36,6 +36,10 @@
                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'hi' ? 'bg-emerald-500 text-white' : 'text-white/80 hover:text-white' }}">
                         हिं
                     </a>
+                    <a href="{{ route('context.locale', ['locale' => 'ur']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ app()->getLocale() === 'ur' ? 'bg-emerald-500 text-white' : 'text-white/80 hover:text-white' }}">
+                        اردو
+                    </a>
                 </div>
             </div>
         </div>

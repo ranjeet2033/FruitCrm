@@ -145,6 +145,6 @@ class User extends Authenticatable
             ? $this->locale->value
             : (string) ($this->language ?: $this->locale ?: 'en');
 
-        return in_array($locale, ['en', 'hi'], true) ? $locale : 'en';
+        return in_array($locale, ['en', 'hi', 'ur'], true) ? $locale : 'en';
     }
 }
