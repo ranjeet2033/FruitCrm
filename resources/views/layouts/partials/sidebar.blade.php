@@ -137,7 +137,7 @@
 
             @if (count($visibleModules) > 0)
                 <div>
-                    <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">
                         {{ __('menu.groups.' . $groupKey) }}
                     </div>
                     <ul class="space-y-1">
@@ -170,34 +170,41 @@
                                     <button type="button"
                                         @click="open = !open"
                                         :aria-expanded="open.toString()"
-                                        class="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer {{ $isCurrent ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/20' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
-                                        <span class="flex items-center gap-3 flex-1 min-w-0 text-left">
-                                            <svg class="w-5 h-5 shrink-0 {{ $isCurrent ? 'text-emerald-400' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
-                                            </svg>
+                                        class="w-full group flex items-center justify-between rounded-xl px-2.5 py-2 text-[14px] font-medium transition cursor-pointer {{ $isCurrent ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/25 shadow-xs' : 'text-slate-200 hover:bg-slate-800/90 hover:text-white border border-transparent' }}">
+                                        <span class="flex items-center gap-2.5 flex-1 min-w-0 text-left">
+                                            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition {{ $isCurrent ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800/80 text-slate-400 group-hover:bg-slate-700/80 group-hover:text-white' }}">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
+                                                </svg>
+                                            </span>
                                             <span class="truncate">{{ __($module->translationKey()) }}</span>
                                         </span>
-                                        <svg class="w-4 h-4 ml-1.5 shrink-0 text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-white' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 ml-1.5 shrink-0 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-90 text-emerald-400' : 'group-hover:text-slate-200'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                                         </svg>
                                     </button>
-                                    <ul x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-slate-800 space-y-0.5">
+                                    <ul x-show="open" x-cloak x-transition.opacity.duration.150ms class="mt-1.5 ml-6 pl-3 border-l border-slate-700/80 space-y-1">
                                         @foreach ($children as $child)
                                             @php $childActive = url()->current() === $child['url']; @endphp
                                             <li>
                                                 <a href="{{ $child['url'] }}"
-                                                   class="block px-3 py-1.5 rounded-lg text-[13px] transition {{ $childActive ? 'bg-emerald-600 text-white font-semibold shadow-xs' : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100' }}">
-                                                    {{ $child['label'] }}
+                                                   @click="sidebarOpen = false"
+                                                   class="flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] transition {{ $childActive ? 'bg-emerald-600 text-white font-semibold shadow-xs' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
+                                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $childActive ? 'bg-white' : 'bg-slate-500' }}"></span>
+                                                    <span class="truncate">{{ $child['label'] }}</span>
                                                 </a>
                                             </li>
                                         @endforeach
                                     </ul>
                                 @else
                                     <a href="{{ $module->url() }}"
-                                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ $isCurrent ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
-                                        <svg class="w-5 h-5 shrink-0 {{ $isCurrent ? 'text-white' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
-                                        </svg>
+                                       @click="sidebarOpen = false"
+                                       class="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[14px] font-medium transition {{ $isCurrent ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-950/40' : 'text-slate-200 hover:bg-slate-800/90 hover:text-white' }}">
+                                        <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition {{ $isCurrent ? 'bg-white/15 text-white' : 'bg-slate-800/80 text-slate-400 group-hover:bg-slate-700/80 group-hover:text-white' }}">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
+                                            </svg>
+                                        </span>
                                         <span class="truncate">{{ __($module->translationKey()) }}</span>
                                     </a>
                                 @endif
