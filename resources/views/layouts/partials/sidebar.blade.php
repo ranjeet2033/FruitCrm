@@ -167,19 +167,20 @@
                             @endphp
                             <li x-data="{ open: {{ $isCurrent ? 'true' : 'false' }} }">
                                 @if (count($children) > 0)
-                                    <div class="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition {{ $isCurrent ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/20' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
-                                        <a href="{{ $module->url() }}" class="flex items-center gap-3 flex-1 min-w-0">
+                                    <button type="button"
+                                        @click="open = !open"
+                                        :aria-expanded="open.toString()"
+                                        class="w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition cursor-pointer {{ $isCurrent ? 'bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/20' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
+                                        <span class="flex items-center gap-3 flex-1 min-w-0 text-left">
                                             <svg class="w-5 h-5 shrink-0 {{ $isCurrent ? 'text-emerald-400' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
                                             </svg>
                                             <span class="truncate">{{ __($module->translationKey()) }}</span>
-                                        </a>
-                                        <button type="button" @click="open = !open" class="ml-1.5 p-1 rounded-md text-slate-400 hover:text-white" aria-label="Toggle">
-                                            <svg class="w-4 h-4 transition-transform duration-150" :class="open ? 'rotate-90' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                            </svg>
-                                        </button>
-                                    </div>
+                                        </span>
+                                        <svg class="w-4 h-4 ml-1.5 shrink-0 text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-white' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </button>
                                     <ul x-show="open" x-cloak class="mt-1 ml-4 pl-3 border-l border-slate-800 space-y-0.5">
                                         @foreach ($children as $child)
                                             @php $childActive = url()->current() === $child['url']; @endphp
